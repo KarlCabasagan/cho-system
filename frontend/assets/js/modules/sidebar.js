@@ -26,6 +26,7 @@ class NavigationHighlighter {
     const isNip2Population = path.includes('/nip/newborns');
     const isNipDashboard = path.includes('/nip/dashboard');
     const isNipPopulation = path.includes('/nip/population');
+    const isNipRegion = path.includes('/nip/region');
     const isNipReports = path.includes('/nip/quarterly');
     const isMainHome = (path.includes('/dashboard') && !path.includes('/nip')) ||
       path.endsWith('/cho-system') ||
@@ -34,7 +35,8 @@ class NavigationHighlighter {
     const routeMap = [
       { match: isNip2Population, linkId: 'cho-sidebar-link-nip-population2', iconId: 'cho-sidebar-icon-nip-population2' },
       { match: isNipDashboard, linkId: 'cho-sidebar-link-nip-dash', iconId: 'cho-sidebar-icon-nip-dash' },
-      { match: isNipPopulation, linkId: 'cho-sidebar-link-nip-population', iconId: 'cho-sidebar-icon-nip-population' },
+      { match: isNipPopulation, linkId: 'cho-sidebar-link-nip-population-local', iconId: 'cho-sidebar-icon-nip-population-local' },
+      { match: isNipRegion, linkId: 'cho-sidebar-link-nip-population-region', iconId: 'cho-sidebar-icon-nip-population-region' },
       { match: isNipReports, linkId: 'cho-sidebar-link-nip-reports', iconId: 'cho-sidebar-icon-nip-reports' },
       { match: isMainHome, linkId: 'cho-sidebar-link-dashboard', iconId: 'cho-sidebar-icon-dashboard' }
     ];
@@ -253,6 +255,8 @@ class DropdownManager {
         shouldBeOpen = true;
       } else if (targetId === 'cho-nip-dropdown-menu2' && isNip2Route) {
         shouldBeOpen = true;
+      } else if (targetId === 'cho-nip-pop-submenu' && (currentPath.includes('/nip/population') || currentPath.includes('/nip/region'))) {
+        shouldBeOpen = true;
       }
 
       // 3. Apply state to DOM
@@ -449,7 +453,8 @@ class SidebarSearch {
           const path = window.location.pathname.toLowerCase();
           const forceOpen =
             (submenuId === 'cho-nip-dropdown-menu' && path.includes('/nip/') && !path.includes('/nip/newborns')) ||
-            (submenuId === 'cho-nip-dropdown-menu2' && path.includes('/nip/newborns'));
+            (submenuId === 'cho-nip-dropdown-menu2' && path.includes('/nip/newborns')) ||
+            (submenuId === 'cho-nip-pop-submenu' && (path.includes('/nip/population') || path.includes('/nip/region')));
           Sidebar.dropdown.applyState(trigger, submenu, saved || forceOpen);
           return;
         }

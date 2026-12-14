@@ -356,6 +356,82 @@ export const Storage = {
   },
   // END - NipPopulationCache
 
+  // START - NipUnderOnePopulationCache: Persists Under 1 (Babies) rows & summary separately from All Ages
+  nipUnderOnePopulationCache: {
+    CACHE_KEY: 'cho_nip_under1_population_cache',
+
+    save(popData) {
+      if (!popData) return;
+      Storage.local.set(this.CACHE_KEY, popData);
+    },
+
+    get() {
+      return Storage.local.get(this.CACHE_KEY, null);
+    },
+
+    clear() {
+      Storage.local.remove(this.CACHE_KEY);
+    }
+  },
+  // END - NipUnderOnePopulationCache
+
+  // START - NipRegionalPopulationCache: Persists Regional All Ages rows & summary separately from Local
+  nipRegionalPopulationCache: {
+    CACHE_KEY: 'cho_nip_regional_population_cache',
+
+    save(popData) {
+      if (!popData) return;
+      Storage.local.set(this.CACHE_KEY, popData);
+    },
+
+    get() {
+      return Storage.local.get(this.CACHE_KEY, null);
+    },
+
+    clear() {
+      Storage.local.remove(this.CACHE_KEY);
+    }
+  },
+  // END - NipRegionalPopulationCache
+
+  // START - NipRegionalUnderOneCache: Persists Regional Under 1 (Babies) rows & summary separately
+  nipRegionalUnderOneCache: {
+    CACHE_KEY: 'cho_nip_regional_under1_cache',
+
+    save(popData) {
+      if (!popData) return;
+      Storage.local.set(this.CACHE_KEY, popData);
+    },
+
+    get() {
+      return Storage.local.get(this.CACHE_KEY, null);
+    },
+
+    clear() {
+      Storage.local.remove(this.CACHE_KEY);
+    }
+  },
+  // END - NipRegionalUnderOneCache
+
+  // START - NipPopulationColumns: Persists hidden column keys for MarawiPopulationTable
+  nipPopulationColumns: {
+    PREF_KEY: 'cho_nip_pop_hidden_cols',
+
+    save(hiddenKeys) {
+      Storage.local.set(this.PREF_KEY, Array.isArray(hiddenKeys) ? hiddenKeys : []);
+    },
+
+    get() {
+      const val = Storage.local.get(this.PREF_KEY, []);
+      return Array.isArray(val) ? val : [];
+    },
+
+    clear() {
+      Storage.local.remove(this.PREF_KEY);
+    }
+  },
+  // END - NipPopulationColumns
+
   // START - NipQuarterlyCache: Persists Q1-Q4 monthly raw Male/Female tallies & barangay roster
   nipQuarterlyCache: {
     CACHE_KEY: 'cho_nip_quarterly_cache',

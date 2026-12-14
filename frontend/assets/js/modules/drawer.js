@@ -18,7 +18,7 @@ import { Notifications } from './notifications.js';
 import { Charts } from './charts.js';
 import { Storage } from './storage.js';
 import { AppAnimations } from './animations.js';
-import { MOCK_NIP_DASHBOARD, MOCK_NIP_POPULATION } from './nipMockData.js';
+import { MOCK_NIP_DASHBOARD, MOCK_NIP_POPULATION, MARAWI_BARANGAYS } from './nipMockData.js';
 import { NipExcelMysqlSyncModal } from './nipSyncComparator.js';
 import { NipPopulationCsvImporter } from './nipCsvImporter.js';
 import { NipPopulationReplacer } from './nipPopulationReplace.js';
@@ -221,7 +221,10 @@ export class NipLoadDrawer extends BaseDrawerController {
     if (!cached || !cached.stats) {
       Storage.nipDashboardCache?.save(MOCK_NIP_DASHBOARD);
     }
-    if (!Storage.nipPopulationCache?.get()?.rows?.length) {
+    const existingPop = Storage.nipPopulationCache?.get();
+    const isStaleMockPop = existingPop?.source_file === MOCK_NIP_POPULATION.source_file
+      && existingPop?.meta?.updatedAt !== MOCK_NIP_POPULATION.meta?.updatedAt;
+    if (!existingPop?.rows?.length || isStaleMockPop) {
       Storage.nipPopulationCache?.save(MOCK_NIP_POPULATION);
     }
 
@@ -1322,6 +1325,9 @@ export class NipPopAddDrawer extends BaseDrawerController {
     super.init();
     bindBarangayDropdown('nip-pop-add-barangay', 'nip-pop-add-brgy-toggle', 'nip-pop-add-brgy-dropdown');
     this.csvImporter.init();
+    document.getElementById('cho-nip-pop-btn-add')?.addEventListener('click', () => {
+      this.syncScopeIndicator();
+    });
     const form = document.getElementById('nip-pop-add-form');
     if (form) {
       form.addEventListener('input', () => this.syncSubmitState());
@@ -1335,9 +1341,34 @@ export class NipPopAddDrawer extends BaseDrawerController {
   }
   // END - init
 
-  // START - handleAdd: Sends new row to backend openpyxl mutator and updates Storage + Table
+  // START - syncScopeIndicator: Updates Add drawer badge and field labels for ALL AGES vs UNDER 1
+  syncScopeIndicator() {
+    const isUnderOne = Boolean(window.CHO?.Tables?.marawiUnderOnePopulation?.isActive);
+    const badge = document.getElementById('nip-pop-add-scope-badge');
+    const maleLabel = document.getElementById('nip-pop-add-total-pop-label');
+    const femaleLabel = document.getElementById('nip-pop-add-household-pop-label');
+    const totalLabel = document.getElementById('nip-pop-add-nip-pop-label');
+    const btnText = document.getElementById('nip-btn-submit-pop-add-text');
+
+    if (badge) {
+      badge.textContent = isUnderOne ? 'UNDER 1' : 'ALL AGES';
+      badge.classList.toggle('bg-sky-600', isUnderOne);
+      badge.classList.toggle('bg-emerald-600', !isUnderOne);
+    }
+    if (maleLabel) maleLabel.textContent = isUnderOne ? 'Male (Under 1)' : 'Male';
+    if (femaleLabel) femaleLabel.textContent = isUnderOne ? 'Female (Under 1)' : 'Female';
+    if (totalLabel) totalLabel.textContent = isUnderOne ? 'Under 1 - Total Pop (Optional)' : 'All Ages - Total Pop (Optional)';
+    if (btnText) btnText.textContent = isUnderOne ? 'Save Under 1 Entry' : 'Save New Entry to Excel';
+  }
+  // END - syncScopeIndicator
+
+  // START - handleAdd: Sends new row to backend openpyxl mutator (or Under 1 cache when Babies tab is active) and updates Storage + Table
   async handleAdd() {
-    const cachedPop = Storage.nipPopulationCache?.get?.();
+    const isUnderOne = Boolean(window.CHO?.Tables?.marawiUnderOnePopulation?.isActive);
+    const isRegional = document.getElementById('cho-nip-population-main-container')?.dataset?.popScope === 'regional';
+    const popCacheApi = isRegional ? Storage.nipRegionalPopulationCache : Storage.nipPopulationCache;
+    const u1CacheApi = isRegional ? Storage.nipRegionalUnderOneCache : Storage.nipUnderOnePopulationCache;
+    const cachedPop = popCacheApi?.get?.();
     const sourceFile = cachedPop?.source_file || Storage.nipWorkbooks?.getActiveWorkbook?.() || 'MARAWI NIP DATA - UPGRADED.xlsx';
     const feedbackBox = document.getElementById('nip-pop-add-feedback');
     const btnSubmit = document.getElementById('nip-btn-submit-pop-add');
@@ -1352,8 +1383,47 @@ export class NipPopAddDrawer extends BaseDrawerController {
       total_pop: Number(document.getElementById('nip-pop-add-total-pop')?.value || 0),
       household_pop: Number(document.getElementById('nip-pop-add-household-pop')?.value || 0),
       households: Number(document.getElementById('nip-pop-add-households')?.value || 0),
-      nip_pop: Number(document.getElementById('nip-pop-add-nip-pop')?.value || 0)
+      nip_pop: Number(document.getElementById('nip-pop-add-nip-pop')?.value || 0),
+      nip_target: Number(document.getElementById('nip-pop-add-annual-target')?.value || 0)
     };
+
+    if (isUnderOne) {
+      const currentU1 = u1CacheApi?.get?.() || {
+        source_file: isRegional ? 'MySQL Database (REGIONAL POP 2024)' : 'MySQL Database (MARAWI POP 2024)',
+        sheet_name: isRegional ? 'REGIONAL MARAWI UNDER 1 - 2026' : 'MARAWI UNDER 1 POP - 2026',
+        meta: { updatedAt: new Date().toISOString(), totalRows: 0 },
+        citySummary: { male: 0, female: 0, total: 0 },
+        rows: []
+      };
+      const male = payload.total_pop;
+      const female = payload.household_pop;
+      const total = payload.nip_pop > 0 ? payload.nip_pop : (male + female);
+      currentU1.rows.push({
+        row_index: currentU1.rows.length + 1,
+        psgc10: payload.psgc10 || '-',
+        barangay: payload.barangay,
+        male,
+        female,
+        total,
+        annual_target: payload.nip_target
+      });
+      currentU1.meta = { ...(currentU1.meta || {}), totalRows: currentU1.rows.length };
+      currentU1.citySummary = {
+        male: currentU1.rows.reduce((sum, r) => sum + Number(r.male || 0), 0),
+        female: currentU1.rows.reduce((sum, r) => sum + Number(r.female || 0), 0),
+        total: currentU1.rows.reduce((sum, r) => sum + Number(r.total || 0), 0)
+      };
+      u1CacheApi?.save?.(currentU1);
+      window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
+      if (typeof Notifications.success === 'function') {
+        Notifications.success(`Added "${payload.barangay}" to Under 1 (Babies) registry.`);
+      }
+      document.getElementById('nip-pop-add-form')?.reset();
+      this.syncSubmitState();
+      Drawers.drafts?.clearFormDraft('nip-pop-add-form');
+      this.hide();
+      return;
+    }
 
     if (btnSubmit) btnSubmit.disabled = true;
     if (btnSpinner) btnSpinner.classList.remove('hidden');
@@ -1385,7 +1455,7 @@ export class NipPopAddDrawer extends BaseDrawerController {
         household_pop: payload.household_pop,
         households: payload.households,
         nip_pop: payload.nip_pop,
-        nip_target: data.nip_target ?? (payload.nip_pop > 0 ? Number((payload.nip_pop * 0.02056).toFixed(1)) : 0)
+        nip_target: data.nip_target ?? (payload.nip_target > 0 ? payload.nip_target : (payload.nip_pop > 0 ? Number((payload.nip_pop * 0.02056).toFixed(1)) : 0))
       };
 
       current.rows.push(newRow);
@@ -1476,6 +1546,7 @@ export class NipPopEditDrawer extends BaseDrawerController {
   // START - constructor
   constructor() {
     super('drawer-nip-pop-edit');
+    this.targetScope = 'all_ages';
   }
   // END - constructor
 
@@ -1492,9 +1563,31 @@ export class NipPopEditDrawer extends BaseDrawerController {
   }
   // END - init
 
+  // START - syncScopeIndicator: Updates Edit drawer badge and field labels for ALL AGES vs UNDER 1
+  syncScopeIndicator(isUnderOne = false) {
+    const badge = document.getElementById('nip-pop-edit-scope-badge');
+    const maleLabel = document.getElementById('nip-pop-edit-total-pop-label');
+    const femaleLabel = document.getElementById('nip-pop-edit-household-pop-label');
+    const totalLabel = document.getElementById('nip-pop-edit-nip-pop-label');
+    const btnText = document.getElementById('nip-btn-submit-pop-edit-text');
+
+    if (badge) {
+      badge.textContent = isUnderOne ? 'UNDER 1' : 'ALL AGES';
+      badge.classList.toggle('bg-sky-600', isUnderOne);
+      badge.classList.toggle('bg-emerald-600', !isUnderOne);
+    }
+    if (maleLabel) maleLabel.textContent = isUnderOne ? 'Male (Under 1)' : 'Male';
+    if (femaleLabel) femaleLabel.textContent = isUnderOne ? 'Female (Under 1)' : 'Female';
+    if (totalLabel) totalLabel.textContent = isUnderOne ? 'Under 1 - Total Pop' : 'All Ages - Total Pop';
+    if (btnText) btnText.textContent = isUnderOne ? 'Update Under 1 Entry' : 'Save Changes to Excel';
+  }
+  // END - syncScopeIndicator
+
   // START - openForRow: Populates edit drawer fields from clicked table row and opens drawer
   openForRow(row) {
     if (!row) return;
+    this.targetScope = 'all_ages';
+    this.syncScopeIndicator(false);
     const excelRow = row.excel_row || (row.row_index + 4);
     document.getElementById('nip-pop-edit-excel-row').value = excelRow;
     document.getElementById('nip-pop-edit-nip-row').value = row.nip_row || '';
@@ -1507,6 +1600,8 @@ export class NipPopEditDrawer extends BaseDrawerController {
     document.getElementById('nip-pop-edit-household-pop').value = row.household_pop ?? 0;
     document.getElementById('nip-pop-edit-households').value = row.households ?? 0;
     document.getElementById('nip-pop-edit-nip-pop').value = row.nip_pop ?? 0;
+    const editAnnualEl = document.getElementById('nip-pop-edit-annual-target');
+    if (editAnnualEl) editAnnualEl.value = row.nip_target ?? 0;
 
     const rowBadge = document.getElementById('nip-pop-edit-row-badge');
     if (rowBadge) rowBadge.textContent = `Row ${excelRow}`;
@@ -1517,6 +1612,35 @@ export class NipPopEditDrawer extends BaseDrawerController {
     this.show();
   }
   // END - openForRow
+
+  // START - openForUnderOneRow: Reuses edit drawer for Under 1 (Babies) rows with separate data mapping
+  openForUnderOneRow(row) {
+    if (!row) return;
+    this.targetScope = 'under1';
+    this.syncScopeIndicator(true);
+    document.getElementById('nip-pop-edit-excel-row').value = row.row_index;
+    document.getElementById('nip-pop-edit-nip-row').value = '';
+    document.getElementById('nip-pop-edit-row-index').value = row.row_index;
+    document.getElementById('nip-pop-edit-psgc10').value = row.psgc10 === '-' ? '' : (row.psgc10 || '');
+    const editYearEl = document.getElementById('nip-pop-edit-year');
+    if (editYearEl) editYearEl.value = String(new Date().getFullYear());
+    document.getElementById('nip-pop-edit-barangay').value = row.barangay || '';
+    document.getElementById('nip-pop-edit-total-pop').value = row.male ?? 0;
+    document.getElementById('nip-pop-edit-household-pop').value = row.female ?? 0;
+    document.getElementById('nip-pop-edit-households').value = 0;
+    document.getElementById('nip-pop-edit-nip-pop').value = row.total ?? 0;
+    const editAnnualEl = document.getElementById('nip-pop-edit-annual-target');
+    if (editAnnualEl) editAnnualEl.value = row.annual_target ?? row.annual_pop ?? 0;
+
+    const rowBadge = document.getElementById('nip-pop-edit-row-badge');
+    if (rowBadge) rowBadge.textContent = `Under 1 #${row.row_index}`;
+
+    const feedbackBox = document.getElementById('nip-pop-edit-feedback');
+    if (feedbackBox) feedbackBox.classList.add('hidden');
+
+    this.show();
+  }
+  // END - openForUnderOneRow
 
   // START - handleEdit: Sends updated cell values to backend openpyxl mutator and updates Storage + Table
   async handleEdit() {
@@ -1541,8 +1665,39 @@ export class NipPopEditDrawer extends BaseDrawerController {
       total_pop: Number(document.getElementById('nip-pop-edit-total-pop')?.value || 0),
       household_pop: Number(document.getElementById('nip-pop-edit-household-pop')?.value || 0),
       households: Number(document.getElementById('nip-pop-edit-households')?.value || 0),
-      nip_pop: Number(document.getElementById('nip-pop-edit-nip-pop')?.value || 0)
+      nip_pop: Number(document.getElementById('nip-pop-edit-nip-pop')?.value || 0),
+      nip_target: Number(document.getElementById('nip-pop-edit-annual-target')?.value || 0)
     };
+
+    if (this.targetScope === 'under1') {
+      const isRegional = document.getElementById('cho-nip-population-main-container')?.dataset?.popScope === 'regional';
+      const u1CacheApi = isRegional ? Storage.nipRegionalUnderOneCache : Storage.nipUnderOnePopulationCache;
+      const currentU1 = u1CacheApi?.get?.();
+      if (currentU1 && Array.isArray(currentU1.rows)) {
+        const target = currentU1.rows.find((r) => r.row_index === rowIndex);
+        if (target) {
+          target.psgc10 = payload.psgc10 || '-';
+          target.barangay = payload.barangay;
+          target.male = payload.total_pop;
+          target.female = payload.household_pop;
+          target.total = payload.nip_pop > 0 ? payload.nip_pop : (payload.total_pop + payload.household_pop);
+          target.annual_target = payload.nip_target;
+        }
+        currentU1.citySummary = {
+          male: currentU1.rows.reduce((sum, r) => sum + Number(r.male || 0), 0),
+          female: currentU1.rows.reduce((sum, r) => sum + Number(r.female || 0), 0),
+          total: currentU1.rows.reduce((sum, r) => sum + Number(r.total || 0), 0)
+        };
+        u1CacheApi?.save?.(currentU1);
+        window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
+      }
+      if (typeof Notifications.success === 'function') {
+        Notifications.success(`Updated "${payload.barangay}" in Under 1 (Babies) registry.`);
+      }
+      Drawers.drafts?.clearFormDraft('nip-pop-edit-form');
+      this.hide();
+      return;
+    }
 
     const applyCachedRowUpdate = (data = {}) => {
       const latestCache = Storage.nipPopulationCache?.get?.() || cachedPop;
@@ -1557,7 +1712,7 @@ export class NipPopEditDrawer extends BaseDrawerController {
         target.household_pop = payload.household_pop;
         target.households = payload.households;
         target.nip_pop = payload.nip_pop;
-        target.nip_target = data.nip_target ?? (payload.nip_pop > 0 ? Number((payload.nip_pop * 0.02056).toFixed(1)) : 0);
+        target.nip_target = data.nip_target ?? (payload.nip_target > 0 ? payload.nip_target : (payload.nip_pop > 0 ? Number((payload.nip_pop * 0.02056).toFixed(1)) : 0));
       }
       Storage.nipPopulationCache?.save(latestCache);
       window.CHO?.Tables?.marawiPopulation?.loadFromStorage();
@@ -1647,6 +1802,7 @@ export class NipPopDeleteModal {
     this.modalId = 'modal-nip-pop-delete';
     this.modalEl = null;
     this.activeRow = null;
+    this.targetScope = 'all_ages';
   }
 
   // START - init: Binds modal close, cancel, backdrop click, and confirm delete button
@@ -1667,6 +1823,7 @@ export class NipPopDeleteModal {
   // START - openForRow: Populates delete confirmation modal with target row details
   openForRow(row) {
     if (!row || !this.modalEl) return;
+    this.targetScope = 'all_ages';
     this.activeRow = row;
     const excelRow = row.excel_row || (row.row_index + 4);
 
@@ -1688,6 +1845,30 @@ export class NipPopDeleteModal {
   }
   // END - openForRow
 
+  // START - openForUnderOneRow: Reuses delete modal for Under 1 (Babies) rows
+  openForUnderOneRow(row) {
+    if (!row || !this.modalEl) return;
+    this.targetScope = 'under1';
+    this.activeRow = row;
+
+    document.getElementById('nip-pop-delete-row-index').value = row.row_index;
+    document.getElementById('nip-pop-delete-excel-row').value = row.row_index;
+    document.getElementById('nip-pop-delete-nip-row').value = '';
+
+    const nameEl = document.getElementById('nip-pop-delete-barangay-name');
+    if (nameEl) nameEl.textContent = `${row.barangay || 'this barangay'} (Under 1)`;
+
+    const badgeEl = document.getElementById('nip-pop-delete-row-badge');
+    if (badgeEl) badgeEl.textContent = `Under 1 #${row.row_index}`;
+
+    const feedbackBox = document.getElementById('nip-pop-delete-feedback');
+    if (feedbackBox) feedbackBox.classList.add('hidden');
+
+    this.modalEl.classList.remove('hidden');
+    this.modalEl.setAttribute('aria-hidden', 'false');
+  }
+  // END - openForUnderOneRow
+
   // START - hide: Closes the delete confirmation modal
   hide() {
     if (!this.modalEl) return;
@@ -1705,6 +1886,31 @@ export class NipPopDeleteModal {
     const excelRow = Number(document.getElementById('nip-pop-delete-excel-row')?.value || 0);
     const nipRowVal = document.getElementById('nip-pop-delete-nip-row')?.value;
     const barangayName = this.activeRow?.barangay || 'Barangay';
+
+    if (this.targetScope === 'under1') {
+      const isRegional = document.getElementById('cho-nip-population-main-container')?.dataset?.popScope === 'regional';
+      const u1CacheApi = isRegional ? Storage.nipRegionalUnderOneCache : Storage.nipUnderOnePopulationCache;
+      const currentU1 = u1CacheApi?.get?.();
+      this.hide();
+      if (currentU1 && Array.isArray(currentU1.rows)) {
+        currentU1.rows = currentU1.rows.filter((r) => r.row_index !== rowIndex);
+        currentU1.rows.forEach((r, idx) => {
+          r.row_index = idx + 1;
+        });
+        currentU1.meta = { ...(currentU1.meta || {}), totalRows: currentU1.rows.length };
+        currentU1.citySummary = {
+          male: currentU1.rows.reduce((sum, r) => sum + Number(r.male || 0), 0),
+          female: currentU1.rows.reduce((sum, r) => sum + Number(r.female || 0), 0),
+          total: currentU1.rows.reduce((sum, r) => sum + Number(r.total || 0), 0)
+        };
+        u1CacheApi?.save?.(currentU1);
+        window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
+      }
+      if (typeof Notifications.success === 'function') {
+        Notifications.success(`Deleted "${barangayName}" from Under 1 (Babies) registry.`);
+      }
+      return;
+    }
 
     const payload = {
       source_file: sourceFile,
@@ -2005,28 +2211,6 @@ export class TclInfantDrawer extends BaseDrawerController {
 // SUBCHILD CLASS 6B: NipPopAddDrawer2
 // Handles adding a new Target Client List (0-12 Months) row (#drawer-nip-pop-add2)
 // =============================================================================
-const MARAWI_BARANGAYS = [
-  'Ambolong', 'Amito Marantao', 'Angoyao', 'Bacolod Chico Proper', 'Banga', 'Bangco',
-  'Banggolo Poblacion', 'Bangon', 'Basak Malutlut', 'Beyaba-Damag', 'Bito Buadi Itowa',
-  'Bito Buadi Parba', 'Boganga', 'Boto Ambolong', 'Buadi Sacayo (East Basak)', 'Bubong Lumbac',
-  'Bubonga Cadayonan', 'Bubonga Lilod Madaya', 'Bubonga Marawi', 'Bubonga Pagalamatan',
-  'Bubonga Punod', 'Cabasaran', 'Cabingan', 'Cadayonan', 'Cadayonan I', 'Calocan East',
-  'Calocan West', 'Daguduban', 'Dansalan', 'Datu Dalidigan', 'Datu Naga', 'Datu Sa Dansalan',
-  'Dayawan', 'Dimaluna', 'Dulay', 'Dulay West', 'East Basak', 'Emie Punud', 'Fort',
-  'Gadongan', 'Gadongan Mapantao', 'Guimba', 'Kapantaran', 'Kilala', 'Kormatan Matampay',
-  'Lilod Madaya (Poblacion)', 'Lilod Saduc', 'Lomidong', 'Lumbac Marinaut',
-  'Lumbaca Madaya (Poblacion)', 'Lumbaca Toros', 'Malimono', 'Marawi Poblacion',
-  'Marinaut East', 'Marinaut West', 'Matampay', 'Mipaga Proper', 'Moncado Colony',
-  'Moncado Kadingilan', 'Moriatao Loksadato', 'Navarro', 'Norhaya Village', 'Olawa Ambolong',
-  'Pagalamatan Gambai', 'Pagayawan', 'Panggao Saduc', 'Pantaon', 'Papandayan',
-  'Papandayan Caniogan', 'Paridi', 'Patani', 'Pindolonan', 'Poona Marantao', 'Pugaan',
-  'Rapasun MSU', 'Raya Madaya I', 'Raya Madaya II', 'Raya Saduc', 'Rorogagus East',
-  'Rorogagus Proper', 'Sabala Manao', 'Sabala Manao Proper', 'Saduc Proper', 'Saguiaran (Sagunsongan)',
-  'Sangcay Dansalan', 'Somiorang', 'South Madaya Proper', 'Sugod Proper', 'Sultan Corobong',
-  'Sultan Panoroganan', 'Tampilong', 'Timbangalan', 'Tolali', 'Tongantongan-Tuca Timbangalan',
-  'Toros', 'Tuca'
-];
-
 function bindBarangayDropdown(inputId, toggleId, dropdownId) {
   const input = document.getElementById(inputId);
   const toggleBtn = document.getElementById(toggleId);
@@ -2471,6 +2655,35 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
     this.show();
   }
   // END - openForRow
+
+  // START - openForUnderOneRow: Reuses edit drawer for Under 1 (Babies) rows with separate data mapping
+  openForUnderOneRow(row) {
+    if (!row) return;
+    this.targetScope = 'under1';
+    this.syncScopeIndicator(true);
+    document.getElementById('nip-pop-edit-excel-row').value = row.row_index;
+    document.getElementById('nip-pop-edit-nip-row').value = '';
+    document.getElementById('nip-pop-edit-row-index').value = row.row_index;
+    document.getElementById('nip-pop-edit-psgc10').value = row.psgc10 === '-' ? '' : (row.psgc10 || '');
+    const editYearEl = document.getElementById('nip-pop-edit-year');
+    if (editYearEl) editYearEl.value = String(new Date().getFullYear());
+    document.getElementById('nip-pop-edit-barangay').value = row.barangay || '';
+    document.getElementById('nip-pop-edit-total-pop').value = row.male ?? 0;
+    document.getElementById('nip-pop-edit-household-pop').value = row.female ?? 0;
+    document.getElementById('nip-pop-edit-households').value = 0;
+    document.getElementById('nip-pop-edit-nip-pop').value = row.total ?? 0;
+    const editAnnualEl = document.getElementById('nip-pop-edit-annual-target');
+    if (editAnnualEl) editAnnualEl.value = row.annual_target ?? row.annual_pop ?? 0;
+
+    const rowBadge = document.getElementById('nip-pop-edit-row-badge');
+    if (rowBadge) rowBadge.textContent = `Under 1 #${row.row_index}`;
+
+    const feedbackBox = document.getElementById('nip-pop-edit-feedback');
+    if (feedbackBox) feedbackBox.classList.add('hidden');
+
+    this.show();
+  }
+  // END - openForUnderOneRow
 
   // START - handleEdit: Updates the existing row in place, persists to IndexedDB, and refreshes tooltips
   async handleEdit() {

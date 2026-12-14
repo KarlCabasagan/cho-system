@@ -271,7 +271,7 @@ export class NipPopulationReplacer {
       const geoLevel = getField(raw, ['geographic_level', 'level', 'geo']).toLowerCase();
       const psgc10 = getField(raw, ['psgc_10_code', 'psgc10', 'psgc']);
       const barangay = getField(raw, ['area_name', 'barangay', 'locality', 'brgy']);
-      const totalPopRaw = getField(raw, ['all_ages_total', 'total_pop', 'total pop', 'population']);
+      const totalPopRaw = getField(raw, ['male', 'all_ages_total', 'total_pop', 'total pop', 'population']);
       const totalPop = toNum(totalPopRaw);
 
       if (geoLevel === 'city' || psgc10 === '1903617000' || barangay.toLowerCase().startsWith('city of marawi')) {
@@ -287,10 +287,10 @@ export class NipPopulationReplacer {
       }
 
       const targetRow = toNum(getField(raw, ['target_row', 'excel_row'])) || (rows.length + 5);
-      const hhPop = toNum(getField(raw, ['household_pop', 'household pop', 'hh_pop']));
+      const hhPop = toNum(getField(raw, ['female', 'household_pop', 'household pop', 'hh_pop']));
       const hhCount = toNum(getField(raw, ['households', 'number of households', 'hh']));
-      const nipPop = toNum(getField(raw, ['nip_pop', 'nip 73-brgy', 'nip pop']));
-      const nipTargetRaw = getField(raw, ['nip_target', 'nip target']);
+      const nipPop = toNum(getField(raw, ['all_ages_total', 'nip_pop', 'nip 73-brgy', 'nip pop']));
+      const nipTargetRaw = getField(raw, ['under_1_total', 'annual_target', 'nip_target', 'nip target']);
       const nipTarget = nipTargetRaw !== '' && Number.isFinite(Number(nipTargetRaw.replace(/,/g, '')))
         ? Number(nipTargetRaw.replace(/,/g, ''))
         : null;

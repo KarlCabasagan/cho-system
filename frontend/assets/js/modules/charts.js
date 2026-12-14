@@ -7,6 +7,7 @@
  */
 
 import { Api } from './api.js';
+import { MARAWI_BARANGAYS } from './nipMockData.js';
 
 let ApexCharts = null;
 
@@ -713,6 +714,7 @@ export const Charts = {
       if (!dropdownEl) return;
       const records = loadRecords();
       const counts = new Map();
+      MARAWI_BARANGAYS.forEach((b) => counts.set(b, 0));
       records.forEach((r) => {
         const b = (r.barangay || '').trim();
         if (b) counts.set(b, (counts.get(b) || 0) + 1);

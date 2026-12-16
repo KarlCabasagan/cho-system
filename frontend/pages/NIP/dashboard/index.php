@@ -985,44 +985,28 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
         <!-- Main Charts Grid -->
         <div id="cho-nip-charts-grid" class="grid grid-cols-1 lg:grid-cols-12 items-start gap-4">
-            <!-- Top Chart Switcher Container (Default: 2x1 Grid | Enlarged: Full-Width Slidebar) -->
-            <div id="cho-nip-chart-slidebar" data-expanded="false" class="lg:col-span-12 w-full min-w-0 space-y-2.5">
+            <!-- Top Chart Switcher Container (Default: Enlarged Full-Width | Optional: 2x1 Grid) -->
+            <div id="cho-nip-chart-slidebar" data-expanded="true" class="lg:col-span-12 w-full min-w-0 space-y-2.5">
                 <!-- Chart Switcher Button Row -->
                 <div id="chart-switcher-bar" class="flex flex-wrap items-center justify-end gap-2">
                     <button type="button"
                             id="cho-nip-chart-expand-btn"
-                            aria-expanded="false"
-                            aria-label="Enlarge chart to full slidebar view"
-                            title="Enlarge Chart"
-                            class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold shadow-xs transition-all duration-200 cursor-pointer">
-                        <svg id="cho-nip-chart-expand-icon" class="w-3.5 h-3.5 shrink-0 text-slate-600 group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            aria-expanded="true"
+                            aria-label="Switch back to 2x1 grid view"
+                            title="Back to 2x1 Grid"
+                            class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white border border-slate-800 text-xs font-bold shadow-xs transition-all duration-200 cursor-pointer">
+                        <svg id="cho-nip-chart-expand-icon" class="w-3.5 h-3.5 hidden shrink-0 text-current group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
                         </svg>
-                        <svg id="cho-nip-chart-collapse-icon" class="w-3.5 h-3.5 hidden shrink-0 text-slate-600 group-hover:scale-95 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg id="cho-nip-chart-collapse-icon" class="w-3.5 h-3.5 shrink-0 text-current group-hover:scale-95 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 9V4m0 5H4m5 0L3 3m12 6V4m0 5h5m-5 0l6-6M9 15v5m0-5H4m5 0l-6 6m12-6v5m0-5h5m-5 0l6 6"/>
                         </svg>
-                        <span id="cho-nip-chart-expand-btn-label">Enlarge</span>
-                    </button>
-
-                    <button type="button"
-                            id="cho-nip-chart-slide-btn"
-                            disabled
-                            aria-disabled="true"
-                            aria-label="Go to next chart (Barangay FIC Cluster Bar)"
-                            title="Go to Next Chart: Barangay FIC Cluster Bar"
-                            class="hidden group inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:pointer-events-none">
-                        <svg id="cho-nip-chart-slide-icon-prev" class="w-3.5 h-3.5 hidden shrink-0 group-hover:-translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                        </svg>
-                        <span id="cho-nip-chart-slide-btn-label">Go to Next Chart</span>
-                        <svg id="cho-nip-chart-slide-icon-next" class="w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                        </svg>
+                        <span id="cho-nip-chart-expand-btn-label">2x1 Grid</span>
                     </button>
                 </div>
 
-                <!-- Slides Wrapper: 2x1 Grid in default, single-column slidebar when Enlarged -->
-                <div id="cho-nip-chart-slides-wrap" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                <!-- Slides Wrapper: Enlarged Full-Width in default, 2x1 Grid when toggled -->
+                <div id="cho-nip-chart-slides-wrap" class="flex flex-col gap-4">
                 <!-- Chart 1 Card: 18 Antigens Coverage Performance (Grouped Bar Chart) -->
                 <div id="cho-nip-chart-slide-1"
                      aria-hidden="false"
@@ -1076,8 +1060,8 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
                 <!-- Chart 2 Card: Barangay FIC Distribution (Cluster Bar Graph) -->
                 <div id="cho-nip-chart-slide-2"
-                     aria-hidden="false"
-                     class="w-full min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs flex flex-col gap-4 transition-all duration-300 ease-out opacity-100">
+                     aria-hidden="true"
+                     class="hidden w-full min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs flex flex-col gap-4 transition-all duration-300 ease-out opacity-0">
                     <!-- Chart 2 Header -->
                     <div id="chart-2-catchments-header" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
                         <div id="chart-2-catchments-title-wrap" class="min-w-0">
@@ -1140,6 +1124,20 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         </div>
                     </div>
                 </div>
+                </div>
+
+                <!-- CLICKABLE & HOVERABLE SEE MORE TOGGLE BELOW CHARTS (Visible in Default Enlarged View) -->
+                <div id="cho-nip-chart-more-wrap" class="flex items-center justify-center pt-0.5">
+                    <button type="button"
+                            id="cho-nip-chart-see-more"
+                            aria-expanded="false"
+                            aria-controls="cho-nip-chart-slide-2"
+                            class="group inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs sm:text-sm font-black tracking-widest uppercase text-slate-600 hover:text-slate-900 hover:underline underline-offset-4 transition-all duration-200 cursor-pointer select-none">
+                        <span id="cho-nip-chart-see-more-text">SEE MORE</span>
+                        <svg id="cho-nip-chart-see-more-icon" class="w-4 h-4 transition-transform duration-300 group-hover:translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75" d="m19 9-7 7-7-7"/>
+                        </svg>
+                    </button>
                 </div>
             </div>
 

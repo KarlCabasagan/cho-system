@@ -66,13 +66,16 @@ export const Charts = {
     if (!slidebar || slidebar.dataset.choChartsExpandBound === '1') return;
     slidebar.dataset.choChartsExpandBound = '1';
 
-    slidebar.addEventListener('cho:chart-slidebar-expand', () => {
+    const refreshWidth = () => {
       ['nipAntigens', 'nipAntigens2', 'nipCatchments', 'nipCatchments2'].forEach((key) => {
         if (this.instances[key]) {
           this.instances[key].updateOptions({ chart: { width: '100%' } }, false, false);
         }
       });
-    });
+    };
+
+    slidebar.addEventListener('cho:chart-slidebar-expand', refreshWidth);
+    slidebar.addEventListener('cho:chart-slidebar-change', refreshWidth);
   },
 
   initOutpatientAreaChart() {

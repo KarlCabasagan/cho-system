@@ -397,9 +397,9 @@ class PlaceholderTyper {
 }
 // END - PlaceholderTyper
 
-// START - ChartSlidebarAnimator: Smooth two-phase glide/fade switcher between Chart 1 and Chart 2
+// START - ChartSlidebarAnimator: Manages Enlarged (default) vs 2x1 Grid layout and below-chart SEE MORE toggle
 class ChartSlidebarAnimator {
-  // START - init: Binds top switcher button between 18 Antigens Performance and Barangay FIC Cluster Bar
+  // START - init: Binds Enlarge/2x1 Grid toggle and below-chart SEE MORE toggle
   init(containerSelector = '#cho-nip-chart-slidebar') {
     const container = document.querySelector(containerSelector);
     if (!container || container.dataset.choSlidebarBound === '1') return;
@@ -411,24 +411,20 @@ class ChartSlidebarAnimator {
     this.slide2 = container.querySelector('#cho-nip-chart-slide-2');
     this.slide2Skeleton = container.querySelector('#cho-nip-slide2-skeleton');
     this.slide2Content = container.querySelector('#cho-nip-slide2-content');
-    this.btn = container.querySelector('#cho-nip-chart-slide-btn');
-    this.btnLabel = container.querySelector('#cho-nip-chart-slide-btn-label');
-    this.btnIconNext = container.querySelector('#cho-nip-chart-slide-icon-next');
-    this.btnIconPrev = container.querySelector('#cho-nip-chart-slide-icon-prev');
     this.expandBtn = container.querySelector('#cho-nip-chart-expand-btn');
     this.expandBtnLabel = container.querySelector('#cho-nip-chart-expand-btn-label');
     this.expandIcon = container.querySelector('#cho-nip-chart-expand-icon');
     this.collapseIcon = container.querySelector('#cho-nip-chart-collapse-icon');
-    this.activeIndex = 0;
-    this.isExpanded = container.dataset.expanded === 'true';
+    this.seeMoreWrap = container.querySelector('#cho-nip-chart-more-wrap');
+    this.seeMoreBtn = container.querySelector('#cho-nip-chart-see-more');
+    this.seeMoreText = container.querySelector('#cho-nip-chart-see-more-text');
+    this.seeMoreIcon = container.querySelector('#cho-nip-chart-see-more-icon');
+
+    this.isExpanded = container.dataset.expanded !== 'false';
+    this.isMoreVisible = false;
     this.isAnimating = false;
 
-    if (!this.slide1 || !this.slide2 || !this.btn) return;
-
-    this.btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.toggle();
-    });
+    if (!this.slide1 || !this.slide2) return;
 
     if (this.expandBtn) {
       this.expandBtn.addEventListener('click', (e) => {
@@ -437,54 +433,73 @@ class ChartSlidebarAnimator {
       });
     }
 
+    if (this.seeMoreBtn) {
+      this.seeMoreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleMore();
+      });
+    }
+
     this.applyExpandState(this.isExpanded, false);
   }
   // END - init
 
-  // START - toggleExpand: Switches between 2x1 Grid (default) and Enlarged full-width Slidebar
+  // START - toggleExpand: Switches between Enlarged full-width (default) and optional 2x1 Grid
   toggleExpand() {
     if (this.isAnimating) return;
     this.isExpanded = !this.isExpanded;
+    if (this.isExpanded) {
+      this.isMoreVisible = false;
+    }
     this.applyExpandState(this.isExpanded, true);
   }
   // END - toggleExpand
 
-  // START - applyExpandState: Toggles 2x1 Grid vs Enlarged Slidebar layout and button visibility
+  // START - toggleMore: Expands or collapses Chart 2 below Chart 1 in Enlarged view
+  toggleMore() {
+    if (!this.isExpanded || this.isAnimating) return;
+    this.isMoreVisible = !this.isMoreVisible;
+    this.applyMoreState(this.isMoreVisible, true);
+  }
+  // END - toggleMore
+
+  // START - applyExpandState: Toggles Enlarged full-width (default) vs 2x1 Grid layout
   applyExpandState(expanded, notify = true) {
     if (!this.container) return;
     this.container.dataset.expanded = String(expanded);
 
     if (this.slidesWrap) {
-      ['grid', 'grid-cols-1', 'lg:grid-cols-2', 'gap-4', 'items-stretch'].forEach((cls) => {
+      ['grid', 'grid-cols-1', 'lg:grid-cols-2', 'items-stretch'].forEach((cls) => {
         this.slidesWrap.classList.toggle(cls, !expanded);
       });
-      this.slidesWrap.classList.toggle('block', expanded);
+      ['flex', 'flex-col'].forEach((cls) => {
+        this.slidesWrap.classList.toggle(cls, expanded);
+      });
     }
 
-    // In 2x1 Grid default: disable & hide Next/Prev slidebar button and show both charts side-by-side
-    // In Enlarged mode: enable & show Next/Prev slidebar button and use single-slide switcher
-    if (this.btn) {
-      this.btn.disabled = !expanded;
-      this.btn.setAttribute('aria-disabled', String(!expanded));
-      this.btn.classList.toggle('hidden', !expanded);
+    if (this.seeMoreWrap) {
+      this.seeMoreWrap.classList.toggle('hidden', !expanded);
     }
 
     if (!expanded) {
       [this.slide1, this.slide2].forEach((slide) => {
         if (!slide) return;
-        slide.classList.remove('hidden', 'opacity-0', '-translate-x-3', 'translate-x-3', 'scale-[0.99]');
+        slide.classList.remove('hidden', 'opacity-0', 'translate-y-2', 'scale-[0.99]');
         slide.classList.add('opacity-100');
         slide.setAttribute('aria-hidden', 'false');
       });
       if (this.slide2Skeleton) this.slide2Skeleton.classList.add('hidden');
       if (this.slide2Content) this.slide2Content.classList.remove('hidden');
     } else {
-      this.applyState(this.activeIndex, false);
+      this.slide1.classList.remove('hidden', 'opacity-0', 'translate-y-2', 'scale-[0.99]');
+      this.slide1.classList.add('opacity-100');
+      this.slide1.setAttribute('aria-hidden', 'false');
+      this.applyMoreState(this.isMoreVisible, false);
     }
 
     if (this.expandBtn) {
       this.expandBtn.setAttribute('aria-expanded', String(expanded));
-      this.expandBtn.setAttribute('aria-label', expanded ? 'Switch back to 2x1 grid view' : 'Enlarge chart to full slidebar view');
+      this.expandBtn.setAttribute('aria-label', expanded ? 'Switch back to 2x1 grid view' : 'Enlarge chart to full-width view');
       this.expandBtn.setAttribute('title', expanded ? 'Back to 2x1 Grid' : 'Enlarge Chart');
       this.expandBtn.classList.toggle('bg-white', !expanded);
       this.expandBtn.classList.toggle('hover:bg-slate-50', !expanded);
@@ -509,103 +524,83 @@ class ChartSlidebarAnimator {
   }
   // END - applyExpandState
 
-  // START - toggle: Switches between Chart 1 (0) and Chart 2 (1) when Enlarged
-  toggle() {
-    if (!this.isExpanded || this.isAnimating) return;
-    this.goTo(this.activeIndex === 0 ? 1 : 0);
-  }
-  // END - toggle
+  // START - applyMoreState: Smoothly reveals or hides Chart 2 below Chart 1 (like cho-nip-stats-see-more2)
+  applyMoreState(visible, animate = true) {
+    if (!this.slide2) return;
 
-  // START - goTo: Runs smooth fade/glide transition to the target chart card when Enlarged
-  goTo(index = 0) {
-    if (!this.isExpanded) return;
-    const nextIdx = index === 1 ? 1 : 0;
-    if (nextIdx === this.activeIndex || this.isAnimating) return;
-    this.activeIndex = nextIdx;
-    this.applyState(nextIdx, true);
-  }
-  // END - goTo
-
-  // START - applyState: Executes smooth two-phase enter/exit transition and updates button state
-  applyState(index, animate = true) {
-    if (!this.slide1 || !this.slide2 || !this.btn) return;
-
-    const showSecond = index === 1;
-    const outgoing = showSecond ? this.slide1 : this.slide2;
-    const incoming = showSecond ? this.slide2 : this.slide1;
-    const outOffset = showSecond ? '-translate-x-3' : 'translate-x-3';
-    const inOffset = showSecond ? 'translate-x-3' : '-translate-x-3';
-
-    this.updateButtonUI(showSecond);
+    this.updateSeeMoreUI(visible);
 
     if (!animate) {
-      outgoing.classList.add('hidden', 'opacity-0');
-      incoming.classList.remove('hidden', 'opacity-0', '-translate-x-3', 'translate-x-3', 'scale-[0.99]');
-      incoming.classList.add('opacity-100');
-      this.slide1.setAttribute('aria-hidden', String(showSecond));
-      this.slide2.setAttribute('aria-hidden', String(!showSecond));
+      this.slide2.classList.toggle('hidden', !visible);
+      this.slide2.classList.toggle('opacity-100', visible);
+      this.slide2.classList.toggle('opacity-0', !visible);
+      this.slide2.classList.remove('translate-y-2', 'scale-[0.99]');
+      this.slide2.setAttribute('aria-hidden', String(!visible));
+      if (this.slide2Skeleton) this.slide2Skeleton.classList.add('hidden');
+      if (this.slide2Content) this.slide2Content.classList.remove('hidden');
+      if (visible) {
+        this.container?.dispatchEvent(new CustomEvent('cho:chart-slidebar-change', { detail: { index: 1, visible: true } }));
+        window.dispatchEvent(new Event('resize'));
+      }
       return;
     }
 
     this.isAnimating = true;
-    outgoing.classList.add('transition-all', 'duration-200', 'ease-in', 'opacity-0', outOffset, 'scale-[0.99]');
 
-    window.setTimeout(() => {
-      outgoing.classList.add('hidden');
-      outgoing.classList.remove('opacity-100', outOffset, 'scale-[0.99]', 'duration-200', 'ease-in');
-
-      if (showSecond && this.slide2Skeleton && this.slide2Content) {
+    if (visible) {
+      if (this.slide2Skeleton && this.slide2Content) {
         this.slide2Skeleton.classList.remove('hidden');
         this.slide2Content.classList.add('hidden');
       }
 
-      incoming.classList.remove('hidden', 'opacity-100');
-      incoming.classList.add('transition-all', 'duration-300', 'ease-out', 'opacity-0', inOffset, 'scale-[0.99]');
-
-      this.slide1.setAttribute('aria-hidden', String(showSecond));
-      this.slide2.setAttribute('aria-hidden', String(!showSecond));
+      this.slide2.classList.remove('hidden', 'opacity-100');
+      this.slide2.classList.add('transition-all', 'duration-300', 'ease-out', 'opacity-0', 'translate-y-2', 'scale-[0.99]');
+      this.slide2.setAttribute('aria-hidden', 'false');
 
       window.dispatchEvent(new Event('resize'));
-      this.container?.dispatchEvent(new CustomEvent('cho:chart-slidebar-change', { detail: { index } }));
+      this.container?.dispatchEvent(new CustomEvent('cho:chart-slidebar-change', { detail: { index: 1, visible: true } }));
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          incoming.classList.remove('opacity-0', inOffset, 'scale-[0.99]');
-          incoming.classList.add('opacity-100');
+          this.slide2.classList.remove('opacity-0', 'translate-y-2', 'scale-[0.99]');
+          this.slide2.classList.add('opacity-100');
           window.setTimeout(() => {
-            if (showSecond && this.slide2Skeleton && this.slide2Content) {
+            if (this.slide2Skeleton && this.slide2Content) {
               this.slide2Skeleton.classList.add('hidden');
               this.slide2Content.classList.remove('hidden');
             }
             this.isAnimating = false;
             window.dispatchEvent(new Event('resize'));
-          }, showSecond ? 280 : 300);
+          }, 260);
         });
       });
-    }, 180);
-  }
-  // END - applyState
+    } else {
+      this.slide2.classList.add('transition-all', 'duration-200', 'ease-in', 'opacity-0', 'translate-y-2', 'scale-[0.99]');
+      this.slide2.classList.remove('opacity-100');
+      this.slide2.setAttribute('aria-hidden', 'true');
 
-  // START - updateButtonUI: Updates switcher button color, arrow direction, and label
-  updateButtonUI(showSecond) {
-    if (!this.btn) return;
-
-    this.btn.classList.toggle('bg-emerald-600', !showSecond);
-    this.btn.classList.toggle('hover:bg-emerald-700', !showSecond);
-    this.btn.classList.toggle('bg-indigo-600', showSecond);
-    this.btn.classList.toggle('hover:bg-indigo-700', showSecond);
-
-    if (this.btnIconNext) this.btnIconNext.classList.toggle('hidden', showSecond);
-    if (this.btnIconPrev) this.btnIconPrev.classList.toggle('hidden', !showSecond);
-
-    if (this.btnLabel) {
-      this.btnLabel.textContent = showSecond ? 'Back to Previous Chart' : 'Go to Next Chart';
+      window.setTimeout(() => {
+        this.slide2.classList.add('hidden');
+        this.slide2.classList.remove('translate-y-2', 'scale-[0.99]', 'duration-200', 'ease-in');
+        this.isAnimating = false;
+        this.container?.dispatchEvent(new CustomEvent('cho:chart-slidebar-change', { detail: { index: 0, visible: false } }));
+      }, 200);
     }
-    this.btn.setAttribute('title', showSecond
-      ? 'Back to 18 Antigens Performance Chart'
-      : 'Go to Next Chart: Barangay FIC Cluster Bar');
   }
-  // END - updateButtonUI
+  // END - applyMoreState
+
+  // START - updateSeeMoreUI: Updates below-chart SEE MORE / SEE LESS label and chevron rotation
+  updateSeeMoreUI(visible) {
+    if (!this.seeMoreBtn) return;
+    this.seeMoreBtn.setAttribute('aria-expanded', String(visible));
+    if (this.seeMoreText) {
+      this.seeMoreText.textContent = visible ? 'SEE LESS' : 'SEE MORE';
+    }
+    if (this.seeMoreIcon) {
+      this.seeMoreIcon.classList.toggle('rotate-180', visible);
+    }
+  }
+  // END - updateSeeMoreUI
 }
 // END - ChartSlidebarAnimator
 

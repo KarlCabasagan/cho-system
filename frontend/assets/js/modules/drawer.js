@@ -1320,10 +1320,11 @@ export class NipPopAddDrawer extends BaseDrawerController {
   }
   // END - syncSubmitState
 
-  // START - init: Binds searchable barangay dropdown, CSV importer, validation, and add form submission
+  // START - init: Binds searchable barangay dropdown, custom year manager, CSV importer, validation, and add form submission
   init() {
     super.init();
     bindBarangayDropdown('nip-pop-add-barangay', 'nip-pop-add-brgy-toggle', 'nip-pop-add-brgy-dropdown');
+    this.initCustomYearPicker();
     this.csvImporter.init();
     document.getElementById('cho-nip-pop-btn-add')?.addEventListener('click', () => {
       this.syncScopeIndicator();
@@ -1340,6 +1341,226 @@ export class NipPopAddDrawer extends BaseDrawerController {
     }
   }
   // END - init
+
+  // START - initCustomYearPicker: Renders Flowbite dropdown for Census Year and handles emerald "+ Add New Year..." creation
+  initCustomYearPicker() {
+    const STORAGE_KEY = 'cho_nip_custom_years';
+    const hiddenInput = document.getElementById('nip-pop-add-year');
+    const toggleBtn = document.getElementById('nip-pop-add-year-btn');
+    const displayEl = document.getElementById('nip-pop-add-year-display');
+    const dropdown = document.getElementById('nip-pop-add-year-dropdown');
+    const triggerBtn = document.getElementById('nip-pop-add-year-trigger-btn');
+    const customWrap = document.getElementById('nip-pop-add-year-custom-wrap');
+    const customInput = document.getElementById('nip-pop-add-year-custom-input');
+    const saveBtn = document.getElementById('nip-pop-add-year-custom-save');
+    const cancelBtn = document.getElementById('nip-pop-add-year-custom-cancel');
+    if (!hiddenInput || !toggleBtn || !dropdown) return;
+
+    const currentYear = new Date().getFullYear();
+    const baseYears = [String(currentYear), String(currentYear - 1), String(currentYear - 2)];
+
+    const loadSavedYears = () => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed.filter((y) => /^\d{4}$/.test(String(y))) : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const saveYear = (yr) => {
+      const years = new Set(loadSavedYears().map(String));
+      years.add(String(yr));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...years].sort((a, b) => Number(b) - Number(a))));
+    };
+
+    const ensureOptionInEditSelect = (yr) => {
+      const editSelect = document.getElementById('nip-pop-edit-year');
+      if (!editSelect) return;
+      const yearStr = String(yr);
+      if ([...editSelect.options].some((opt) => opt.value === yearStr)) return;
+      const opt = document.createElement('option');
+      opt.value = yearStr;
+      opt.textContent = yearStr;
+      editSelect.appendChild(opt);
+    };
+
+    const ensureYearInToolbar = (yr) => {
+      const yearList = document.querySelector('#cho-nip-pop-year-dropdown ul');
+      if (!yearList) return;
+      const yearStr = String(yr);
+      if (yearList.querySelector(`[data-pop-year="${yearStr}"]`)) return;
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.popYear = yearStr;
+      btn.className = 'inline-flex items-center w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left';
+      btn.textContent = yearStr;
+      li.appendChild(btn);
+      const allYearsLi = yearList.querySelector('[data-pop-year="all"]')?.closest('li');
+      if (allYearsLi) {
+        yearList.insertBefore(li, allYearsLi);
+      } else {
+        yearList.appendChild(li);
+      }
+    };
+
+    const setSelectedYear = (yr) => {
+      const val = String(yr || '').trim();
+      hiddenInput.value = val;
+      if (displayEl) {
+        if (val) {
+          displayEl.textContent = val === String(currentYear) ? `${val} (Current)` : val;
+          displayEl.classList.remove('text-slate-400');
+          displayEl.classList.add('text-slate-900', 'font-medium');
+        } else {
+          displayEl.textContent = 'Select census year...';
+          displayEl.classList.remove('text-slate-900', 'font-medium');
+          displayEl.classList.add('text-slate-400');
+        }
+      }
+      this.syncSubmitState();
+    };
+
+    const hideCustomWrap = () => {
+      customWrap?.classList.add('hidden');
+      if (customInput) customInput.value = '';
+    };
+
+    const openCustomWrap = () => {
+      dropdown.classList.add('hidden');
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      customWrap?.classList.remove('hidden');
+      if (customInput) {
+        customInput.value = String(currentYear + 1);
+        customInput.focus();
+        customInput.select();
+      }
+    };
+
+    const renderYearDropdown = () => {
+      const allYears = [...new Set([...loadSavedYears().map(String), ...baseYears])]
+        .sort((a, b) => Number(b) - Number(a));
+      const selected = hiddenInput.value;
+
+      dropdown.innerHTML = [
+        ...allYears.map((yr) => {
+          const isSelected = selected === yr;
+          const badge = yr === String(currentYear)
+            ? '<span class="text-xs text-slate-400">Current</span>'
+            : (isSelected ? '<span class="text-xs font-semibold text-cho-blue-700">Selected</span>' : '');
+          return `
+            <button type="button" data-year-opt="${yr}"
+                    class="w-full text-left px-3.5 py-2.5 text-sm font-medium ${isSelected ? 'bg-cho-blue-50 text-cho-blue-900 font-semibold' : 'text-slate-700 hover:bg-slate-100'} flex items-center justify-between cursor-pointer transition-colors">
+              <span>${yr}</span>
+              ${badge}
+            </button>
+          `;
+        }),
+        `
+          <button type="button" data-year-opt="__add_new__"
+                  class="w-full text-left px-3.5 py-2.5 text-sm font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 flex items-center gap-2 cursor-pointer transition-colors">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>Add New Year...</span>
+          </button>
+        `
+      ].join('');
+
+      dropdown.querySelectorAll('[data-year-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const opt = btn.dataset.yearOpt || '';
+          if (opt === '__add_new__') {
+            openCustomWrap();
+            return;
+          }
+          setSelectedYear(opt);
+          hideCustomWrap();
+          dropdown.classList.add('hidden');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+    };
+
+    const registerYear = (yr) => {
+      ensureOptionInEditSelect(yr);
+      ensureYearInToolbar(yr);
+      renderYearDropdown();
+    };
+
+    loadSavedYears().forEach((yr) => {
+      ensureOptionInEditSelect(yr);
+      ensureYearInToolbar(yr);
+    });
+    renderYearDropdown();
+
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = dropdown.classList.contains('hidden');
+      if (isHidden) {
+        renderYearDropdown();
+        dropdown.classList.remove('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        dropdown.classList.add('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!dropdown.contains(e.target) && !toggleBtn.contains(e.target)) {
+        dropdown.classList.add('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    document.getElementById('nip-pop-add-form')?.addEventListener('reset', () => {
+      setTimeout(() => {
+        setSelectedYear('');
+        hideCustomWrap();
+        renderYearDropdown();
+      }, 0);
+    });
+
+    triggerBtn?.addEventListener('click', () => {
+      if (customWrap && !customWrap.classList.contains('hidden')) {
+        hideCustomWrap();
+        return;
+      }
+      openCustomWrap();
+    });
+
+    const commitCustomYear = () => {
+      const raw = String(customInput?.value || '').trim();
+      const num = Number(raw);
+      if (!/^\d{4}$/.test(raw) || num < 2000 || num > 2100) {
+        Notifications.warning?.('Please enter a valid 4-digit year between 2000 and 2100.');
+        customInput?.focus();
+        return;
+      }
+      saveYear(raw);
+      registerYear(raw);
+      setSelectedYear(raw);
+      hideCustomWrap();
+    };
+
+    saveBtn?.addEventListener('click', commitCustomYear);
+    cancelBtn?.addEventListener('click', () => {
+      hideCustomWrap();
+      this.syncSubmitState();
+    });
+    customInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitCustomYear();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        hideCustomWrap();
+        this.syncSubmitState();
+      }
+    });
+  }
+  // END - initCustomYearPicker
 
   // START - syncScopeIndicator: Updates Add drawer badge and field labels for ALL AGES vs UNDER 1
   syncScopeIndicator() {
@@ -1539,6 +1760,164 @@ export class NipPopAddDrawer extends BaseDrawerController {
 }
 
 // =============================================================================
+// SUBCHILD CLASS 6B: NipPopViewDrawer
+// Read-only detail drawer for Marawi Population (ALL AGES & UNDER 1) rows (#drawer-nip-pop-view)
+// =============================================================================
+export class NipPopViewDrawer extends BaseDrawerController {
+  // START - constructor: Initializes drawer controller and active row state
+  constructor() {
+    super('drawer-nip-pop-view');
+    this.activeRow = null;
+    this.activeScope = 'all_ages';
+  }
+  // END - constructor
+
+  // START - init: Binds Edit Entry footer button to transition from View to Edit drawer
+  init() {
+    super.init();
+    const editBtn = document.getElementById('nip-pop-view-edit-btn');
+    if (editBtn && editBtn.dataset.bound !== '1') {
+      editBtn.dataset.bound = '1';
+      editBtn.addEventListener('click', () => {
+        if (!this.activeRow) return;
+        const row = this.activeRow;
+        const scope = this.activeScope;
+        this.hide();
+        if (scope === 'under1') {
+          Drawers.popEdit?.openForUnderOneRow?.(row);
+        } else {
+          Drawers.popEdit?.openForRow?.(row);
+        }
+      });
+    }
+  }
+  // END - init
+
+  // START - openForRow: Populates view drawer with All Ages row details and opens it
+  openForRow(row) {
+    if (!row) return;
+    this.activeRow = row;
+    this.activeScope = 'all_ages';
+    this.populateView({
+      isUnderOne: false,
+      rowIndex: row.row_index,
+      psgc10: row.psgc10,
+      barangay: row.barangay,
+      male: row.total_pop ?? 0,
+      female: row.household_pop ?? 0,
+      total: row.nip_pop ?? 0,
+      annual: row.nip_target ?? 0
+    });
+    this.show();
+  }
+  // END - openForRow
+
+  // START - openForUnderOneRow: Populates view drawer with Under 1 (Babies) row details and opens it
+  openForUnderOneRow(row) {
+    if (!row) return;
+    this.activeRow = row;
+    this.activeScope = 'under1';
+    this.populateView({
+      isUnderOne: true,
+      rowIndex: row.row_index,
+      psgc10: row.psgc10,
+      barangay: row.barangay,
+      male: row.male ?? 0,
+      female: row.female ?? 0,
+      total: row.total ?? 0,
+      annual: row.annual_target ?? row.annual_pop ?? 0
+    });
+    this.show();
+  }
+  // END - openForUnderOneRow
+
+  // START - computeBarangayFicStats: Computes FIC Completed and Not Completed FIC for a barangay from TCL or target fallback
+  computeBarangayFicStats(barangay, annualTarget, row = {}) {
+    const targetName = String(barangay || '').trim().toLowerCase();
+    let records = [];
+    try {
+      const raw = localStorage.getItem('cho_nip2_tcl_records');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        records = parsed.filter((r) => String(r?.barangay || '').trim().toLowerCase() === targetName);
+      }
+    } catch {}
+
+    if (records.length > 0) {
+      let completed = 0;
+      records.forEach((rec) => {
+        if (rec.imm2?.fic?.[0]?.status === 'COMPLETED') {
+          completed += 1;
+          return;
+        }
+        const ficDoses = [
+          rec.imm1?.bcg,
+          ...(rec.imm2?.dpt || []),
+          ...(rec.imm2?.opv || []),
+          ...(rec.imm2?.mcv1 || [])
+        ].filter(Boolean);
+        if (ficDoses.length > 0 && ficDoses.every((d) => d.status === 'INJECTED')) {
+          completed += 1;
+        }
+      });
+      const pending = Math.max(0, records.length - completed);
+      return { completed, pending, total: records.length };
+    }
+
+    if (typeof row?.fic_completed === 'number' && typeof row?.fic_pending === 'number') {
+      const total = row.fic_completed + row.fic_pending;
+      return { completed: row.fic_completed, pending: row.fic_pending, total };
+    }
+
+    const total = Math.max(0, Math.round(Number(annualTarget || 0)));
+    const completed = Math.round(total * 0.74);
+    const pending = Math.max(0, total - completed);
+    return { completed, pending, total };
+  }
+  // END - computeBarangayFicStats
+
+  // START - populateView: Renders ID, PSGC10, scope badge, 2x2 population cards, and FIC Completed/Pending cards
+  populateView({ isUnderOne, rowIndex, psgc10, barangay, male, female, total, annual }) {
+    const badge = document.getElementById('nip-pop-view-scope-badge');
+    const brgyEl = document.getElementById('nip-pop-view-barangay');
+    const idxEl = document.getElementById('nip-pop-view-row-index');
+    const psgcEl = document.getElementById('nip-pop-view-psgc10');
+    const maleEl = document.getElementById('nip-pop-view-male');
+    const femaleEl = document.getElementById('nip-pop-view-female');
+    const totalLabelEl = document.getElementById('nip-pop-view-total-label');
+    const totalEl = document.getElementById('nip-pop-view-total');
+    const annualEl = document.getElementById('nip-pop-view-annual');
+    const ficCompEl = document.getElementById('nip-pop-view-fic-completed');
+    const ficCompPctEl = document.getElementById('nip-pop-view-fic-completed-pct');
+    const ficPendEl = document.getElementById('nip-pop-view-fic-pending');
+    const ficPendPctEl = document.getElementById('nip-pop-view-fic-pending-pct');
+
+    if (badge) {
+      badge.textContent = isUnderOne ? 'UNDER 1' : 'ALL AGES';
+      badge.classList.toggle('bg-sky-600', isUnderOne);
+      badge.classList.toggle('bg-emerald-600', !isUnderOne);
+    }
+    if (brgyEl) brgyEl.textContent = barangay || '—';
+    if (idxEl) idxEl.textContent = `#${rowIndex ?? '—'}`;
+    if (psgcEl) psgcEl.textContent = psgc10 || '—';
+    if (maleEl) maleEl.textContent = Number(male || 0).toLocaleString();
+    if (femaleEl) femaleEl.textContent = Number(female || 0).toLocaleString();
+    if (totalLabelEl) totalLabelEl.textContent = isUnderOne ? 'Under 1 Pop' : 'All Ages Pop';
+    if (totalEl) totalEl.textContent = Number(total || 0).toLocaleString();
+    if (annualEl) annualEl.textContent = Number(annual || 0).toLocaleString();
+
+    const fic = this.computeBarangayFicStats(barangay, annual, this.activeRow);
+    const compPct = fic.total > 0 ? ((fic.completed / fic.total) * 100).toFixed(1) : '0.0';
+    const pendPct = fic.total > 0 ? ((fic.pending / fic.total) * 100).toFixed(1) : '0.0';
+    if (ficCompEl) ficCompEl.textContent = fic.completed.toLocaleString();
+    if (ficCompPctEl) ficCompPctEl.textContent = `${compPct}%`;
+    if (ficPendEl) ficPendEl.textContent = fic.pending.toLocaleString();
+    if (ficPendPctEl) ficPendPctEl.textContent = `${pendPct}%`;
+  }
+  // END - populateView
+}
+
+// =============================================================================
 // SUBCHILD CLASS 7: NipPopEditDrawer
 // Cloned from NipPopAddDrawer to edit existing rows in MARAWI POP 2024 (#drawer-nip-pop-edit)
 // =============================================================================
@@ -1594,7 +1973,16 @@ export class NipPopEditDrawer extends BaseDrawerController {
     document.getElementById('nip-pop-edit-row-index').value = row.row_index;
     document.getElementById('nip-pop-edit-psgc10').value = row.psgc10 === '-' ? '' : row.psgc10;
     const editYearEl = document.getElementById('nip-pop-edit-year');
-    if (editYearEl) editYearEl.value = row.year || String(new Date().getFullYear());
+    if (editYearEl) {
+      const targetYear = String(row.year || new Date().getFullYear());
+      if (![...editYearEl.options].some((opt) => opt.value === targetYear)) {
+        const opt = document.createElement('option');
+        opt.value = targetYear;
+        opt.textContent = targetYear;
+        editYearEl.appendChild(opt);
+      }
+      editYearEl.value = targetYear;
+    }
     document.getElementById('nip-pop-edit-barangay').value = row.barangay || '';
     document.getElementById('nip-pop-edit-total-pop').value = row.total_pop ?? 0;
     document.getElementById('nip-pop-edit-household-pop').value = row.household_pop ?? 0;
@@ -2002,7 +2390,7 @@ export class TclInfantDrawer extends BaseDrawerController {
 
     tbody.dataset.tclRowBound = '1';
     tbody.addEventListener('click', (e) => {
-      if (e.target.closest('button, a, input, select')) return;
+      if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
       const row = e.target.closest('tr[data-tcl-record]');
       if (!row) return;
 
@@ -2167,7 +2555,9 @@ export class TclInfantDrawer extends BaseDrawerController {
       { id: 'tcl-imm2-pcv-list2', doses: imm2.pcv || [] },
       { id: 'tcl-imm2-ipv-list2', doses: imm2.ipv || [] },
       { id: 'tcl-imm2-mcv1-list2', doses: imm2.mcv1 || [] },
-      { id: 'tcl-imm2-mcv2-list2', doses: imm2.mcv2 || [] }
+      { id: 'tcl-imm2-mcv2-list2', doses: imm2.mcv2 || [] },
+      { id: 'tcl-imm2-cpab-list2', doses: imm2.cpab || [] },
+      { id: 'tcl-imm2-fic-list2', doses: imm2.fic || [] }
     ];
 
     targets.forEach(({ id, doses }) => {
@@ -2196,8 +2586,15 @@ export class TclInfantDrawer extends BaseDrawerController {
   }
   // END - renderDoseRow
 
-  // START - getBadgeMarkup: Returns solid emerald (INJECTED) or solid rose (NOT YET) badge HTML
+  // START - getBadgeMarkup: Returns solid status badge HTML for INJECTED, COMPLETED, CPAB (9a/9b), or NOT YET
   getBadgeMarkup(status = 'NOT YET') {
+    if (status === 'COMPLETED') {
+      return '<span class="inline-flex items-center px-3 py-0.5 text-xs font-extrabold tracking-wide rounded-full border shadow-xs bg-emerald-600 text-white border-emerald-700">COMPLETED</span>';
+    }
+    if (status === '9a' || status === '9b') {
+      const label = status === '9a' ? '9a • TT2/Td2' : '9b • TT3–TT5';
+      return `<span class="inline-flex items-center px-3 py-0.5 text-xs font-extrabold tracking-wide rounded-full border shadow-xs bg-indigo-600 text-white border-indigo-700">${label}</span>`;
+    }
     const isInjected = status === 'INJECTED';
     const cls = isInjected
       ? 'bg-emerald-600 text-white border-emerald-700'
@@ -2320,13 +2717,46 @@ function bindVaccineDateSync(prefix) {
     ['ipv1-date', 'ipv1'], ['ipv2-date', 'ipv2'],
     ['mcv1-date', 'mcv1'], ['mcv2-date', 'mcv2']
   ];
+  const ficRequiredKeys = ['bcg', 'dpt1', 'dpt2', 'dpt3', 'opv1', 'opv2', 'opv3', 'mcv1'];
+  const syncAutoFic = () => {
+    const ficSel = document.getElementById(`${prefix}-fic`);
+    const ficDate = document.getElementById(`${prefix}-fic-date`);
+    if (!ficSel) return;
+    const allFicInjected = ficRequiredKeys.every((key) => document.getElementById(`${prefix}-${key}`)?.value === 'INJECTED');
+    if (allFicInjected) {
+      ficSel.value = 'COMPLETED';
+      if (ficDate && !ficDate.value) {
+        ficDate.value = document.getElementById(`${prefix}-mcv1-date`)?.value || new Date().toISOString().slice(0, 10);
+      }
+    } else {
+      ficSel.value = 'NOT YET';
+    }
+  };
+
   pairs.forEach(([dSuffix, sSuffix]) => {
     const dateEl = document.getElementById(`${prefix}-${dSuffix}`);
     const selEl = document.getElementById(`${prefix}-${sSuffix}`);
     if (!dateEl || !selEl) return;
     dateEl.addEventListener('change', () => {
       selEl.value = dateEl.value ? 'INJECTED' : 'NOT YET';
+      syncAutoFic();
     });
+    selEl.addEventListener('change', syncAutoFic);
+  });
+
+  const cpabDate = document.getElementById(`${prefix}-cpab-date`);
+  const cpabSel = document.getElementById(`${prefix}-cpab`);
+  cpabDate?.addEventListener('change', () => {
+    if (!cpabSel) return;
+    if (cpabDate.value && cpabSel.value === 'NOT YET') cpabSel.value = '9a';
+    if (!cpabDate.value) cpabSel.value = 'NOT YET';
+  });
+
+  const ficDate = document.getElementById(`${prefix}-fic-date`);
+  const ficSel = document.getElementById(`${prefix}-fic`);
+  ficDate?.addEventListener('change', () => {
+    if (!ficSel) return;
+    ficSel.value = ficDate.value ? 'COMPLETED' : 'NOT YET';
   });
 }
 
@@ -2384,7 +2814,9 @@ function buildTclPayloadFromForm(prefix, rowId) {
       pcv: [doseEntry('1st Dose', 'pcv1'), doseEntry('2nd Dose', 'pcv2'), doseEntry('3rd Dose', 'pcv3')],
       ipv: [doseEntry('1st Dose', 'ipv1'), doseEntry('2nd Dose', 'ipv2')],
       mcv1: [doseEntry('1st Dose', 'mcv1')],
-      mcv2: [doseEntry('1st Dose', 'mcv2')]
+      mcv2: [doseEntry('1st Dose', 'mcv2')],
+      cpab: [doseEntry('CPAB', 'cpab')],
+      fic: [doseEntry('FIC Status', 'fic')]
     }
   };
 }
@@ -2651,6 +3083,18 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
     setDose('ipv2', record.imm2?.ipv, 1);
     setDose('mcv1', record.imm2?.mcv1, 0);
     setDose('mcv2', record.imm2?.mcv2, 0);
+    setDose('cpab', record.imm2?.cpab, 0);
+    setDose('fic', record.imm2?.fic, 0);
+    const ficSel = document.getElementById('tcl-edit-fic');
+    if (ficSel && !record.imm2?.fic?.[0]?.status) {
+      const ficDoses = [
+        record.imm1?.bcg,
+        ...(record.imm2?.dpt || []),
+        ...(record.imm2?.opv || []),
+        ...(record.imm2?.mcv1 || [])
+      ].filter(Boolean);
+      ficSel.value = ficDoses.length > 0 && ficDoses.every((d) => d.status === 'INJECTED') ? 'COMPLETED' : 'NOT YET';
+    }
 
     this.show();
   }
@@ -3054,6 +3498,7 @@ export const Drawers = {
   upload: new NipUploadDrawer(),
   popAdd: new NipPopAddDrawer(),
   popAdd2: new NipPopAddDrawer2(),
+  popView: new NipPopViewDrawer(),
   popEdit: new NipPopEditDrawer(),
   popEdit2: new NipPopEditDrawer2(),
   popDelete: new NipPopDeleteModal(),
@@ -3072,6 +3517,7 @@ export const Drawers = {
     this.upload.init();
     this.popAdd.init();
     this.popAdd2.init();
+    this.popView.init();
     this.popEdit.init();
     this.popEdit2.init();
     this.drafts.init();

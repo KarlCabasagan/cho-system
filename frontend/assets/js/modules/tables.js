@@ -285,6 +285,18 @@ export class MarawiPopulationTable extends BaseExcelTable {
         if (row && window.CHO?.Drawers?.popDelete) {
           window.CHO.Drawers.popDelete.openForRow(row);
         }
+        return;
+      }
+
+      if (this.isEditingColumns) return;
+      if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
+      const tr = e.target.closest('tr[data-pop-row-index]');
+      if (tr) {
+        const idx = Number(tr.dataset.popRowIndex);
+        const row = this.rows.find((r) => r.row_index === idx);
+        if (row && window.CHO?.Drawers?.popView) {
+          window.CHO.Drawers.popView.openForRow(row);
+        }
       }
     });
 
@@ -306,6 +318,18 @@ export class MarawiPopulationTable extends BaseExcelTable {
         const row = this.rows.find((r) => r.row_index === idx);
         if (row && window.CHO?.Drawers?.popDelete) {
           window.CHO.Drawers.popDelete.openForUnderOneRow(row);
+        }
+        return;
+      }
+
+      if (Tables.marawiPopulation?.isEditingColumns) return;
+      if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
+      const tr = e.target.closest('tr[data-under1-row-index]');
+      if (tr) {
+        const idx = Number(tr.dataset.under1RowIndex);
+        const row = this.rows.find((r) => r.row_index === idx);
+        if (row && window.CHO?.Drawers?.popView) {
+          window.CHO.Drawers.popView.openForUnderOneRow(row);
         }
       }
     });
@@ -645,39 +669,43 @@ export class MarawiPopulationTable extends BaseExcelTable {
     const isInitialBatch = this.renderedCount === 0;
     const html = nextSlice.map((row) => {
       const hasNip = row.nip_pop > 0;
+      const hasMale = Number(row.total_pop || 0) > 0;
+      const hasFemale = Number(row.household_pop || 0) > 0;
       const rollAttr = (val, decimals = 0) => isInitialBatch
         ? `data-cho-roll-val="${val}" data-cho-roll-dec="${decimals}"`
         : '';
       return `
-        <tr class="bg-white hover:bg-blue-50/70 transition-colors">
+        <tr class="bg-white hover:bg-blue-50/70 transition-colors cursor-pointer" data-pop-row-index="${row.row_index}">
           <td data-col-key="row_index" class="px-4 py-3 text-center text-xs font-money font-semibold text-slate-400 whitespace-nowrap">${row.row_index}</td>
           <td data-col-key="psgc10" class="px-4 py-3 text-center font-mono text-xs text-slate-600 whitespace-nowrap bg-slate-50/80">${this.escapeHtml(row.psgc10)}</td>
           <td data-col-key="barangay" class="px-4 py-3 text-center font-semibold text-slate-900 whitespace-nowrap">${this.escapeHtml(row.barangay)}</td>
-          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold text-slate-800 whitespace-nowrap bg-slate-50/80" ${rollAttr(row.total_pop)}>${isInitialBatch ? '0' : row.total_pop.toLocaleString()}</td>
-          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money text-slate-600 whitespace-nowrap" ${rollAttr(row.household_pop)}>${isInitialBatch ? '0' : row.household_pop.toLocaleString()}</td>
+          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold ${hasMale ? 'text-slate-800' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasMale ? rollAttr(row.total_pop) : ''}>${hasMale ? (isInitialBatch ? '0' : row.total_pop.toLocaleString()) : '—'}</td>
+          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money ${hasFemale ? 'text-slate-600' : 'text-slate-400'} whitespace-nowrap" ${hasFemale ? rollAttr(row.household_pop) : ''}>${hasFemale ? (isInitialBatch ? '0' : row.household_pop.toLocaleString()) : '—'}</td>
           <td data-col-key="nip_pop" class="px-4 py-3 text-center font-money font-medium ${hasNip ? 'text-emerald-600' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasNip ? rollAttr(row.nip_pop) : ''}>${hasNip ? (isInitialBatch ? '0' : row.nip_pop.toLocaleString()) : '—'}</td>
           <td data-col-key="nip_target" class="px-4 py-3 text-center font-money font-bold ${hasNip ? 'text-cho-blue-900' : 'text-slate-400'} whitespace-nowrap" ${hasNip ? rollAttr(row.nip_target, 1) : ''}>${hasNip ? (isInitialBatch ? '0' : row.nip_target.toLocaleString()) : '—'}</td>
           <td data-col-key="actions" class="px-4 py-3 text-center whitespace-nowrap">
-            <div class="inline-flex items-center justify-center gap-1">
+            <div class="inline-flex items-center justify-center gap-1.5">
               <button type="button"
                       id="cho-nip-pop-edit-btn-${row.row_index}"
                       data-pop-edit-index="${row.row_index}"
                       title="Edit ${this.escapeHtml(row.barangay)} in Excel"
                       aria-label="Edit ${this.escapeHtml(row.barangay)}"
-                      class="inline-flex items-center justify-center p-1.5 text-cho-blue-900 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                 </svg>
+                <span>Edit</span>
               </button>
               <button type="button"
                       id="cho-nip-pop-delete-btn-${row.row_index}"
                       data-pop-delete-index="${row.row_index}"
                       title="Delete ${this.escapeHtml(row.barangay)} data from Excel"
                       aria-label="Delete ${this.escapeHtml(row.barangay)}"
-                      class="inline-flex items-center justify-center p-1.5 text-rose-600 hover:text-white hover:bg-rose-600 rounded-lg transition-colors cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50 hover:text-white hover:bg-rose-600 rounded-lg transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                 </svg>
+                <span>Delete</span>
               </button>
             </div>
           </td>
@@ -891,6 +919,18 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
         if (row && window.CHO?.Drawers?.popDelete) {
           window.CHO.Drawers.popDelete.openForUnderOneRow(row);
         }
+        return;
+      }
+
+      if (Tables.marawiPopulation?.isEditingColumns) return;
+      if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
+      const tr = e.target.closest('tr[data-under1-row-index]');
+      if (tr) {
+        const idx = Number(tr.dataset.under1RowIndex);
+        const row = this.rows.find((r) => r.row_index === idx);
+        if (row && window.CHO?.Drawers?.popView) {
+          window.CHO.Drawers.popView.openForUnderOneRow(row);
+        }
       }
     });
 
@@ -998,38 +1038,42 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     const isInitialBatch = this.renderedCount === 0 && this.isActive;
     const html = nextSlice.map((row) => {
       const rollAttr = (val) => isInitialBatch ? `data-cho-roll-val="${val}" data-cho-roll-dec="0"` : '';
+      const hasMale = Number(row.male || 0) > 0;
+      const hasFemale = Number(row.female || 0) > 0;
       const annualTarget = Number(row.annual_target ?? row.annual_pop ?? 0);
       const hasAnnual = annualTarget > 0;
       return `
-        <tr class="bg-white hover:bg-sky-50/70 transition-colors">
+        <tr class="bg-white hover:bg-sky-50/70 transition-colors cursor-pointer" data-under1-row-index="${row.row_index}">
           <td data-col-key="row_index" class="px-4 py-3 text-center text-xs font-money font-semibold text-slate-400 whitespace-nowrap">${row.row_index}</td>
           <td data-col-key="psgc10" class="px-4 py-3 text-center font-mono text-xs text-slate-600 whitespace-nowrap bg-slate-50/80">${this.escapeHtml(row.psgc10)}</td>
           <td data-col-key="barangay" class="px-4 py-3 text-center font-semibold text-slate-900 whitespace-nowrap">${this.escapeHtml(row.barangay)}</td>
-          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold text-slate-800 whitespace-nowrap bg-slate-50/80" ${rollAttr(row.male)}>${isInitialBatch ? '0' : row.male.toLocaleString()}</td>
-          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money text-slate-600 whitespace-nowrap" ${rollAttr(row.female)}>${isInitialBatch ? '0' : row.female.toLocaleString()}</td>
+          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold ${hasMale ? 'text-slate-800' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasMale ? rollAttr(row.male) : ''}>${hasMale ? (isInitialBatch ? '0' : row.male.toLocaleString()) : '—'}</td>
+          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money ${hasFemale ? 'text-slate-600' : 'text-slate-400'} whitespace-nowrap" ${hasFemale ? rollAttr(row.female) : ''}>${hasFemale ? (isInitialBatch ? '0' : row.female.toLocaleString()) : '—'}</td>
           <td data-col-key="nip_pop" class="px-4 py-3 text-center font-money font-bold text-sky-700 whitespace-nowrap bg-slate-50/80" ${rollAttr(row.total)}>${isInitialBatch ? '0' : row.total.toLocaleString()}</td>
           <td data-col-key="nip_target" class="px-4 py-3 text-center font-money font-bold ${hasAnnual ? 'text-cho-blue-900' : 'text-slate-400'} whitespace-nowrap" ${hasAnnual ? rollAttr(annualTarget) : ''}>${hasAnnual ? (isInitialBatch ? '0' : annualTarget.toLocaleString()) : '—'}</td>
           <td data-col-key="actions" class="px-4 py-3 text-center whitespace-nowrap bg-slate-50/80">
-            <div class="inline-flex items-center justify-center gap-1">
+            <div class="inline-flex items-center justify-center gap-1.5">
               <button type="button"
                       id="cho-nip-under1-edit-btn-${row.row_index}"
                       data-under1-edit-index="${row.row_index}"
                       title="Edit ${this.escapeHtml(row.barangay)} (Under 1)"
                       aria-label="Edit ${this.escapeHtml(row.barangay)} (Under 1)"
-                      class="inline-flex items-center justify-center p-1.5 text-cho-blue-900 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                 </svg>
+                <span>Edit</span>
               </button>
               <button type="button"
                       id="cho-nip-under1-delete-btn-${row.row_index}"
                       data-under1-delete-index="${row.row_index}"
                       title="Delete ${this.escapeHtml(row.barangay)} (Under 1)"
                       aria-label="Delete ${this.escapeHtml(row.barangay)} (Under 1)"
-                      class="inline-flex items-center justify-center p-1.5 text-rose-600 hover:text-white hover:bg-rose-600 rounded-lg transition-colors cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50 hover:text-white hover:bg-rose-600 rounded-lg transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                 </svg>
+                <span>Delete</span>
               </button>
             </div>
           </td>

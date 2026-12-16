@@ -213,12 +213,12 @@ export const MOCK_NIP_POPULATION = {
   "source_file": "MySQL Database (MARAWI POP 2024)",
   "sheet_name": "MARAWI POP SEMI - 2026",
   "meta": {
-    "updatedAt": "2026-12-14T08:15:00.000Z",
-    "totalRows": 73
+    "updatedAt": "2026-12-16T11:20:00.000Z",
+    "totalRows": 74
   },
   "citySummary": {
-    "totalPop": 148044,
-    "householdPop": 3776,
+    "totalPop": 150722,
+    "householdPop": 3831,
     "households": 31689
   },
   "rows": [
@@ -1097,6 +1097,18 @@ export const MOCK_NIP_POPULATION = {
       "households": 370,
       "nip_pop": 2522,
       "nip_target": 33
+    },
+    {
+      "row_index": 74,
+      "excel_row": 101,
+      "nip_row": 101,
+      "psgc10": "1903617149",
+      "barangay": "Sagonsongan shelter",
+      "total_pop": 0,
+      "household_pop": 0,
+      "households": 0,
+      "nip_pop": 2678,
+      "nip_target": 55
     }
   ]
 };
@@ -1122,13 +1134,13 @@ export const MOCK_NIP_UNDER1_POPULATION = {
   "source_file": "MySQL Database (MARAWI POP 2024)",
   "sheet_name": "MARAWI UNDER 1 POP - 2026",
   "meta": {
-    "updatedAt": "2026-12-14T08:15:00.000Z",
-    "totalRows": 73
+    "updatedAt": "2026-12-16T11:20:00.000Z",
+    "totalRows": 74
   },
   "citySummary": {
     "male": 2023,
     "female": 1753,
-    "total": 3776
+    "total": 3831
   },
   "rows": [
     {
@@ -1787,6 +1799,15 @@ export const MOCK_NIP_UNDER1_POPULATION = {
       "female": 19,
       "total": 33,
       "annual_target": 0
+    },
+    {
+      "row_index": 74,
+      "psgc10": "1903617149",
+      "barangay": "Sagonsongan shelter",
+      "male": 0,
+      "female": 0,
+      "total": 55,
+      "annual_target": 0
     }
   ]
 };
@@ -1796,13 +1817,13 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
   "source_file": "MySQL Database (REGIONAL POP 2024)",
   "sheet_name": "REGIONAL MARAWI POP - 2026",
   "meta": {
-    "updatedAt": "2026-12-14T08:20:00.000Z",
-    "totalRows": 101
+    "updatedAt": "2026-12-16T11:20:00.000Z",
+    "totalRows": 102
   },
   "citySummary": {
-    "totalPop": 201516,
-    "householdPop": 5002,
-    "households": 201516
+    "totalPop": 204194,
+    "householdPop": 5057,
+    "households": 204194
   },
   "rows": [
     {
@@ -2814,6 +2835,16 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "households": 0,
       "nip_pop": 709,
       "nip_target": 9
+    },
+    {
+      "row_index": 102,
+      "psgc10": "1903617149",
+      "barangay": "Sagonsongan shelter",
+      "total_pop": 0,
+      "household_pop": 0,
+      "households": 0,
+      "nip_pop": 2678,
+      "nip_target": 55
     }
   ]
 };
@@ -2822,13 +2853,13 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
   "source_file": "MySQL Database (REGIONAL POP 2024)",
   "sheet_name": "REGIONAL MARAWI UNDER 1 - 2026",
   "meta": {
-    "updatedAt": "2026-12-14T07:50:00.000Z",
-    "totalRows": 101
+    "updatedAt": "2026-12-16T11:20:00.000Z",
+    "totalRows": 102
   },
   "citySummary": {
     "male": 2672,
     "female": 2330,
-    "total": 5002
+    "total": 5057
   },
   "rows": [
     {
@@ -3738,6 +3769,15 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 5,
       "female": 4,
       "total": 9,
+      "annual_target": 0
+    },
+    {
+      "row_index": 102,
+      "psgc10": "1903617149",
+      "barangay": "Sagonsongan shelter",
+      "male": 0,
+      "female": 0,
+      "total": 55,
       "annual_target": 0
     }
   ]

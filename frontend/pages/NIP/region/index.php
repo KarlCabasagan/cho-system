@@ -203,48 +203,38 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </button>
             </div>
 
-            <!-- Right Controls: Options, Filter, Sort, Year -->
+            <!-- Right Controls: Year, Filter, Sort, Options -->
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <!-- Column Options Dropdown -->
+                <!-- Year Dropdown (Defaults to Current Year) -->
+                <?php $currentYear = date('Y'); ?>
                 <div class="relative">
-                    <button id="cho-nip-pop-options-btn"
-                            data-dropdown-toggle="cho-nip-pop-options-dropdown"
+                    <button id="cho-nip-pop-year-btn"
+                            data-dropdown-toggle="cho-nip-pop-year-dropdown"
                             type="button"
-                            class="group inline-flex items-center justify-between gap-2.5 min-w-[132px] sm:min-w-[144px] bg-slate-50 border border-slate-300 text-slate-700 hover:bg-cho-blue-50 hover:border-cho-blue-400 hover:text-cho-blue-900 aria-expanded:bg-cho-blue-50 aria-expanded:border-cho-blue-500 aria-expanded:text-cho-blue-900 focus:ring-2 focus:ring-cho-blue-300/40 text-xs sm:text-sm font-semibold rounded-lg px-4 py-2.5 transition-colors cursor-pointer">
+                            class="group inline-flex items-center justify-between gap-2.5 min-w-[124px] sm:min-w-[136px] bg-slate-50 border border-slate-300 text-slate-700 hover:bg-cho-blue-50 hover:border-cho-blue-400 hover:text-cho-blue-900 aria-expanded:bg-cho-blue-50 aria-expanded:border-cho-blue-500 aria-expanded:text-cho-blue-900 focus:ring-2 focus:ring-cho-blue-300/40 text-xs sm:text-sm font-semibold rounded-lg px-4 py-2.5 transition-colors cursor-pointer">
                         <span class="inline-flex items-center gap-2 min-w-0">
-                            <svg class="w-4 h-4 text-slate-600 group-hover:text-cho-blue-800 group-aria-expanded:text-cho-blue-800 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M5 13.17a3.001 3.001 0 0 0 0 5.66V20a1 1 0 1 0 2 0v-1.17a3.001 3.001 0 0 0 0-5.66V4a1 1 0 0 0-2 0v9.17ZM11 20v-9.17a3.001 3.001 0 0 1 0-5.66V4a1 1 0 1 1 2 0v1.17a3.001 3.001 0 0 1 0 5.66V20a1 1 0 1 1-2 0Zm6-1.17V20a1 1 0 1 0 2 0v-1.17a3.001 3.001 0 0 0 0-5.66V4a1 1 0 1 0-2 0v9.17a3.001 3.001 0 0 0 0 5.66Z"/>
+                            <svg class="w-4 h-4 text-slate-600 group-hover:text-cho-blue-800 group-aria-expanded:text-cho-blue-800 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 10h16m-8-3V4M7 7V4m10 3V4M5 20h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Z"/>
                             </svg>
-                            <span id="cho-nip-pop-options-label" class="truncate">Options</span>
+                            <span id="cho-nip-pop-year-label" class="truncate"><?= e($currentYear) ?></span>
                         </span>
                         <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-cho-blue-700 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
                         </svg>
                     </button>
 
-                    <div id="cho-nip-pop-options-dropdown" class="z-30 hidden bg-white border border-slate-200 rounded-xl shadow-xl w-64 max-w-[calc(100vw-2rem)]">
-                        <div class="p-2 space-y-1">
-                            <button type="button" id="cho-nip-pop-toggle-edit-cols"
-                                    class="inline-flex items-center justify-between w-full p-2 text-xs sm:text-sm font-semibold text-cho-blue-900 bg-cho-blue-50/70 hover:bg-cho-blue-100 rounded-lg cursor-pointer text-left transition-colors">
-                                <span class="inline-flex items-center gap-2">
-                                    <svg class="w-4 h-4 text-cho-blue-700" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                                        <path d="M13.586 3.586a2 2 0 1 1 2.828 2.828l-.793.793-2.828-2.828.793-.793ZM11.379 5.793 3 14.172V17h2.828l8.38-8.379-2.83-2.828Z"/>
-                                    </svg>
-                                    <span id="cho-nip-pop-edit-cols-text">Edit Table Columns</span>
-                                </span>
-                                <span id="cho-nip-pop-edit-cols-badge" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Off</span>
-                            </button>
-                            <div class="px-2 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-t border-slate-100">
-                                Visible Columns
-                            </div>
-                            <ul id="cho-nip-pop-col-list" class="space-y-0.5 text-xs text-slate-700 font-medium max-h-56 overflow-y-auto"></ul>
-                            <div class="pt-1 border-t border-slate-100">
-                                <button type="button" id="cho-nip-pop-reset-cols"
-                                        class="inline-flex items-center justify-center w-full p-2 text-xs font-semibold text-slate-600 hover:text-cho-blue-900 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors">
-                                    Show All Columns
+                    <div id="cho-nip-pop-year-dropdown" class="z-30 hidden bg-white border border-slate-200 rounded-xl shadow-xl w-48 max-w-[calc(100vw-2rem)]">
+                        <ul class="p-2 text-xs sm:text-sm text-slate-700 font-medium space-y-0.5" aria-labelledby="cho-nip-pop-year-btn">
+                            <li>
+                                <button type="button" data-pop-year="<?= e($currentYear) ?>" class="inline-flex items-center justify-between w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left font-semibold text-cho-blue-900">
+                                    <span><?= e($currentYear) ?></span>
+                                    <span class="text-[10px] font-bold uppercase text-cho-blue-600">Current</span>
                                 </button>
-                            </div>
-                        </div>
+                            </li>
+                            <li><button type="button" data-pop-year="<?= e((string) ((int) $currentYear - 1)) ?>" class="inline-flex items-center w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left"><?= e((string) ((int) $currentYear - 1)) ?></button></li>
+                            <li><button type="button" data-pop-year="<?= e((string) ((int) $currentYear - 2)) ?>" class="inline-flex items-center w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left"><?= e((string) ((int) $currentYear - 2)) ?></button></li>
+                            <li><button type="button" data-pop-year="all" class="inline-flex items-center w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left border-t border-slate-100 mt-1 pt-2">All Years</button></li>
+                        </ul>
                     </div>
                 </div>
 
@@ -347,37 +337,48 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         </ul>
                     </div>
                 </div>
-                <!-- Year Dropdown (Defaults to Current Year) -->
-                <?php $currentYear = date('Y'); ?>
+
+                <!-- Column Options Dropdown -->
                 <div class="relative">
-                    <button id="cho-nip-pop-year-btn"
-                            data-dropdown-toggle="cho-nip-pop-year-dropdown"
+                    <button id="cho-nip-pop-options-btn"
+                            data-dropdown-toggle="cho-nip-pop-options-dropdown"
                             data-dropdown-placement="bottom-end"
                             type="button"
-                            class="group inline-flex items-center justify-between gap-2.5 min-w-[124px] sm:min-w-[136px] bg-slate-50 border border-slate-300 text-slate-700 hover:bg-cho-blue-50 hover:border-cho-blue-400 hover:text-cho-blue-900 aria-expanded:bg-cho-blue-50 aria-expanded:border-cho-blue-500 aria-expanded:text-cho-blue-900 focus:ring-2 focus:ring-cho-blue-300/40 text-xs sm:text-sm font-semibold rounded-lg px-4 py-2.5 transition-colors cursor-pointer">
+                            class="group inline-flex items-center justify-between gap-2.5 min-w-[132px] sm:min-w-[144px] bg-slate-50 border border-slate-300 text-slate-700 hover:bg-cho-blue-50 hover:border-cho-blue-400 hover:text-cho-blue-900 aria-expanded:bg-cho-blue-50 aria-expanded:border-cho-blue-500 aria-expanded:text-cho-blue-900 focus:ring-2 focus:ring-cho-blue-300/40 text-xs sm:text-sm font-semibold rounded-lg px-4 py-2.5 transition-colors cursor-pointer">
                         <span class="inline-flex items-center gap-2 min-w-0">
-                            <svg class="w-4 h-4 text-slate-600 group-hover:text-cho-blue-800 group-aria-expanded:text-cho-blue-800 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 10h16m-8-3V4M7 7V4m10 3V4M5 20h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Z"/>
+                            <svg class="w-4 h-4 text-slate-600 group-hover:text-cho-blue-800 group-aria-expanded:text-cho-blue-800 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M5 13.17a3.001 3.001 0 0 0 0 5.66V20a1 1 0 1 0 2 0v-1.17a3.001 3.001 0 0 0 0-5.66V4a1 1 0 0 0-2 0v9.17ZM11 20v-9.17a3.001 3.001 0 0 1 0-5.66V4a1 1 0 1 1 2 0v1.17a3.001 3.001 0 0 1 0 5.66V20a1 1 0 1 1-2 0Zm6-1.17V20a1 1 0 1 0 2 0v-1.17a3.001 3.001 0 0 0 0-5.66V4a1 1 0 1 0-2 0v9.17a3.001 3.001 0 0 0 0 5.66Z"/>
                             </svg>
-                            <span id="cho-nip-pop-year-label" class="truncate"><?= e($currentYear) ?></span>
+                            <span id="cho-nip-pop-options-label" class="truncate">Options</span>
                         </span>
                         <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-cho-blue-700 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
                         </svg>
                     </button>
 
-                    <div id="cho-nip-pop-year-dropdown" class="z-30 hidden bg-white border border-slate-200 rounded-xl shadow-xl w-48 max-w-[calc(100vw-2rem)]">
-                        <ul class="p-2 text-xs sm:text-sm text-slate-700 font-medium space-y-0.5" aria-labelledby="cho-nip-pop-year-btn">
-                            <li>
-                                <button type="button" data-pop-year="<?= e($currentYear) ?>" class="inline-flex items-center justify-between w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left font-semibold text-cho-blue-900">
-                                    <span><?= e($currentYear) ?></span>
-                                    <span class="text-[10px] font-bold uppercase text-cho-blue-600">Current</span>
+                    <div id="cho-nip-pop-options-dropdown" class="z-30 hidden bg-white border border-slate-200 rounded-xl shadow-xl w-64 max-w-[calc(100vw-2rem)]">
+                        <div class="p-2 space-y-1">
+                            <button type="button" id="cho-nip-pop-toggle-edit-cols"
+                                    class="inline-flex items-center justify-between w-full p-2 text-xs sm:text-sm font-semibold text-cho-blue-900 bg-cho-blue-50/70 hover:bg-cho-blue-100 rounded-lg cursor-pointer text-left transition-colors">
+                                <span class="inline-flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-cho-blue-700" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                        <path d="M13.586 3.586a2 2 0 1 1 2.828 2.828l-.793.793-2.828-2.828.793-.793ZM11.379 5.793 3 14.172V17h2.828l8.38-8.379-2.83-2.828Z"/>
+                                    </svg>
+                                    <span id="cho-nip-pop-edit-cols-text">Edit Table Columns</span>
+                                </span>
+                                <span id="cho-nip-pop-edit-cols-badge" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Off</span>
+                            </button>
+                            <div class="px-2 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-t border-slate-100">
+                                Visible Columns
+                            </div>
+                            <ul id="cho-nip-pop-col-list" class="space-y-0.5 text-xs text-slate-700 font-medium max-h-56 overflow-y-auto"></ul>
+                            <div class="pt-1 border-t border-slate-100">
+                                <button type="button" id="cho-nip-pop-reset-cols"
+                                        class="inline-flex items-center justify-center w-full p-2 text-xs font-semibold text-slate-600 hover:text-cho-blue-900 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors">
+                                    Show All Columns
                                 </button>
-                            </li>
-                            <li><button type="button" data-pop-year="<?= e((string) ((int) $currentYear - 1)) ?>" class="inline-flex items-center w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left"><?= e((string) ((int) $currentYear - 1)) ?></button></li>
-                            <li><button type="button" data-pop-year="<?= e((string) ((int) $currentYear - 2)) ?>" class="inline-flex items-center w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left"><?= e((string) ((int) $currentYear - 2)) ?></button></li>
-                            <li><button type="button" data-pop-year="all" class="inline-flex items-center w-full p-2 hover:bg-slate-100 hover:text-cho-blue-900 rounded-lg cursor-pointer text-left border-t border-slate-100 mt-1 pt-2">All Years</button></li>
-                        </ul>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -596,6 +597,189 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 </div>
 
 <!-- =============================================================================
+     FLOWBITE RIGHT DRAWER: VIEW BARANGAY ENTRY DETAILS
+     ============================================================================= -->
+<div id="drawer-nip-pop-view"
+     data-cho-nip-drawer
+     class="fixed top-0 right-0 z-50 h-screen p-5 sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[520px] md:w-[560px] max-w-full shadow-2xl flex flex-col justify-between"
+     tabindex="-1"
+     aria-labelledby="drawer-nip-pop-view-label"
+     aria-hidden="true">
+
+    <div class="space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <h5 id="drawer-nip-pop-view-label" class="inline-flex flex-wrap items-center gap-2 text-lg sm:text-xl font-bold text-slate-900">
+                <svg class="w-5 h-5 text-cho-blue-900 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                <span>Barangay Entry Details</span>
+                <span id="nip-pop-view-scope-badge" class="inline-flex items-center px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-600 text-white">ALL AGES</span>
+            </h5>
+            <button type="button"
+                    data-cho-drawer-hide="drawer-nip-pop-view"
+                    aria-controls="drawer-nip-pop-view"
+                    class="text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg text-sm w-8 h-8 inline-flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                </svg>
+                <span class="sr-only">Close drawer</span>
+            </button>
+        </div>
+
+        <!-- Barangay Header Info (No outer container, filled-color output badge) -->
+        <div id="nip-pop-view-header-block" class="space-y-2.5 pb-1">
+            <div id="nip-pop-view-header-top" class="flex items-start justify-between gap-3">
+                <div id="nip-pop-view-brgy-wrap">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Barangay / Locality</span>
+                    <h4 id="nip-pop-view-barangay" class="text-xl font-extrabold text-slate-900 mt-0.5">—</h4>
+                </div>
+                <span id="nip-pop-view-row-index" class="inline-flex items-center px-3 py-1 rounded-lg bg-[#005bf8] text-white font-money text-xs font-extrabold shadow-xs shrink-0">#—</span>
+            </div>
+            <div id="nip-pop-view-psgc-wrap" class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold shadow-2xs">
+                    <span class="text-white/75 uppercase tracking-wider text-[10px]">PSGC10:</span>
+                    <span id="nip-pop-view-psgc10" class="font-mono font-bold">—</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Stacked Banner 1: FIC (Fully Immunized Children - Completed) -->
+        <div id="nip-pop-view-fic-completed-card" class="relative overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white p-4 sm:p-5 shadow-sm">
+            <svg class="absolute right-3 bottom-1 w-20 h-20 text-white/15 pointer-events-none transform -rotate-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div class="relative z-10 flex items-center justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/85">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span>FIC (Fully Immunized Children)</span>
+                    </span>
+                    <div id="nip-pop-view-fic-completed" class="font-money text-2xl sm:text-3xl font-black text-white mt-1">0</div>
+                    <span class="text-[11px] text-white/80">Completed All Required Doses</span>
+                </div>
+                <span id="nip-pop-view-fic-completed-pct" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white/20 text-white font-money text-xs font-extrabold backdrop-blur-xs shrink-0">0.0%</span>
+            </div>
+        </div>
+
+        <!-- Stacked Banner 2: Not Completed FIC -->
+        <div id="nip-pop-view-fic-pending-card" class="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#c00030] to-rose-900 text-white p-4 sm:p-5 shadow-sm">
+            <svg class="absolute right-3 bottom-1 w-20 h-20 text-white/15 pointer-events-none transform -rotate-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div class="relative z-10 flex items-center justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/85">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.66 18.5h16.68a1 1 0 00.87-1.5l-7.5-13a1 1 0 00-1.74 0z"/>
+                        </svg>
+                        <span>Not Completed FIC</span>
+                    </span>
+                    <div id="nip-pop-view-fic-pending" class="font-money text-2xl sm:text-3xl font-black text-white mt-1">0</div>
+                    <span class="text-[11px] text-white/80">Pending / Incomplete Immunization</span>
+                </div>
+                <span id="nip-pop-view-fic-pending-pct" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white/20 text-white font-money text-xs font-extrabold backdrop-blur-xs shrink-0">0.0%</span>
+            </div>
+        </div>
+
+        <!-- 2x2 Filled Color Grid: Male, Female, All Ages / Under 1 Pop, Annual Target -->
+        <div id="nip-pop-view-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Male Card -->
+            <div id="nip-pop-view-male-card" class="relative overflow-hidden rounded-xl bg-[#0284c7] text-white p-5 shadow-xs">
+                <svg class="absolute right-2 bottom-1.5 w-20 h-20 text-white/20 pointer-events-none transform -rotate-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 14a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
+                    <path d="M19 5l-5.4 5.4" />
+                    <path d="M19 5h-5" />
+                    <path d="M19 5v5" />
+                </svg>
+                <div class="relative z-10">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 14a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /><path d="M19 5l-5.4 5.4" /><path d="M19 5h-5" /><path d="M19 5v5" />
+                        </svg>
+                        <span>Male</span>
+                    </span>
+                    <div id="nip-pop-view-male" class="font-money text-3xl font-black text-white mt-1.5">0</div>
+                    <span class="text-xs text-white/80">Male Population</span>
+                </div>
+            </div>
+
+            <!-- Female Card -->
+            <div id="nip-pop-view-female-card" class="relative overflow-hidden rounded-xl bg-[#db2777] text-white p-5 shadow-xs">
+                <svg class="absolute right-2 bottom-1.5 w-20 h-20 text-white/20 pointer-events-none transform -rotate-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 9a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
+                    <path d="M12 14v7" />
+                    <path d="M9 18h6" />
+                </svg>
+                <div class="relative z-10">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M7 9a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /><path d="M12 14v7" /><path d="M9 18h6" />
+                        </svg>
+                        <span>Female</span>
+                    </span>
+                    <div id="nip-pop-view-female" class="font-money text-3xl font-black text-white mt-1.5">0</div>
+                    <span class="text-xs text-white/80">Female Population</span>
+                </div>
+            </div>
+
+            <!-- All Ages / Under 1 Pop Card -->
+            <div id="nip-pop-view-total-card" class="relative overflow-hidden rounded-xl bg-green-900 text-white p-5 shadow-xs">
+                <svg class="absolute right-2 bottom-1.5 w-20 h-20 text-white/20 pointer-events-none transform -rotate-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M12 6a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm-1.5 8a4 4 0 0 0-4 4 2 2 0 0 0 2 2h7a2 2 0 0 0 2-2 4 4 0 0 0-4-4h-3Zm6.82-3.096a5.51 5.51 0 0 0-2.797-6.293 3.5 3.5 0 1 1 2.796 6.292ZM19.5 18h.5a2 2 0 0 0 2-2 4 4 0 0 0-4-4h-1.1a5.503 5.503 0 0 1-.471.762A5.998 5.998 0 0 1 19.5 18ZM4 7.5a3.5 3.5 0 0 1 5.477-2.889 5.5 5.5 0 0 0-2.796 6.293A3.501 3.501 0 0 1 4 7.5ZM7.1 12H6a4 4 0 0 0-4 4 2 2 0 0 0 2 2h.5a5.998 5.998 0 0 1 3.071-5.238A5.505 5.505 0 0 1 7.1 12Z" clip-rule="evenodd"/>
+                </svg>
+                <div class="relative z-10">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+                        <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M12 6a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm-1.5 8a4 4 0 0 0-4 4 2 2 0 0 0 2 2h7a2 2 0 0 0 2-2 4 4 0 0 0-4-4h-3Z" clip-rule="evenodd"/>
+                        </svg>
+                        <span id="nip-pop-view-total-label">All Ages Pop</span>
+                    </span>
+                    <div id="nip-pop-view-total" class="font-money text-3xl font-black text-white mt-1.5">0</div>
+                    <span class="text-xs text-white/80">Total Eligible Cohort</span>
+                </div>
+            </div>
+
+            <!-- Annual Target Card -->
+            <div id="nip-pop-view-annual-card" class="relative overflow-hidden rounded-xl bg-[#e66a00] text-white p-5 shadow-xs">
+                <svg class="absolute right-2 bottom-1.5 w-20 h-20 text-white/20 pointer-events-none transform -rotate-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" d="M8.737 8.737a21.49 21.49 0 0 1 3.308-2.724m0 0c3.063-2.026 5.99-2.641 7.331-1.3 1.827 1.828.026 6.591-4.023 10.64-4.049 4.049-8.812 5.85-10.64 4.023-1.33-1.33-.736-4.218 1.249-7.253m6.083-6.11c-3.063-2.026-5.99-2.641-7.331-1.3-1.827 1.828-.026 6.591 4.023 10.64m3.308-9.34a21.497 21.497 0 0 1 3.308 2.724m2.775 3.386c1.985 3.035 2.579 5.923 1.248 7.253-1.336 1.337-4.245.732-7.295-1.275M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>
+                </svg>
+                <div class="relative z-10">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>
+                        </svg>
+                        <span>Annual Target</span>
+                    </span>
+                    <div id="nip-pop-view-annual" class="font-money text-3xl font-black text-white mt-1.5">0</div>
+                    <span class="text-xs text-white/80">Annual Immunization Target</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="nip-pop-view-footer" class="pt-4 mt-4 border-t border-slate-200 grid grid-cols-2 gap-3">
+        <button type="button"
+                id="nip-pop-view-edit-btn"
+                class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 rounded-xl shadow-xs transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+            </svg>
+            <span>Edit Entry</span>
+        </button>
+        <button type="button"
+                id="nip-pop-view-close-btn"
+                data-cho-drawer-hide="drawer-nip-pop-view"
+                class="w-full inline-flex items-center justify-center px-5 py-3 text-sm font-bold text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white hover:border-rose-600 rounded-xl transition-colors cursor-pointer">
+            Close
+        </button>
+    </div>
+</div>
+
+<!-- =============================================================================
      FLOWBITE RIGHT DRAWER 1: ADD BARANGAY POPULATION ENTRY
      ============================================================================= -->
 <div id="drawer-nip-pop-add"
@@ -655,15 +839,51 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     <input type="text" id="nip-pop-add-psgc10" placeholder="e.g. 1903617144" required
                            class="bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5" />
                 </div>
-                <div>
-                    <label for="nip-pop-add-year" class="block mb-1.5 text-sm font-semibold text-slate-700">Census Year</label>
-                    <select id="nip-pop-add-year" required
-                            class="bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5 cursor-pointer">
-                        <option value="" selected disabled>Select census year...</option>
-                        <option value="<?= e($currentYear) ?>"><?= e($currentYear) ?> (Current)</option>
-                        <option value="<?= e((string) ((int) $currentYear - 1)) ?>"><?= e((string) ((int) $currentYear - 1)) ?></option>
-                        <option value="<?= e((string) ((int) $currentYear - 2)) ?>"><?= e((string) ((int) $currentYear - 2)) ?></option>
-                    </select>
+                <div class="relative">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label for="nip-pop-add-year-btn" class="block text-sm font-semibold text-slate-700">Census Year</label>
+                        <button type="button" id="nip-pop-add-year-trigger-btn"
+                                data-tooltip-target="nip-pop-add-year-tooltip"
+                                data-tooltip-placement="top"
+                                aria-label="Add New Census Year"
+                                class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-600 hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-300/60 text-white shadow-2xs transition-colors cursor-pointer shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                            </svg>
+                        </button>
+                        <div id="nip-pop-add-year-tooltip"
+                             role="tooltip"
+                             class="absolute z-50 invisible inline-block px-2.5 py-1 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-sm opacity-0 tooltip">
+                            Add New Census Year
+                            <div class="tooltip-arrow" data-popper-arrow></div>
+                        </div>
+                    </div>
+                    <input type="text" id="nip-pop-add-year" required value="" tabindex="-1" aria-hidden="true" class="sr-only" />
+                    <button type="button" id="nip-pop-add-year-btn"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            class="bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-2 focus:ring-cho-blue-600 focus:border-cho-blue-600 w-full px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-colors">
+                        <span id="nip-pop-add-year-display" class="truncate text-slate-400">Select census year...</span>
+                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div id="nip-pop-add-year-dropdown"
+                         class="hidden absolute left-0 right-0 mt-1 z-30 bg-white border border-slate-200 rounded-lg shadow-lg max-h-56 overflow-y-auto divide-y divide-slate-100">
+                    </div>
+                    <div id="nip-pop-add-year-custom-wrap" class="hidden mt-2 flex items-center gap-1.5">
+                        <input type="number" id="nip-pop-add-year-custom-input" min="2000" max="2100" step="1"
+                               placeholder="e.g. <?= e((string) ((int) $currentYear + 1)) ?>"
+                               class="bg-white border border-emerald-300 text-slate-900 text-xs sm:text-sm rounded-lg focus:ring-emerald-600 focus:border-emerald-600 block w-full px-3 py-1.5" />
+                        <button type="button" id="nip-pop-add-year-custom-save"
+                                class="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer shrink-0">
+                            Add
+                        </button>
+                        <button type="button" id="nip-pop-add-year-custom-cancel"
+                                class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer shrink-0">
+                            Cancel
+                        </button>
+                    </div>
                 </div>
             </div>
             <!-- Searchable Marawi City Barangay with Flowbite Dropdown -->

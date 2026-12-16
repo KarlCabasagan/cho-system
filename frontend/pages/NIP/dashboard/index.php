@@ -118,7 +118,18 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
          - Horizontal separator line with bottom metadata
          - Slightly tilted SVG icon as watermark background (Barangays, Infants, Childrens, Coverage)
          ========================================================================= -->
-    <div id="cho-nip-stats-grid2" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div id="cho-nip-stats-grid2" class="relative !mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 4 Mode Switcher positioned above #cho-stat-card-coverage2 without affecting grid margins -->
+        <button type="button"
+                id="cho-stat-toggle-coverage2"
+                aria-label="Switch between Fully Injected and Not Yet Completed"
+                title="Switch to Not Yet Completed"
+                class="absolute right-0 -top-8 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+            </svg>
+            <span id="cho-stat-toggle-coverage2-text">Switch to Not Yet Completed</span>
+        </button>
 
         <!-- Card 1: Barangays Population (Blue Theme with Integrated Background Photo) -->
         <div id="cho-stat-card-barangays2" class="group relative overflow-hidden rounded-none p-5 bg-[#005bf8] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
@@ -141,7 +152,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Top Row: Label & Index -->
                 <div id="cho-stat-header-barangays2" class="flex items-center justify-between">
                     <span id="cho-stat-label-barangays2" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
-                        Total Population
+                        City Total Pop
                     </span>
                     <span id="cho-stat-idx-barangays2" class="text-xs font-black tracking-widest text-white/60">
                         01
@@ -162,10 +173,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Bottom Row: Subtitle & Status Badge -->
                 <div id="cho-stat-footer-barangays2" class="flex items-center justify-between text-xs text-white/90">
                     <span id="cho-stat-sub-barangays2" class="text-[11px] font-medium text-white/80">
-                        Database Synced
+                        Local Census Pop
                     </span>
                     <span id="cho-stat-pill-barangays2" class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">
-                        <span>↑</span> Active Cohort
+                        <span>👥</span> Master Pop
                     </span>
                 </div>
             </div>
@@ -192,7 +203,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Top Row: Label & Index -->
                 <div id="cho-stat-header-infants2" class="flex items-center justify-between">
                     <span id="cho-stat-label-infants2" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
-                        Eligible Population
+                        Barangay Records
                     </span>
                     <span id="cho-stat-idx-infants2" class="text-xs font-black tracking-widest text-white/60">
                         02
@@ -213,10 +224,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Bottom Row: Subtitle & Status Badge -->
                 <div id="cho-stat-footer-infants2" class="flex items-center justify-between text-xs text-white/90">
                     <span id="cho-stat-sub-infants2" class="text-[11px] font-medium text-white/80">
-                        Database Synced
+                        Marawi City Census
                     </span>
                     <span id="cho-stat-pill-infants2" class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">
-                        <span>👥</span> Eligible Pop
+                        <span>↑</span> Active Registry
                     </span>
                 </div>
             </div>
@@ -233,9 +244,14 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <!-- Dark gradient protective vignette on hover for maximum text contrast -->
             <div id="cho-stat-overlay-childrens2" class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-[4]"></div>
 
-            <!-- Background Slightly Tilted SVG Watermark: Heart Shield (Adjusted to move higher up to the top) -->
-            <svg id="cho-stat-bg-icon-childrens2" class="absolute right-2 bottom-5 w-24 h-24 text-white/20 pointer-events-none transform -rotate-6 z-[5] group-hover:scale-110 group-hover:rotate-0 transition-transform duration-500 ease-out" fill="currentColor" viewBox="0 0 24 24">
-                <path d="m12.75 20.66 6.184-7.098c2.677-2.884 2.559-6.506.754-8.705-.898-1.095-2.206-1.816-3.72-1.855-1.293-.034-2.652.43-3.963 1.442-1.315-1.012-2.678-1.476-3.973-1.442-1.515.04-2.825.76-3.724 1.855-1.806 2.201-1.915 5.823.772 8.706l6.183 7.097c.19.216.46.34.743.34a.985.985 0 0 0 .743-.34Z"/>
+            <!-- Background Slightly Tilted SVG Watermark: Baby Stroller (from #cho-sidebar-link-nip-population2) -->
+            <svg id="cho-stat-bg-icon-childrens2" class="absolute right-2 bottom-4 w-24 h-24 text-white/25 pointer-events-none transform -rotate-6 z-[5] group-hover:scale-110 group-hover:rotate-0 transition-transform duration-500 ease-out" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M6 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+                <path d="M16 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+                <path d="M2 5h2.5l1.632 4.897a6 6 0 0 0 5.693 4.103h2.675a5.5 5.5 0 0 0 0 -11h-.5v6" />
+                <path d="M6 9h14" />
+                <path d="M9 17l1 -3" />
+                <path d="M16 14l1 3" />
             </svg>
 
             <!-- Card Content -->
@@ -243,7 +259,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Top Row: Label & Index -->
                 <div id="cho-stat-header-childrens2" class="flex items-center justify-between">
                     <span id="cho-stat-label-childrens2" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
-                        FIC Accomplished
+                        Total Added Children
                     </span>
                     <span id="cho-stat-idx-childrens2" class="text-xs font-black tracking-widest text-white/60">
                         03
@@ -264,29 +280,29 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Bottom Row: Subtitle & Status Badge -->
                 <div id="cho-stat-footer-childrens2" class="flex items-center justify-between text-xs text-white/90">
                     <span id="cho-stat-sub-childrens2" class="text-[11px] font-medium text-white/80">
-                        Database Synced
+                        Newborns TCL Table
                     </span>
                     <span id="cho-stat-pill-childrens2" class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">
-                        <span>✓</span> Verified FIC
+                        <span>👶</span> Registered TCL
                     </span>
                 </div>
             </div>
         </div>
 
-        <!-- Card 4: FIC Coverage Rate (Crimson/Red Theme with Integrated Background Photo) -->
-        <div id="cho-stat-card-coverage2" class="group relative overflow-hidden rounded-none p-5 bg-[#c00030] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
+        <!-- Card 4: Fully Injected / Not Yet Completed Switchable Card -->
+        <div id="cho-stat-card-coverage2" data-card-mode="completed" class="group relative overflow-hidden rounded-none p-5 bg-[#0284c7] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
             <!-- Background Photo from assets/images/nip/nip4.webp: Resting color/opacity returned, Enhanced on hover -->
             <img loading="lazy" decoding="async" id="cho-stat-bg-img-coverage2" 
                  src="<?= asset('images/nip/nip4.webp') ?>" 
-                 alt="Coverage Benchmark" 
+                 alt="Immunization Completion Status" 
                  class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 group-hover:brightness-105 transition-all duration-500 ease-out pointer-events-none" />
 
             <!-- Dark gradient protective vignette on hover for maximum text contrast -->
             <div id="cho-stat-overlay-coverage2" class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-[4]"></div>
 
-            <!-- Background Slightly Tilted SVG Watermark: Orbit Target -->
-            <svg id="cho-stat-bg-icon-coverage2" class="absolute right-2 bottom-1.5 w-24 h-24 text-white/20 pointer-events-none transform -rotate-6 z-[5] group-hover:scale-110 group-hover:rotate-0 transition-transform duration-500 ease-out" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-width="2" d="M8.737 8.737a21.49 21.49 0 0 1 3.308-2.724m0 0c3.063-2.026 5.99-2.641 7.331-1.3 1.827 1.828.026 6.591-4.023 10.64-4.049 4.049-8.812 5.85-10.64 4.023-1.33-1.33-.736-4.218 1.249-7.253m6.083-6.11c-3.063-2.026-5.99-2.641-7.331-1.3-1.827 1.828-.026 6.591 4.023 10.64m3.308-9.34a21.497 21.497 0 0 1 3.308 2.724m2.775 3.386c1.985 3.035 2.579 5.923 1.248 7.253-1.336 1.337-4.245.732-7.295-1.275M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>
+            <!-- Background Slightly Tilted SVG Watermark (Swapped dynamically between Syringe/Completed & Pending) -->
+            <svg id="cho-stat-bg-icon-coverage2" class="absolute right-2 bottom-1.5 w-24 h-24 text-white/25 pointer-events-none transform -rotate-6 z-[5] group-hover:scale-110 group-hover:rotate-0 transition-transform duration-500 ease-out" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
 
             <!-- Card Content -->
@@ -294,7 +310,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Top Row: Label & Index -->
                 <div id="cho-stat-header-coverage2" class="flex items-center justify-between">
                     <span id="cho-stat-label-coverage2" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
-                        FIC Coverage
+                        Fully Injected
                     </span>
                     <span id="cho-stat-idx-coverage2" class="text-xs font-black tracking-widest text-white/60">
                         04
@@ -315,10 +331,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <!-- Bottom Row: Subtitle & Status Badge -->
                 <div id="cho-stat-footer-coverage2" class="flex items-center justify-between text-xs text-white/90">
                     <span id="cho-stat-sub-coverage2" class="text-[11px] font-medium text-white/80">
-                        Database Synced
+                        100% All Doses Injected
                     </span>
                     <span id="cho-stat-pill-coverage2" class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">
-                        <span>📊</span> Gap: 21.3%
+                        <span>✓</span> Fully Immunized
                     </span>
                 </div>
             </div>
@@ -345,8 +361,9 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     <div id="cho-stat-content-barangays-extra2" class="relative z-10 flex flex-col justify-between h-full">
                         <div>
                             <div id="cho-stat-header-barangays-extra2" class="flex items-center justify-between gap-1">
-                                <span id="cho-stat-label-barangays-extra2" class="text-[11px] font-bold uppercase tracking-wider text-white/90 truncate">
-                                    Fully Completed
+                                <span id="cho-stat-label-barangays-extra2" class="inline-flex items-baseline gap-1.5 min-w-0 truncate">
+                                    <span class="text-xs font-black uppercase tracking-wider text-white bg-white/20 px-1.5 py-0.5 rounded">FIC</span>
+                                    <span class="text-[9px] font-semibold uppercase tracking-wide text-white/75 truncate">Fully Completed</span>
                                 </span>
                                 <span id="cho-stat-idx-barangays-extra2" class="text-xs font-black tracking-widest text-white/60 shrink-0">
                                     05
@@ -843,198 +860,268 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
     <!-- Flowbite Charts Skeleton (Shown briefly while charts initialize) -->
     <div id="cho-nip-charts-skeleton" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- Dumbbell Chart Widget Placeholder Skeleton -->
-        <div role="status" class="lg:col-span-8 bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs animate-pulse flex flex-col justify-between">
-            <div>
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
-                    <div>
-                        <div class="h-3.5 bg-slate-200 rounded-full w-64 mb-2"></div>
-                        <div class="h-2.5 bg-slate-200 rounded-full w-48"></div>
-                    </div>
-                    <div class="h-6 bg-slate-200 rounded-lg w-36"></div>
+        <!-- Top Switcher Button Skeleton -->
+        <div role="status" class="lg:col-span-12 flex justify-end animate-pulse">
+            <div class="h-7 bg-slate-200 rounded-lg w-36"></div>
+            <span class="sr-only">Loading chart switcher...</span>
+        </div>
+
+        <!-- Full-Width Dumbbell Chart Widget Placeholder Skeleton (Flowbite Widget Skeleton) -->
+        <div role="status" class="lg:col-span-12 bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs animate-pulse space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                    <div class="h-3.5 bg-slate-200 rounded-full w-64 mb-2"></div>
+                    <div class="h-2.5 bg-slate-200 rounded-full w-48"></div>
                 </div>
-                <div class="flex justify-end gap-4 mt-4 mb-5">
-                    <div class="flex items-center gap-1.5">
-                        <div class="w-2.5 h-2.5 rounded-full bg-slate-300"></div>
-                        <div class="h-2.5 bg-slate-200 rounded-full w-24"></div>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <div class="w-2.5 h-2.5 rounded-full bg-slate-300"></div>
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20"></div>
-                    </div>
-                </div>
-                <div class="space-y-4 py-1">
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-16 sm:pl-24">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-12 sm:pl-20">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-8 sm:pl-14">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-24 sm:pl-36">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-24 sm:pl-36">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-16 sm:pl-28">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-14 sm:pl-24">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-4 sm:pl-8">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-4 sm:pl-6">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-20 sm:pl-32">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-20 sm:pl-32">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <div class="h-2.5 bg-slate-200 rounded-full w-16 sm:w-28 shrink-0"></div>
-                        <div class="flex-1 flex items-center pl-2">
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                            <div class="h-0.5 bg-slate-200 flex-1"></div>
-                            <div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div>
-                        </div>
-                    </div>
-                </div>
+                <div class="h-6 bg-slate-200 rounded-lg w-36"></div>
             </div>
-            <div class="flex justify-between pl-28 sm:pl-32 pt-4 mt-2 border-t border-slate-100">
-                <div class="h-2 bg-slate-200 rounded-full w-6"></div>
-                <div class="h-2 bg-slate-200 rounded-full w-8"></div>
-                <div class="h-2 bg-slate-200 rounded-full w-8"></div>
-                <div class="h-2 bg-slate-200 rounded-full w-8"></div>
-                <div class="h-2 bg-slate-200 rounded-full w-8"></div>
-                <div class="h-2 bg-slate-200 rounded-full w-8"></div>
+            <!-- Dumbbell Rows Skeleton -->
+            <div class="space-y-4 py-2">
+                <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-12 sm:pl-24"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-8 sm:pl-16"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-16 sm:pl-32"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-6 sm:pl-12"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-20 sm:pl-36"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-10 sm:pl-20"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+            </div>
+            <!-- Annual Target Snapshot Cards Grid Skeleton -->
+            <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-3">
+                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                <div class="h-20 bg-slate-200 rounded-xl hidden sm:block"></div>
+                <div class="h-20 bg-slate-200 rounded-xl hidden sm:block"></div>
             </div>
             <span class="sr-only">Loading dumbbell chart...</span>
         </div>
 
-        <!-- Donut Chart Widget Placeholder Skeleton -->
-        <div role="status" class="lg:col-span-4 bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs animate-pulse flex flex-col justify-between">
-            <div>
-                <div class="h-3 bg-slate-200 rounded-full w-40 mb-2.5"></div>
-                <div class="h-2.5 bg-slate-200 rounded-full w-32 mb-6"></div>
-                <div class="flex items-center justify-center py-4">
-                    <div class="w-40 h-40 rounded-full border-[18px] border-slate-200"></div>
+        <!-- Below Chart: Pie (lg:col-span-4) + Wide Combo Chart (lg:col-span-8) Skeletons -->
+        <div class="lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div role="status" class="lg:col-span-4 bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs animate-pulse space-y-4">
+                <div><div class="h-3.5 bg-slate-200 rounded-full w-40 mb-2"></div><div class="h-2.5 bg-slate-200 rounded-full w-28"></div></div>
+                <div class="pt-3 border-t border-slate-100 flex flex-col items-center justify-center gap-4 py-4">
+                    <div class="w-40 h-40 rounded-full bg-slate-200"></div>
+                    <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-20"></div><div class="h-2.5 bg-slate-200 rounded-full w-16"></div></div>
                 </div>
+                <span class="sr-only">Loading pie chart...</span>
             </div>
-            <div class="space-y-2.5 pt-4 border-t border-slate-100">
-                <div class="flex justify-between"><div class="h-2.5 bg-slate-200 rounded-full w-24"></div><div class="h-2.5 bg-slate-200 rounded-full w-16"></div></div>
-                <div class="flex justify-between"><div class="h-2.5 bg-slate-200 rounded-full w-24"></div><div class="h-2.5 bg-slate-200 rounded-full w-16"></div></div>
-                <div class="flex justify-between"><div class="h-2.5 bg-slate-200 rounded-full w-24"></div><div class="h-2.5 bg-slate-200 rounded-full w-16"></div></div>
-                <div class="flex justify-between"><div class="h-2.5 bg-slate-200 rounded-full w-28"></div><div class="h-2.5 bg-slate-200 rounded-full w-16"></div></div>
+            <div role="status" class="lg:col-span-8 bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs animate-pulse space-y-4">
+                <div><div class="h-3.5 bg-slate-200 rounded-full w-52 mb-2"></div><div class="h-2.5 bg-slate-200 rounded-full w-40"></div></div>
+                <div class="pt-3 border-t border-slate-100 flex items-end gap-3 sm:gap-4 h-56 px-2">
+                    <div class="w-full bg-slate-200 rounded-t-md h-1/2"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-3/5"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-full"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-12"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-2/5"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-1/2"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-1/3"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-3/5"></div>
+                    <div class="w-full bg-slate-200 rounded-t-md h-1/3"></div>
+                </div>
+                <span class="sr-only">Loading catchment combo chart...</span>
             </div>
-            <span class="sr-only">Loading donut chart...</span>
         </div>
     </div>
 
     <!-- Charts Container (Visible immediately when hydrated from Database / Mock state) -->
     <div id="cho-nip-charts-container" class="space-y-4">
 
-        <!-- 2-Column Responsive Charts Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <!-- Chart 1: 18 Antigens Coverage Performance (Dumbbell / Lollipop Chart from ANNUAL!A11:F28) -->
-            <div class="lg:col-span-8 min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-slate-100">
-                    <div>
-                        <h3 class="text-sm sm:text-base font-bold text-slate-800">
-                            18 Antigens Routine Immunization Performance
-                        </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                            Dumbbell / Lollipop Comparison (ANNUAL A11:F28 &bull; Target vs Accomplished)
-                        </p>
-                    </div>
-                    <span class="self-start sm:self-auto text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg whitespace-nowrap">
-                        Coverage Benchmark: 95%
-                    </span>
+        <!-- Main Charts Grid -->
+        <div id="cho-nip-charts-grid" class="grid grid-cols-1 lg:grid-cols-12 items-start gap-4">
+            <!-- Top Chart Switcher Container (Chart 1: Antigens Dumbbell <-> Chart 2: Catchments Cluster Bar) -->
+            <div id="cho-nip-chart-slidebar" class="lg:col-span-12 w-full min-w-0 space-y-2.5">
+                <!-- Chart Switcher Button Row -->
+                <div id="chart-switcher-bar" class="flex items-center justify-end">
+                    <button type="button"
+                            id="cho-nip-chart-slide-btn"
+                            aria-label="Go to next chart (Barangay FIC Cluster Bar)"
+                            title="Go to Next Chart: Barangay FIC Cluster Bar"
+                            class="group inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all duration-200 cursor-pointer">
+                        <svg id="cho-nip-chart-slide-icon-prev" class="w-3.5 h-3.5 hidden shrink-0 group-hover:-translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                        </svg>
+                        <span id="cho-nip-chart-slide-btn-label">Go to Next Chart</span>
+                        <svg id="cho-nip-chart-slide-icon-next" class="w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
+                    </button>
                 </div>
-                <div id="cho-nip-antigens-chart" class="w-full min-w-0 min-h-[560px] sm:min-h-[640px]"></div>
-            </div>
 
-            <!-- Chart 2: Catchment Area Quotas / FIC Contribution (Donut Chart) -->
-            <div class="lg:col-span-4 min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-3">
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                        <div>
+                <!-- Chart 1 Card: 18 Antigens Coverage Performance (Dumbbell / Lollipop Chart) -->
+                <div id="cho-nip-chart-slide-1"
+                     aria-hidden="false"
+                     class="w-full min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs space-y-4 transition-all duration-300 ease-out opacity-100">
+                    <!-- Chart 1 Header -->
+                    <div id="chart-1-antigens-header" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div id="chart-1-antigens-title-wrap" class="min-w-0">
                             <h3 class="text-sm sm:text-base font-bold text-slate-800">
-                                CHO Catchment Shares
+                                18 Antigens Routine Immunization Performance
                             </h3>
                             <p class="text-xs text-slate-500 mt-0.5">
-                                FIC distribution across City Catchments
+                                Dumbbell / Lollipop Comparison (ANNUAL A11:F28 &bull; Target vs Accomplished)
                             </p>
                         </div>
+                        <span class="self-start sm:self-auto text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg whitespace-nowrap shrink-0">
+                            Coverage Benchmark: 95%
+                        </span>
                     </div>
-                    <div id="cho-nip-catchments-chart" class="w-full min-h-[290px] sm:min-h-[300px] flex items-center justify-center"></div>
-                    <div id="cho-nip-catchments-legend" class="grid grid-cols-2 gap-x-4 gap-y-2 p-2.5 bg-slate-50/80 border border-slate-100 rounded-xl text-xs"></div>
+
+                    <!-- Chart 1 Canvas: 18 Antigens Dumbbell Chart -->
+                    <div id="cho-nip-antigens-chart" class="w-full min-w-0 min-h-[380px] sm:min-h-[460px] lg:min-h-[500px]">
+                        <!-- Chart 1 Initial Dumbbell Skeleton -->
+                        <div id="chart-1-antigens-skeleton" role="status" class="animate-pulse space-y-4 py-4">
+                            <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-12 sm:pl-24"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                            <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-8 sm:pl-16"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                            <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-16 sm:pl-32"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                            <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-6 sm:pl-12"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                            <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-24 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-20 sm:pl-36"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                            <div class="flex items-center gap-4"><div class="h-2.5 bg-slate-200 rounded-full w-20 sm:w-28 shrink-0"></div><div class="flex-1 flex items-center pl-10 sm:pl-20"><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div><div class="h-0.5 bg-slate-200 flex-1"></div><div class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></div></div></div>
+                            <span class="sr-only">Loading dumbbell chart...</span>
+                        </div>
+                    </div>
+
+                    <!-- Chart 1 Snapshot Section: Annual Target Cards -->
+                    <div id="cho-nip-annual-target-section" class="pt-3 border-t border-slate-100 space-y-2.5">
+                        <div id="chart-1-annual-target-header" class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Annual Target Snapshot</span>
+                            <span class="text-[11px] font-medium text-slate-400">Target vs Accomplished</span>
+                        </div>
+                        <div id="cho-nip-annual-target-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-3">
+                            <!-- Chart 1 Snapshot Cards Skeleton -->
+                            <div id="chart-1-snap-skel-1" role="status" class="animate-pulse h-20 bg-slate-200 rounded-xl"><span class="sr-only">Loading...</span></div>
+                            <div id="chart-1-snap-skel-2" class="animate-pulse h-20 bg-slate-200 rounded-xl"></div>
+                            <div id="chart-1-snap-skel-3" class="animate-pulse h-20 bg-slate-200 rounded-xl"></div>
+                            <div id="chart-1-snap-skel-4" class="animate-pulse h-20 bg-slate-200 rounded-xl"></div>
+                            <div id="chart-1-snap-skel-5" class="animate-pulse h-20 bg-slate-200 rounded-xl"></div>
+                            <div id="chart-1-snap-skel-6" class="animate-pulse h-20 bg-slate-200 rounded-xl"></div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Quick Catchment Quota Summary Table -->
-                <div id="cho-nip-catchments-summary" class="border-t border-slate-100 pt-2.5 text-xs divide-y divide-slate-100/80">
-                    <!-- Populated dynamically by charts.js -->
+                <!-- Chart 2 Card: Barangay FIC Distribution (Cluster Bar Graph) -->
+                <div id="cho-nip-chart-slide-2"
+                     aria-hidden="true"
+                     class="hidden w-full min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs space-y-4 transition-all duration-300 ease-out opacity-0">
+                    <!-- Chart 2 Header -->
+                    <div id="chart-2-catchments-header" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div id="chart-2-catchments-title-wrap" class="min-w-0">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">
+                                Barangay FIC Distribution
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Cluster Bar Graph &bull; Children Count &amp; Auto-Sync FIC
+                            </p>
+                        </div>
+                        <span class="self-start sm:self-auto text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
+                            Auto-Sync FIC
+                        </span>
+                    </div>
+
+                    <!-- Chart 2 Switch-Time Loading Skeleton (Cluster Bar + 2x4 Snapshot Cards) -->
+                    <div id="cho-nip-slide2-skeleton" role="status" class="hidden animate-pulse space-y-4">
+                        <div id="chart-2-cluster-skel-bars" class="flex items-end justify-between gap-4 sm:gap-6 h-72 sm:h-96 pt-8 pb-4 px-2">
+                            <div class="flex-1 flex items-end gap-1.5 h-full"><div class="w-1/2 bg-slate-200 rounded-t-md h-3/4"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-2/3"></div></div>
+                            <div class="flex-1 flex items-end gap-1.5 h-full"><div class="w-1/2 bg-slate-200 rounded-t-md h-5/6"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-3/4"></div></div>
+                            <div class="flex-1 flex items-end gap-1.5 h-full"><div class="w-1/2 bg-slate-200 rounded-t-md h-full"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-5/6"></div></div>
+                            <div class="flex-1 flex items-end gap-1.5 h-full"><div class="w-1/2 bg-slate-200 rounded-t-md h-1/2"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-2/5"></div></div>
+                            <div class="flex-1 flex items-end gap-1.5 h-full"><div class="w-1/2 bg-slate-200 rounded-t-md h-4/5"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-3/5"></div></div>
+                            <div class="flex-1 flex items-end gap-1.5 h-full hidden sm:flex"><div class="w-1/2 bg-slate-200 rounded-t-md h-2/3"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-1/2"></div></div>
+                            <div class="flex-1 flex items-end gap-1.5 h-full hidden md:flex"><div class="w-1/2 bg-slate-200 rounded-t-md h-3/4"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-3/5"></div></div>
+                            <div class="flex-1 flex items-end gap-1.5 h-full hidden md:flex"><div class="w-1/2 bg-slate-200 rounded-t-md h-1/2"></div><div class="w-1/2 bg-slate-300 rounded-t-md h-2/5"></div></div>
+                        </div>
+                        <div id="chart-2-cluster-skel-snap-wrap" class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <div id="chart-2-cluster-skel-snap-header" class="flex items-center justify-between gap-2">
+                                <div class="h-2.5 bg-slate-200 rounded-full w-40"></div>
+                                <div class="h-2.5 bg-slate-200 rounded-full w-28"></div>
+                            </div>
+                            <div id="chart-2-cluster-skel-snap-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                                <div class="h-20 bg-slate-200 rounded-xl"></div>
+                            </div>
+                        </div>
+                        <span class="sr-only">Loading cluster bar chart...</span>
+                    </div>
+
+                    <!-- Chart 2 Live Content -->
+                    <div id="cho-nip-slide2-content" class="space-y-4">
+                        <div id="cho-nip-catchments-chart" class="w-full min-w-0 min-h-[380px] sm:min-h-[460px] lg:min-h-[500px]"></div>
+
+                        <!-- Chart 2 Snapshot Section: 2x4 Catchment FIC Cards -->
+                        <div id="chart-2-summary-section" class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <div id="chart-2-summary-header" class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Catchment FIC Snapshot</span>
+                                <span class="text-[11px] font-medium text-slate-400">FIC vs Total Children</span>
+                            </div>
+                            <div id="cho-nip-catchments-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                                <!-- Populated dynamically by charts.js -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Charts Grid: Pie (lg:col-span-4) + Wide Catchment Combo Chart (lg:col-span-8) -->
+            <div id="charts-bottom-pie-grid" class="lg:col-span-12 min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Chart 3 Card: FIC Completion Status (Pie Chart) -->
+                <div id="chart-3-fic-status-card" class="lg:col-span-4 min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+                    <div id="chart-3-fic-status-header" class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div id="chart-3-fic-status-title-wrap">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">
+                                FIC Completion Status
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                FIC (Completed) vs Not Yet
+                            </p>
+                        </div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                            Pie
+                        </span>
+                    </div>
+                    <div id="cho-nip-fic-donut-chart" class="w-full min-h-[280px] pt-3 flex items-center justify-center">
+                        <div id="chart-3-fic-status-skeleton" role="status" class="animate-pulse flex flex-col items-center gap-3 py-6">
+                            <div class="w-36 h-36 rounded-full bg-slate-200"></div>
+                            <div class="flex gap-3"><div class="h-2.5 bg-slate-200 rounded-full w-20"></div><div class="h-2.5 bg-slate-200 rounded-full w-14"></div></div>
+                            <span class="sr-only">Loading pie chart...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 4 Card: Catchment Immunization Share (Wide Dual-Axis Combo: FIC Total Bars + Brgys Line + Share %) -->
+                <div id="chart-4-quarterly-catchments-card" class="lg:col-span-8 min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+                    <div id="chart-4-quarterly-catchments-header" class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div id="chart-4-quarterly-catchments-title-wrap">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">
+                                Catchment Immunization Share
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Dual-Axis Combo &bull; FIC Total (Bars), Barangays (Line) &amp; Share %
+                            </p>
+                        </div>
+                        <span class="self-start sm:self-auto text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 whitespace-nowrap">
+                            Combo Chart
+                        </span>
+                    </div>
+                    <div id="cho-nip-quarterly-catchment-pie" class="w-full min-w-0 min-h-[300px] pt-3">
+                        <div id="chart-4-quarterly-catchments-skeleton" role="status" class="animate-pulse w-full flex items-end gap-3 sm:gap-4 h-56 px-2">
+                            <div class="w-full bg-slate-200 rounded-t-md h-1/2"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-3/5"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-full"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-8"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-2/5"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-1/2"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-1/3"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-3/5"></div>
+                            <div class="w-full bg-slate-200 rounded-t-md h-1/3"></div>
+                            <span class="sr-only">Loading catchment combo chart...</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

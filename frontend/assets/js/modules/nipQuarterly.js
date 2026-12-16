@@ -643,10 +643,13 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
             <td class="px-4 py-3 text-center font-money text-slate-800 bg-slate-50/80">${r.female.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money font-bold text-cho-blue-900">${r.total.toLocaleString()}</td>
             <td class="px-4 py-3 text-center bg-slate-50/80">${this.formatCoverageBadge(r.pct)}</td>
-            <td class="px-4 py-3 text-center">
+            <td class="px-4 py-3 text-center whitespace-nowrap">
               <button type="button" data-q-edit-brgy="${r.barangay_id}" data-q-edit-quarter="${r.quarter}" data-q-edit-month="${r.month}"
-                      class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:bg-sky-100 rounded-lg cursor-pointer transition-colors">
-                Encode
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg cursor-pointer transition-colors">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                </svg>
+                <span>Encode</span>
               </button>
             </td>
           </tr>

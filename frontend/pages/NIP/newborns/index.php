@@ -619,6 +619,12 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 'mcv2' => [
                                     ['dose' => '1st Dose', 'status' => $hasMcv2 ? 'INJECTED' : 'NOT YET', 'date' => $hasMcv2 ? date('M j, Y', strtotime('+12 months', $dobTs)) : '', 'iso' => $hasMcv2 ? date('Y-m-d', strtotime('+12 months', $dobTs)) : ''],
                                 ],
+                                'cpab' => [
+                                    ['dose' => 'CPAB', 'status' => ($row['id'] % 2 === 1) ? '9a' : '9b', 'date' => date('M j, Y', $dobTs), 'iso' => date('Y-m-d', $dobTs)],
+                                ],
+                                'fic' => [
+                                    ['dose' => 'FIC Status', 'status' => $hasMcv2 ? 'COMPLETED' : 'NOT YET', 'date' => $hasMcv2 ? date('M j, Y', strtotime('+12 months', $dobTs)) : '', 'iso' => $hasMcv2 ? date('Y-m-d', strtotime('+12 months', $dobTs)) : ''],
+                                ],
                             ],
                         ];
                     ?>
@@ -731,17 +737,18 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 </div>
                             </div>
                         </td>
-                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                        <td data-col-key="actions" class="px-4 py-3 text-center whitespace-nowrap">
                             <div class="inline-flex items-center justify-center gap-1.5">
                                 <button type="button"
                                         id="tcl-btn-edit-<?= $row['id'] ?>-2"
                                         data-tooltip-target="tcl-edit-tooltip-<?= $row['id'] ?>-2"
                                         data-tooltip-placement="top"
                                         aria-label="Edit record"
-                                        class="p-1.5 text-slate-500 hover:text-cho-blue-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                                     </svg>
+                                    <span>Edit</span>
                                 </button>
                                 <div id="tcl-edit-tooltip-<?= $row['id'] ?>-2"
                                      role="tooltip"
@@ -754,10 +761,11 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                         data-tooltip-target="tcl-delete-tooltip-<?= $row['id'] ?>-2"
                                         data-tooltip-placement="top"
                                         aria-label="Delete record"
-                                        class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50 hover:text-white hover:bg-rose-600 rounded-lg transition-colors cursor-pointer">
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                     </svg>
+                                    <span>Delete</span>
                                 </button>
                                 <div id="tcl-delete-tooltip-<?= $row['id'] ?>-2"
                                      role="tooltip"
@@ -817,17 +825,14 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             const isRecordFullyCompleted = (tr) => {
                 try {
                     const rec = JSON.parse(tr.dataset.tclRecord || '{}');
-                    const doses = [
+                    if (rec.imm2?.fic?.[0]?.status === 'COMPLETED') return true;
+                    const ficDoses = [
                         rec.imm1?.bcg,
-                        rec.imm1?.hepa,
                         ...(rec.imm2?.dpt || []),
                         ...(rec.imm2?.opv || []),
-                        ...(rec.imm2?.pcv || []),
-                        ...(rec.imm2?.ipv || []),
-                        ...(rec.imm2?.mcv1 || []),
-                        ...(rec.imm2?.mcv2 || [])
+                        ...(rec.imm2?.mcv1 || [])
                     ].filter(Boolean);
-                    return doses.length > 0 && doses.every((d) => d.status === 'INJECTED');
+                    return ficDoses.length > 0 && ficDoses.every((d) => d.status === 'INJECTED');
                 } catch {
                     return false;
                 }
@@ -1514,6 +1519,50 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         </div>
                     </div>
                 </div>
+
+                <!-- CPAB (Child Protected at Birth) -->
+                <div class="space-y-1.5 pt-2 border-t border-slate-200/80">
+                    <div class="text-xs font-semibold text-slate-700">CPAB (Child Protected at Birth)</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="tcl-add-cpab" class="block mb-1 text-xs font-semibold text-slate-600">CPAB Status</label>
+                            <select id="tcl-add-cpab"
+                                    class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2">
+                                <option value="NOT YET">NOT YET</option>
+                                <option value="9a">TT2/Td2 given to the mother a month prior to delivery (for mother pregnant for the first time) (9a)</option>
+                                <option value="9b">TT3/Td3 to TT5/Td5 (or TT1/Td1 to TT5/Td5) given to the mother anytime prior to delivery (9b)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="tcl-add-cpab-date" class="block mb-1 text-xs font-semibold text-slate-600">Dose Date</label>
+                            <input type="date" id="tcl-add-cpab-date"
+                                   class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FIC (Fully Immunized Children - Auto-detected, Editable) -->
+                <div class="space-y-1.5 pt-2 border-t border-slate-200/80">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-700">FIC (Fully Immunized Children)</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Auto-Sync</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="tcl-add-fic" class="block mb-1 text-xs font-semibold text-slate-600">FIC Status</label>
+                            <select id="tcl-add-fic"
+                                    class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2">
+                                <option value="NOT YET">NOT YET</option>
+                                <option value="COMPLETED">COMPLETED</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="tcl-add-fic-date" class="block mb-1 text-xs font-semibold text-slate-600">Completion Date</label>
+                            <input type="date" id="tcl-add-fic-date"
+                                   class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2" />
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <button type="submit"
@@ -1908,6 +1957,46 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         <div>
                             <label for="tcl-edit-mcv2-date" class="block mb-1 text-xs font-semibold text-slate-600">Dose Date</label>
                             <input type="date" id="tcl-edit-mcv2-date" class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CPAB (Child Protected at Birth) -->
+                <div class="space-y-1.5 pt-2 border-t border-slate-200/80">
+                    <div class="text-xs font-semibold text-slate-700">CPAB (Child Protected at Birth)</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="tcl-edit-cpab" class="block mb-1 text-xs font-semibold text-slate-600">CPAB Status</label>
+                            <select id="tcl-edit-cpab" class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2">
+                                <option value="NOT YET">NOT YET</option>
+                                <option value="9a">TT2/Td2 given to the mother a month prior to delivery (for mother pregnant for the first time) (9a)</option>
+                                <option value="9b">TT3/Td3 to TT5/Td5 (or TT1/Td1 to TT5/Td5) given to the mother anytime prior to delivery (9b)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="tcl-edit-cpab-date" class="block mb-1 text-xs font-semibold text-slate-600">Dose Date</label>
+                            <input type="date" id="tcl-edit-cpab-date" class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FIC (Fully Immunized Children - Auto-detected, Editable) -->
+                <div class="space-y-1.5 pt-2 border-t border-slate-200/80">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-700">FIC (Fully Immunized Children)</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Auto-Sync</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="tcl-edit-fic" class="block mb-1 text-xs font-semibold text-slate-600">FIC Status</label>
+                            <select id="tcl-edit-fic" class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2">
+                                <option value="NOT YET">NOT YET</option>
+                                <option value="COMPLETED">COMPLETED</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="tcl-edit-fic-date" class="block mb-1 text-xs font-semibold text-slate-600">Completion Date</label>
+                            <input type="date" id="tcl-edit-fic-date" class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2" />
                         </div>
                     </div>
                 </div>
@@ -2373,6 +2462,28 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         <span class="text-[11px] font-semibold text-slate-400">1 Dose</span>
                     </div>
                     <div id="tcl-imm2-mcv2-list2" class="divide-y divide-slate-100"></div>
+                </div>
+
+                <!-- Card 5: CPAB (Child Protected at Birth) -->
+                <div id="tcl-imm2-cpab-card2" class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-xs space-y-2.5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <h6 class="inline-flex items-center gap-1.5 text-sm font-black text-slate-900">
+                            <span>CPAB (Child Protected at Birth)</span>
+                        </h6>
+                        <span class="text-[11px] font-semibold text-slate-400">Maternal TT/Td</span>
+                    </div>
+                    <div id="tcl-imm2-cpab-list2" class="divide-y divide-slate-100"></div>
+                </div>
+
+                <!-- Card 6: FIC (Fully Immunized Children) -->
+                <div id="tcl-imm2-fic-card2" class="bg-white border border-emerald-200/90 rounded-xl p-4 shadow-xs space-y-2.5">
+                    <div class="flex items-center justify-between pb-2 border-b border-emerald-100">
+                        <h6 class="inline-flex items-center gap-1.5 text-sm font-black text-emerald-900">
+                            <span>FIC (Fully Immunized Children)</span>
+                        </h6>
+                        <span class="text-[11px] font-semibold text-emerald-600">Completion Basis</span>
+                    </div>
+                    <div id="tcl-imm2-fic-list2" class="divide-y divide-slate-100"></div>
                 </div>
             </div>
         </div>

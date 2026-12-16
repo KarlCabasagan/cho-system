@@ -6,6 +6,7 @@
  * - ButtonAnimator
  * - IconMorpher
  * - ElementTransition
+ * - ChartSlidebarAnimator
  */
 
 // START - ButtonAnimator: Handles dynamic state transitions, progress spinners, and morphing for action buttons
@@ -396,6 +397,136 @@ class PlaceholderTyper {
 }
 // END - PlaceholderTyper
 
+// START - ChartSlidebarAnimator: Smooth two-phase glide/fade switcher between Chart 1 and Chart 2
+class ChartSlidebarAnimator {
+  // START - init: Binds top switcher button between 18 Antigens Performance and Barangay FIC Cluster Bar
+  init(containerSelector = '#cho-nip-chart-slidebar') {
+    const container = document.querySelector(containerSelector);
+    if (!container || container.dataset.choSlidebarBound === '1') return;
+    container.dataset.choSlidebarBound = '1';
+
+    this.container = container;
+    this.slide1 = container.querySelector('#cho-nip-chart-slide-1');
+    this.slide2 = container.querySelector('#cho-nip-chart-slide-2');
+    this.slide2Skeleton = container.querySelector('#cho-nip-slide2-skeleton');
+    this.slide2Content = container.querySelector('#cho-nip-slide2-content');
+    this.btn = container.querySelector('#cho-nip-chart-slide-btn');
+    this.btnLabel = container.querySelector('#cho-nip-chart-slide-btn-label');
+    this.btnIconNext = container.querySelector('#cho-nip-chart-slide-icon-next');
+    this.btnIconPrev = container.querySelector('#cho-nip-chart-slide-icon-prev');
+    this.activeIndex = 0;
+    this.isAnimating = false;
+
+    if (!this.slide1 || !this.slide2 || !this.btn) return;
+
+    this.btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggle();
+    });
+
+    this.applyState(0, false);
+  }
+  // END - init
+
+  // START - toggle: Switches between Chart 1 (0) and Chart 2 (1)
+  toggle() {
+    if (this.isAnimating) return;
+    this.goTo(this.activeIndex === 0 ? 1 : 0);
+  }
+  // END - toggle
+
+  // START - goTo: Runs smooth fade/glide transition to the target chart card
+  goTo(index = 0) {
+    const nextIdx = index === 1 ? 1 : 0;
+    if (nextIdx === this.activeIndex || this.isAnimating) return;
+    this.activeIndex = nextIdx;
+    this.applyState(nextIdx, true);
+  }
+  // END - goTo
+
+  // START - applyState: Executes smooth two-phase enter/exit transition and updates button state
+  applyState(index, animate = true) {
+    if (!this.slide1 || !this.slide2 || !this.btn) return;
+
+    const showSecond = index === 1;
+    const outgoing = showSecond ? this.slide1 : this.slide2;
+    const incoming = showSecond ? this.slide2 : this.slide1;
+    const outOffset = showSecond ? '-translate-x-3' : 'translate-x-3';
+    const inOffset = showSecond ? 'translate-x-3' : '-translate-x-3';
+
+    this.updateButtonUI(showSecond);
+
+    if (!animate) {
+      outgoing.classList.add('hidden', 'opacity-0');
+      incoming.classList.remove('hidden', 'opacity-0', '-translate-x-3', 'translate-x-3', 'scale-[0.99]');
+      incoming.classList.add('opacity-100');
+      this.slide1.setAttribute('aria-hidden', String(showSecond));
+      this.slide2.setAttribute('aria-hidden', String(!showSecond));
+      return;
+    }
+
+    this.isAnimating = true;
+    outgoing.classList.add('transition-all', 'duration-200', 'ease-in', 'opacity-0', outOffset, 'scale-[0.99]');
+
+    window.setTimeout(() => {
+      outgoing.classList.add('hidden');
+      outgoing.classList.remove('opacity-100', outOffset, 'scale-[0.99]', 'duration-200', 'ease-in');
+
+      if (showSecond && this.slide2Skeleton && this.slide2Content) {
+        this.slide2Skeleton.classList.remove('hidden');
+        this.slide2Content.classList.add('hidden');
+      }
+
+      incoming.classList.remove('hidden', 'opacity-100');
+      incoming.classList.add('transition-all', 'duration-300', 'ease-out', 'opacity-0', inOffset, 'scale-[0.99]');
+
+      this.slide1.setAttribute('aria-hidden', String(showSecond));
+      this.slide2.setAttribute('aria-hidden', String(!showSecond));
+
+      window.dispatchEvent(new Event('resize'));
+      this.container?.dispatchEvent(new CustomEvent('cho:chart-slidebar-change', { detail: { index } }));
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          incoming.classList.remove('opacity-0', inOffset, 'scale-[0.99]');
+          incoming.classList.add('opacity-100');
+          window.setTimeout(() => {
+            if (showSecond && this.slide2Skeleton && this.slide2Content) {
+              this.slide2Skeleton.classList.add('hidden');
+              this.slide2Content.classList.remove('hidden');
+            }
+            this.isAnimating = false;
+            window.dispatchEvent(new Event('resize'));
+          }, showSecond ? 280 : 300);
+        });
+      });
+    }, 180);
+  }
+  // END - applyState
+
+  // START - updateButtonUI: Updates switcher button color, arrow direction, and label
+  updateButtonUI(showSecond) {
+    if (!this.btn) return;
+
+    this.btn.classList.toggle('bg-emerald-600', !showSecond);
+    this.btn.classList.toggle('hover:bg-emerald-700', !showSecond);
+    this.btn.classList.toggle('bg-indigo-600', showSecond);
+    this.btn.classList.toggle('hover:bg-indigo-700', showSecond);
+
+    if (this.btnIconNext) this.btnIconNext.classList.toggle('hidden', showSecond);
+    if (this.btnIconPrev) this.btnIconPrev.classList.toggle('hidden', !showSecond);
+
+    if (this.btnLabel) {
+      this.btnLabel.textContent = showSecond ? 'Back to Previous Chart' : 'Go to Next Chart';
+    }
+    this.btn.setAttribute('title', showSecond
+      ? 'Back to 18 Antigens Performance Chart'
+      : 'Go to Next Chart: Barangay FIC Cluster Bar');
+  }
+  // END - updateButtonUI
+}
+// END - ChartSlidebarAnimator
+
 // START - Animations: Master OOP orchestrator containing subchild functionality
 class Animations {
   constructor() {
@@ -405,11 +536,13 @@ class Animations {
     this.counter = new MoneyCounterRunner();
     this.banner = new BannerAnimator();
     this.placeholderTyper = new PlaceholderTyper();
+    this.chartSlidebar = new ChartSlidebarAnimator();
   }
 
   init() {
     this.button.bindHoverEmphasis('[data-cho-drawer-target="drawer-nip-load"]:not(#cho-nip-action-load-card)');
     this.placeholderTyper.bind('#cho-nip2-brgy-search');
+    this.chartSlidebar.init('#cho-nip-chart-slidebar');
   }
 }
 // END - Animations

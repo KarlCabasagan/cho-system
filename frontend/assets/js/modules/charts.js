@@ -7,7 +7,8 @@
  */
 
 import { Api } from './api.js';
-import { MARAWI_BARANGAYS } from './nipMockData.js';
+import { Storage } from './storage.js';
+import { MARAWI_BARANGAYS, MOCK_NIP_DASHBOARD, MOCK_NIP_POPULATION } from './nipMockData.js';
 
 let ApexCharts = null;
 
@@ -548,32 +549,48 @@ export const Charts = {
     let ficAccomplished = 0;
     let ficMale = 0;
     let ficFemale = 0;
-    const brgyCounts = new Map();
+    const brgyStats = new Map();
 
     scoped.forEach((r) => {
       const brgy = (r.barangay || 'Unknown').trim();
-      brgyCounts.set(brgy, (brgyCounts.get(brgy) || 0) + 1);
+      if (!brgyStats.has(brgy)) {
+        brgyStats.set(brgy, { total: 0, fic: 0, pending: 0 });
+      }
+      const st = brgyStats.get(brgy);
+      st.total += 1;
 
-      const allDoses = [
-        r.imm1?.bcg, r.imm1?.hepa,
-        ...(r.imm2?.dpt || []), ...(r.imm2?.opv || []),
-        ...(r.imm2?.pcv || []), ...(r.imm2?.ipv || []),
-        ...(r.imm2?.mcv1 || []), ...(r.imm2?.mcv2 || [])
+      const ficDoses = [
+        r.imm1?.bcg,
+        ...(r.imm2?.dpt || []),
+        ...(r.imm2?.opv || []),
+        ...(r.imm2?.mcv1 || [])
       ].filter(Boolean);
 
-      if (allDoses.length > 0 && allDoses.every((d) => d.status === 'INJECTED')) {
+      const isFic = r.imm2?.fic?.[0]?.status === 'COMPLETED'
+        || (ficDoses.length > 0 && ficDoses.every((d) => d.status === 'INJECTED'));
+
+      if (isFic) {
         ficAccomplished += 1;
+        st.fic += 1;
         if (String(r.sex || '').toUpperCase() === 'MALE') ficMale += 1;
         else ficFemale += 1;
+      } else {
+        st.pending += 1;
       }
     });
 
     antigens.push({ name: 'Fully Immunized (100%)', target, total: ficAccomplished, male: ficMale, female: ficFemale });
 
-    const catchments = Array.from(brgyCounts.entries())
-      .sort((a, b) => b[1] - a[1])
+    const catchments = Array.from(brgyStats.entries())
+      .sort((a, b) => (b[1].fic - a[1].fic) || (b[1].total - a[1].total))
       .slice(0, 8)
-      .map(([name, cnt]) => ({ name, barangays: 1, fic_total: cnt }));
+      .map(([name, st]) => ({
+        name,
+        barangays: 1,
+        total_children: st.total,
+        fic_total: st.fic,
+        pending_total: st.pending
+      }));
 
     return {
       annual_target: target,
@@ -811,24 +828,92 @@ export const Charts = {
   },
   // END - initNip2BarangayCalculator
 
-  // START - applyNip2StatCards: Hydrates NIP2 top KPI cards from database payload
+  // START - applyNip2StatCards: Hydrates NIP2 top KPI cards from local population + newborns TCL data with switchable Card 4
   applyNip2StatCards(data) {
-    const popEl = document.getElementById('cho-stat-val-barangays2');
-    const targetEl = document.getElementById('cho-stat-val-infants2');
-    const ficEl = document.getElementById('cho-stat-val-childrens2');
-    const covEl = document.getElementById('cho-stat-val-coverage2');
-    const covPill = document.getElementById('cho-stat-pill-coverage2');
+    const popCache = Storage.nipPopulationCache?.get?.();
+    const localTotalPop = Number(popCache?.citySummary?.totalPop ?? MOCK_NIP_POPULATION?.citySummary?.totalPop ?? data?.total_population ?? 0);
+    const localBarangayCount = Number(popCache?.rows?.length ?? MOCK_NIP_POPULATION?.rows?.length ?? 0);
+    const totalAddedChildren = Number(data?.annual_target || 0);
+    const fullyInjected = Number(data?.fic_accomplished || 0);
+    const notYetCompleted = Math.max(0, totalAddedChildren - fullyInjected);
 
-    if (popEl) popEl.textContent = Number(data.total_population || 0).toLocaleString();
-    if (targetEl) targetEl.textContent = Number(data.annual_target || 0).toLocaleString();
-    if (ficEl) ficEl.textContent = Number(data.fic_accomplished || 0).toLocaleString();
-    if (covEl) covEl.textContent = `${Number(data.fic_coverage_pct || 0).toFixed(1)}%`;
-    if (covPill) {
-      const gap = Math.max(0, 95.0 - Number(data.fic_coverage_pct || 0)).toFixed(1);
-      covPill.innerHTML = `<span>📊</span> Gap: ${gap}%`;
-    }
+    this.nip2Card4Stats = {
+      completed: fullyInjected,
+      pending: notYetCompleted
+    };
+
+    const popEl = document.getElementById('cho-stat-val-barangays2');
+    const brgyCountEl = document.getElementById('cho-stat-val-infants2');
+    const childrenEl = document.getElementById('cho-stat-val-childrens2');
+
+    if (popEl) popEl.textContent = localTotalPop.toLocaleString();
+    if (brgyCountEl) brgyCountEl.textContent = localBarangayCount.toLocaleString();
+    if (childrenEl) childrenEl.textContent = totalAddedChildren.toLocaleString();
+
+    this.initNip2Card4Toggle();
+    this.renderNip2Card4();
   },
   // END - applyNip2StatCards
+
+  // START - initNip2Card4Toggle: Binds click handler on Card 4 next icon to toggle Fully Injected vs Not Yet Completed
+  initNip2Card4Toggle() {
+    const toggleBtn = document.getElementById('cho-stat-toggle-coverage2');
+    if (!toggleBtn || toggleBtn.dataset.bound === '1') return;
+    toggleBtn.dataset.bound = '1';
+    this.nip2Card4Mode = this.nip2Card4Mode || 'completed';
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.nip2Card4Mode = this.nip2Card4Mode === 'completed' ? 'pending' : 'completed';
+      this.renderNip2Card4();
+    });
+  },
+  // END - initNip2Card4Toggle
+
+  // START - renderNip2Card4: Updates Card 4 value, theme color, watermark SVG, and labels for active mode
+  renderNip2Card4() {
+    const card = document.getElementById('cho-stat-card-coverage2');
+    const valEl = document.getElementById('cho-stat-val-coverage2');
+    const labelEl = document.getElementById('cho-stat-label-coverage2');
+    const subEl = document.getElementById('cho-stat-sub-coverage2');
+    const pillEl = document.getElementById('cho-stat-pill-coverage2');
+    const bgIconEl = document.getElementById('cho-stat-bg-icon-coverage2');
+    const toggleBtn = document.getElementById('cho-stat-toggle-coverage2');
+    if (!card || !valEl) return;
+
+    const mode = this.nip2Card4Mode || 'completed';
+    const isPending = mode === 'pending';
+    const stats = this.nip2Card4Stats || { completed: 0, pending: 0 };
+
+    card.dataset.cardMode = mode;
+    card.classList.toggle('bg-[#c00030]', isPending);
+    card.classList.toggle('bg-[#0284c7]', !isPending);
+
+    valEl.textContent = Number(isPending ? stats.pending : stats.completed).toLocaleString();
+    if (labelEl) labelEl.textContent = isPending ? 'Not Yet Completed' : 'Fully Injected';
+    if (subEl) subEl.textContent = isPending ? 'Pending ≥1 Dose' : '100% All Doses Injected';
+    if (pillEl) {
+      pillEl.innerHTML = isPending
+        ? '<span>⏳</span> Needs Follow-up'
+        : '<span>✓</span> Fully Immunized';
+    }
+    if (toggleBtn) {
+      const nextLabel = isPending ? 'Switch to Fully Injected' : 'Switch to Not Yet Completed';
+      toggleBtn.title = nextLabel;
+      toggleBtn.classList.toggle('bg-[#c00030]', isPending);
+      toggleBtn.classList.toggle('hover:bg-[#9f0028]', isPending);
+      toggleBtn.classList.toggle('bg-[#0284c7]', !isPending);
+      toggleBtn.classList.toggle('hover:bg-[#0369a1]', !isPending);
+      const toggleTextEl = document.getElementById('cho-stat-toggle-coverage2-text');
+      if (toggleTextEl) toggleTextEl.textContent = nextLabel;
+    }
+    if (bgIconEl) {
+      bgIconEl.innerHTML = isPending
+        ? '<path d="M20 9L9.50038 19.5C8.11966 20.8807 5.88109 20.8807 4.50038 19.5C3.11967 18.1193 3.11967 15.8807 4.50038 14.5L15 4M14.0004 3L21.0004 10M7 12H17" />'
+        : '<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>';
+    }
+  },
+  // END - renderNip2Card4
 
   // START - getNip2DatabaseFallback: Baseline Marawi NIP dataset for immediate DB chart rendering
   getNip2DatabaseFallback() {
@@ -914,7 +999,7 @@ export const Charts = {
       chart: {
         type: 'rangeBar',
         width: '100%',
-        height: 640,
+        height: 500,
         redrawOnParentResize: true,
         redrawOnWindowResize: true,
         fontFamily: 'Poppins, Averta, sans-serif',
@@ -1031,6 +1116,7 @@ export const Charts = {
     if (this.instances[instanceKey]) {
       this.instances[instanceKey].destroy();
     }
+    el.innerHTML = '';
     this.instances[instanceKey] = new ApexCharts(el, options);
     this.instances[instanceKey].render();
 
@@ -1047,74 +1133,423 @@ export const Charts = {
       });
       el._choResizeObserver.observe(el);
     }
+    this.renderNipAnnualTargetGrid(validAntigens);
   },
   // END - renderNipAntigenChart
 
-  // START - renderNipCatchmentChart: Renders FIC quota and share per Catchment
+  // START - renderNipAnnualTargetGrid: Renders modernized filled-color 2x6 Annual Target snapshot cards
+  renderNipAnnualTargetGrid(antigens = []) {
+    const gridEl = document.getElementById('cho-nip-annual-target-grid');
+    if (!gridEl) return;
+
+    const items = (Array.isArray(antigens) ? antigens : []).slice(0, 12);
+    if (!items.length) {
+      gridEl.innerHTML = '';
+      return;
+    }
+
+    const cardThemes = [
+      'bg-[#005bf8]',
+      'bg-[#0284c7]',
+      'bg-[#007a64]',
+      'bg-[#e66a00]',
+      'bg-[#4f46e5]',
+      'bg-[#c00030]'
+    ];
+
+    gridEl.innerHTML = items.map((a, idx) => {
+      const label = String(a.name || '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^\d+\.\s*/, '')
+        .replace(/\s*-\s*Total$/i, '')
+        .trim();
+      const target = Number(a.target || 0);
+      const actual = Number(a.total || 0);
+      const pct = target > 0 ? ((actual / target) * 100) : 0;
+      const barWidth = Math.max(0, Math.min(100, pct)).toFixed(1);
+      const themeCls = cardThemes[idx % cardThemes.length];
+
+      return `
+        <div class="group relative overflow-hidden rounded-xl ${themeCls} text-white p-3 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-white/95 truncate" title="${label}">${label}</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white shrink-0">${pct.toFixed(0)}%</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-1">
+            <span class="font-money text-lg font-black text-white leading-none">${actual.toLocaleString()}</span>
+            <span class="text-[10px] font-semibold text-white/75">/ ${target.toLocaleString()}</span>
+          </div>
+          <div class="w-full h-1 rounded-full bg-white/25 overflow-hidden">
+            <div class="h-full rounded-full bg-white transition-all duration-300" style="width: ${barWidth}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  },
+  // END - renderNipAnnualTargetGrid
+
+  // START - renderNipCatchmentChart: Renders Clustered Bar Graph (Total Children vs Auto-Sync FIC)
   async renderNipCatchmentChart(catchments, totalFicAccomplished = 0, suffix = '') {
     const el = document.getElementById(`cho-nip-catchments-chart${suffix}`);
-    const legendEl = document.getElementById(`cho-nip-catchments-legend${suffix}`);
     const summaryEl = document.getElementById(`cho-nip-catchments-summary${suffix}`);
     const instanceKey = `nipCatchments${suffix}`;
     if (!el) return;
+
     if (typeof ApexCharts !== 'function') {
       await this.loadApexCharts();
     }
     if (typeof ApexCharts !== 'function') return;
 
-    // Filter valid catchments with positive barangays or FIC
-    const valid = catchments.filter(c => c.fic_total > 0 || c.barangays > 0);
-    const labels = valid.map(c => c.name);
-    const series = valid.map(c => c.fic_total);
-    const palette = ['#005bf8', '#e66a00', '#007a64', '#c00030', '#6366f1', '#06b6d4', '#f59e0b', '#10b981'];
+    if (this.instances[instanceKey]) {
+      this.instances[instanceKey].destroy();
+      delete this.instances[instanceKey];
+    }
 
+    const valid = (Array.isArray(catchments) ? catchments : []).filter(
+      (c) => Number(c.total_children || c.fic_total || 0) > 0 || Number(c.barangays || 0) > 0
+    );
     const isDark = this.isDark();
+    const totalFicSum = valid.reduce((sum, c) => sum + Number(c.fic_total || 0), 0);
+    const displayTotalFic = totalFicAccomplished > 0 ? totalFicAccomplished : totalFicSum;
+
+    const categories = valid.map((c) => c.name || 'Catchment');
+    const childrenData = valid.map((c) => Number(c.total_children ?? c.fic_total ?? 0));
+    const ficData = valid.map((c) => Number(c.fic_total || 0));
+    const pendingData = valid.map((c) => {
+      const childrenCount = Number(c.total_children ?? c.fic_total ?? 0);
+      const ficCount = Number(c.fic_total || 0);
+      return Math.max(0, Number(c.pending_total ?? (childrenCount - ficCount)));
+    });
+    const hasPending = pendingData.some((v) => v > 0);
+
+    const series = [
+      { name: 'Total Children', data: childrenData },
+      { name: 'FIC (Completed)', data: ficData }
+    ];
+    const colors = ['#005bf8', '#059669'];
+    if (hasPending) {
+      series.push({ name: 'Not Yet FIC', data: pendingData });
+      colors.push('#e11d48');
+    }
+
     const options = {
-      series: series.length > 0 ? series : [1],
-      labels: labels.length > 0 ? labels : ['No Data'],
-      colors: palette,
+      series,
+      colors,
       chart: {
-        type: 'donut',
-        height: 300,
+        type: 'bar',
+        height: 480,
         fontFamily: 'Poppins, Averta, sans-serif',
-        background: 'transparent'
+        background: 'transparent',
+        toolbar: { show: false },
+        animations: { enabled: true, easing: 'easeinout', speed: 450 }
       },
-      stroke: { colors: [isDark ? '#1e293b' : '#ffffff'], width: 2 },
       plotOptions: {
-        pie: {
-          donut: {
-            size: '68%',
-            labels: {
-              show: true,
-              name: {
-                fontSize: '13px',
-                fontWeight: 600
-              },
-              value: {
-                fontSize: '24px',
-                fontWeight: 800
-              },
-              total: {
-                show: true,
-                label: 'Total FIC',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: isDark ? '#94a3b8' : '#64748b',
-                formatter: (w) => {
-                  const sum = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
-                  return sum.toLocaleString();
-                }
-              }
-            }
-          }
+        bar: {
+          horizontal: false,
+          columnWidth: '62%',
+          borderRadius: 6,
+          borderRadiusApplication: 'end',
+          dataLabels: { position: 'top' }
         }
       },
-      dataLabels: { enabled: false },
-      legend: { show: false },
+      dataLabels: {
+        enabled: true,
+        offsetY: -18,
+        style: {
+          fontSize: '10px',
+          fontWeight: 700,
+          colors: [isDark ? '#cbd5e1' : '#334155']
+        },
+        formatter: (val) => (Number(val) > 0 ? Number(val).toLocaleString() : '')
+      },
+      stroke: {
+        show: true,
+        width: 2,
+        colors: ['transparent']
+      },
+      xaxis: {
+        categories,
+        labels: {
+          rotate: -25,
+          trim: true,
+          style: {
+            fontSize: '11px',
+            fontWeight: 600,
+            colors: isDark ? '#cbd5e1' : '#475569'
+          }
+        },
+        axisBorder: { show: false },
+        axisTicks: { show: false }
+      },
+      yaxis: {
+        title: {
+          text: 'Children Count',
+          style: {
+            fontSize: '11px',
+            fontWeight: 600,
+            color: isDark ? '#94a3b8' : '#64748b'
+          }
+        },
+        labels: {
+          style: {
+            fontSize: '11px',
+            colors: isDark ? '#94a3b8' : '#64748b'
+          },
+          formatter: (val) => Number(val || 0).toLocaleString()
+        }
+      },
+      grid: {
+        borderColor: isDark ? '#334155' : '#e2e8f0',
+        strokeDashArray: 4,
+        xaxis: { lines: { show: false } }
+      },
+      legend: {
+        position: 'top',
+        horizontalAlign: 'left',
+        fontSize: '11px',
+        fontWeight: 600,
+        labels: { colors: isDark ? '#cbd5e1' : '#334155' },
+        markers: { radius: 4 }
+      },
       tooltip: {
         theme: isDark ? 'dark' : 'light',
-        y: {
-          formatter: (val) => `${Number(val).toLocaleString()} FIC`
+        shared: false,
+        intersect: true,
+        custom: ({ seriesIndex, dataPointIndex, w }) => {
+          const item = valid[dataPointIndex];
+          if (!item) return '';
+          const seriesName = w?.config?.series?.[seriesIndex]?.name || 'Value';
+          const barVal = Number(w?.config?.series?.[seriesIndex]?.data?.[dataPointIndex] ?? 0);
+          const barColor = colors[seriesIndex] || '#005bf8';
+          const childrenCount = Number(item.total_children ?? item.fic_total ?? 0);
+          const brgyCount = Number(item.barangays || 0);
+          const showPct = seriesIndex > 0 && childrenCount > 0;
+          const pct = showPct ? ((barVal / childrenCount) * 100).toFixed(1) : null;
+          return `
+            <div class="px-3 py-2 text-xs bg-white text-slate-800 border border-slate-200 rounded-lg shadow-md">
+              <div class="font-bold text-slate-900 mb-1">${item.name}${brgyCount > 0 ? ` <span class="text-slate-400 font-semibold">(${brgyCount} Brgy)</span>` : ''}</div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: ${barColor};"></span>${seriesName}</span>
+                <strong class="font-mono" style="color: ${barColor};">${barVal.toLocaleString()}</strong>
+              </div>
+              ${pct !== null ? `
+              <div class="flex items-center justify-between gap-4 mt-1 pt-1 border-t border-slate-100">
+                <span class="text-slate-500">Share</span>
+                <strong class="font-mono" style="color: ${barColor};">${pct}%</strong>
+              </div>` : ''}
+            </div>
+          `;
+        }
+      },
+      responsive: [
+        {
+          breakpoint: 640,
+          options: {
+            chart: { height: 420 },
+            plotOptions: { bar: { columnWidth: '72%' } },
+            dataLabels: { enabled: false },
+            xaxis: { labels: { rotate: -40, style: { fontSize: '10px' } } }
+          }
+        }
+      ]
+    };
+
+    el.innerHTML = '';
+    this.instances[instanceKey] = new ApexCharts(el, options);
+    this.instances[instanceKey].render();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      if (el._choResizeObserver) el._choResizeObserver.disconnect();
+      let lastWidth = el.clientWidth;
+      el._choResizeObserver = new ResizeObserver((entries) => {
+        const w = Math.round(entries[0]?.contentRect?.width || 0);
+        if (w > 0 && w !== lastWidth && this.instances[instanceKey]) {
+          lastWidth = w;
+          this.instances[instanceKey].updateOptions({ chart: { width: '100%' } }, false, false);
+        }
+      });
+      el._choResizeObserver.observe(el);
+    }
+
+    // Render filled-in color Catchment summary cards matching Chart 1's Annual Target Snapshot
+    if (summaryEl && valid.length > 0) {
+      const cardThemes = [
+        'bg-[#005bf8]',
+        'bg-[#0284c7]',
+        'bg-[#007a64]',
+        'bg-[#e66a00]',
+        'bg-[#4f46e5]',
+        'bg-[#c00030]'
+      ];
+      summaryEl.innerHTML = valid.map((c, idx) => {
+        const childrenCount = Number(c.total_children ?? c.fic_total ?? 0);
+        const ficCount = Number(c.fic_total || 0);
+        const sharePct = childrenCount > 0 ? ((ficCount / childrenCount) * 100) : 0;
+        const barWidth = Math.max(0, Math.min(100, sharePct)).toFixed(1);
+        const themeCls = cardThemes[idx % cardThemes.length];
+        return `
+          <div class="group relative overflow-hidden rounded-xl ${themeCls} text-white p-3 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-white/95 truncate" title="${c.name}">${c.name}</span>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white shrink-0">${sharePct.toFixed(0)}%</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-1">
+              <span class="font-money text-lg font-black text-white leading-none">${ficCount.toLocaleString()}</span>
+              <span class="text-[10px] font-semibold text-white/75">/ ${childrenCount.toLocaleString()}</span>
+            </div>
+            <div class="w-full h-1 rounded-full bg-white/25 overflow-hidden">
+              <div class="h-full rounded-full bg-white transition-all duration-300" style="width: ${barWidth}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const totalChildrenSum = valid.reduce((sum, c) => sum + Number(c.total_children ?? c.fic_total ?? 0), 0);
+    const totalPendingSum = Math.max(0, totalChildrenSum - displayTotalFic);
+    this.renderNipFicDonutChart(displayTotalFic, totalPendingSum, suffix);
+    this.renderNipCatchmentShareCombo(catchments, suffix);
+  },
+  // END - renderNipCatchmentChart
+
+  // START - renderNipCatchmentShareCombo: Renders Dual-Axis Combo Chart (FIC Total Columns + Barangays Line + Share %)
+  async renderNipCatchmentShareCombo(catchments = [], suffix = '') {
+    const el = document.getElementById(`cho-nip-quarterly-catchment-pie${suffix}`);
+    const instanceKey = `nipCatchmentShareCombo${suffix}`;
+    if (!el) return;
+
+    if (typeof ApexCharts !== 'function') {
+      await this.loadApexCharts();
+    }
+    if (typeof ApexCharts !== 'function') return;
+
+    const rawList = Array.isArray(catchments) && catchments.length > 0
+      ? catchments
+      : (MOCK_NIP_DASHBOARD?.catchments || []);
+    const list = rawList.filter((c) => c && c.name);
+    if (!list.length) return;
+
+    const isDark = this.isDark();
+    const categories = list.map((c) => c.name || 'Catchment');
+    const ficSeries = list.map((c) => Number(c.fic_total || 0));
+    const brgySeries = list.map((c) => Number(c.barangays || 0));
+    const totalFic = ficSeries.reduce((sum, v) => sum + v, 0);
+
+    const options = {
+      series: [
+        { name: 'FIC Total', type: 'column', data: ficSeries },
+        { name: 'Barangays', type: 'line', data: brgySeries }
+      ],
+      colors: ['#005bf8', '#059669'],
+      chart: {
+        width: '100%',
+        height: 300,
+        type: 'line',
+        fontFamily: 'Poppins, Averta, sans-serif',
+        background: 'transparent',
+        toolbar: { show: false }
+      },
+      stroke: { width: [0, 3], curve: 'smooth' },
+      plotOptions: {
+        bar: {
+          columnWidth: '52%',
+          borderRadius: 6,
+          borderRadiusApplication: 'end'
+        }
+      },
+      markers: {
+        size: [0, 5],
+        strokeWidth: 2,
+        strokeColors: isDark ? '#1e293b' : '#ffffff',
+        hover: { sizeOffset: 2 }
+      },
+      dataLabels: {
+        enabled: true,
+        enabledOnSeries: [0],
+        offsetY: -6,
+        style: {
+          fontSize: '10px',
+          fontWeight: 700,
+          colors: [isDark ? '#cbd5e1' : '#334155']
+        },
+        formatter: (val) => (Number(val) > 0 ? Number(val).toLocaleString() : '0')
+      },
+      xaxis: {
+        categories,
+        labels: {
+          rotate: -18,
+          hideOverlappingLabels: false,
+          trim: false,
+          style: { fontSize: '11px', fontWeight: 700, colors: isDark ? '#cbd5e1' : '#334155' }
+        },
+        axisBorder: { show: false },
+        axisTicks: { show: false }
+      },
+      yaxis: [
+        {
+          title: {
+            text: 'FIC Total',
+            style: { fontSize: '11px', fontWeight: 600, color: '#005bf8' }
+          },
+          labels: {
+            style: { fontSize: '10px', colors: isDark ? '#94a3b8' : '#64748b' },
+            formatter: (v) => Number(v || 0).toLocaleString()
+          }
+        },
+        {
+          opposite: true,
+          title: {
+            text: 'Barangays',
+            style: { fontSize: '11px', fontWeight: 600, color: '#059669' }
+          },
+          labels: {
+            style: { fontSize: '10px', colors: isDark ? '#94a3b8' : '#64748b' },
+            formatter: (v) => Math.round(Number(v || 0))
+          }
+        }
+      ],
+      grid: {
+        borderColor: isDark ? '#334155' : '#e2e8f0',
+        strokeDashArray: 4,
+        xaxis: { lines: { show: false } }
+      },
+      legend: {
+        position: 'top',
+        horizontalAlign: 'left',
+        fontSize: '11px',
+        fontWeight: 600,
+        labels: { colors: isDark ? '#cbd5e1' : '#334155' }
+      },
+      tooltip: {
+        theme: isDark ? 'dark' : 'light',
+        shared: true,
+        intersect: false,
+        custom: ({ dataPointIndex }) => {
+          const item = list[dataPointIndex];
+          if (!item) return '';
+          const fic = Number(item.fic_total || 0);
+          const brgys = Number(item.barangays || 0);
+          const share = item.share_pct !== undefined
+            ? Number(item.share_pct).toFixed(1)
+            : (totalFic > 0 ? ((fic / totalFic) * 100).toFixed(1) : '0.0');
+          return `
+            <div class="px-3 py-2 text-xs bg-white text-slate-800 border border-slate-200 rounded-lg shadow-md">
+              <div class="font-bold text-slate-900 mb-1">${item.name}</div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#005bf8]"></span>FIC Total</span>
+                <strong class="font-mono text-[#005bf8]">${fic.toLocaleString()}</strong>
+              </div>
+              <div class="flex items-center justify-between gap-4 mt-0.5">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#059669]"></span>Barangays</span>
+                <strong class="font-mono text-emerald-700">${brgys.toLocaleString()}</strong>
+              </div>
+              <div class="flex items-center justify-between gap-4 mt-1 pt-1 border-t border-slate-100">
+                <span class="text-slate-500">Share %</span>
+                <strong class="font-mono text-teal-700">${share}%</strong>
+              </div>
+            </div>
+          `;
         }
       }
     };
@@ -1122,41 +1557,94 @@ export const Charts = {
     if (this.instances[instanceKey]) {
       this.instances[instanceKey].destroy();
     }
+    el.innerHTML = '';
     this.instances[instanceKey] = new ApexCharts(el, options);
     this.instances[instanceKey].render();
 
-    // Render 2-column Tailwind legend
-    if (legendEl) {
-      const displayLabels = labels.length > 0 ? labels : ['No Data'];
-      legendEl.innerHTML = displayLabels.map((label, idx) => {
-        const color = palette[idx % palette.length];
-        return `
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color};"></span>
-            <span class="truncate text-slate-700 font-medium">${label}</span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // Render all Catchment summary rows to occupy full card height cleanly
-    if (summaryEl && valid.length > 0) {
-      summaryEl.innerHTML = valid.map(c => {
-        const sharePct = c.share_pct ?? (
-          totalFicAccomplished > 0
-            ? ((Number(c.fic_total) / totalFicAccomplished) * 100).toFixed(1)
-            : '0.0'
-        );
-        return `
-        <div class="flex items-center justify-between gap-2 py-1 text-slate-600">
-          <span class="font-medium text-slate-800 truncate">${c.name} <span class="text-rose-600">(${c.barangays} Brgys)</span></span>
-          <span class="font-bold text-emerald-600 whitespace-nowrap">${Number(c.fic_total).toLocaleString()} FIC <span class="text-slate-400 font-normal">(${sharePct}%)</span></span>
-        </div>
-      `;
-      }).join('');
+    if (typeof ResizeObserver !== 'undefined') {
+      if (el._choResizeObserver) el._choResizeObserver.disconnect();
+      let lastWidth = el.clientWidth;
+      el._choResizeObserver = new ResizeObserver((entries) => {
+        const w = Math.round(entries[0]?.contentRect?.width || 0);
+        if (w > 0 && w !== lastWidth && this.instances[instanceKey]) {
+          lastWidth = w;
+          this.instances[instanceKey].updateOptions({ chart: { width: '100%' } }, false, false);
+        }
+      });
+      el._choResizeObserver.observe(el);
     }
   },
-  // END - renderNipCatchmentChart
+  // END - renderNipCatchmentShareCombo
+
+  // START - renderNipFicDonutChart: Subchild Donut/Pie Chart comparing Auto-Sync FIC vs Not Yet
+  async renderNipFicDonutChart(ficCount = 0, notYetCount = 0, suffix = '') {
+    const el = document.getElementById(`cho-nip-fic-donut-chart${suffix}`);
+    const instanceKey = `nipFicDonut${suffix}`;
+    if (!el) return;
+    if (typeof ApexCharts !== 'function') {
+      await this.loadApexCharts();
+    }
+    if (typeof ApexCharts !== 'function') return;
+
+    const isDark = this.isDark();
+    const popCache = Storage.nipPopulationCache?.get?.();
+    const totalBarangays = Number(
+      popCache?.rows?.length ?? MOCK_NIP_POPULATION?.rows?.length ?? MARAWI_BARANGAYS?.length ?? 0
+    );
+    const options = {
+      series: [Number(ficCount || 0), Number(notYetCount || 0)],
+      labels: ['FIC (Completed)', 'Not Yet'],
+      colors: ['#059669', '#e11d48'],
+      chart: {
+        type: 'pie',
+        height: 240,
+        fontFamily: 'Poppins, Averta, sans-serif',
+        background: 'transparent'
+      },
+      stroke: { colors: [isDark ? '#1e293b' : '#ffffff'], width: 2 },
+      plotOptions: {
+        pie: {
+          dataLabels: {
+            offset: -22,
+            minAngleToShowLabel: 10
+          }
+        }
+      },
+      dataLabels: {
+        enabled: true,
+        dropShadow: { enabled: false },
+        formatter: (_val, opts) => {
+          const raw = opts?.w?.config?.series?.[opts.seriesIndex] ?? 0;
+          return Number(raw).toLocaleString();
+        },
+        style: { fontSize: '13px', fontWeight: 800, colors: ['#ffffff'] }
+      },
+      legend: {
+        position: 'bottom',
+        fontSize: '11px',
+        fontWeight: 600,
+        labels: { colors: isDark ? '#cbd5e1' : '#334155' }
+      },
+      tooltip: {
+        theme: isDark ? 'dark' : 'light',
+        y: {
+          formatter: (val) => {
+            const count = Number(val || 0);
+            const pct = totalBarangays > 0 ? ((count / totalBarangays) * 100).toFixed(1) : '0.0';
+            return `${pct}%`;
+          }
+        }
+      }
+    };
+
+    if (this.instances[instanceKey]) {
+      this.instances[instanceKey].destroy();
+    }
+    el.innerHTML = '';
+    this.instances[instanceKey] = new ApexCharts(el, options);
+    this.instances[instanceKey].render();
+  },
+  // END - renderNipFicDonutChart
 
   refreshChartThemes() {
     this.initOutpatientAreaChart();

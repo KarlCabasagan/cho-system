@@ -1277,18 +1277,28 @@ export class NipWorkspaceGate {
   }
   // END - constructor
 
-  // START - init: Ensures #cho-systems-grid is immediately visible without Excel-first gating
+  // START - init: Shows Flowbite skeleton for #cho-systems-grid briefly, then reveals #cho-systems-grid
   init() {
     this.gridEl = document.getElementById('cho-systems-grid');
+    this.gridSkeletonEl = document.getElementById('cho-systems-grid-skeleton');
     this.canvasCardEl = document.getElementById('cho-nip-canvas-card');
     if (this.gridEl) {
-      this.revealSystemsGrid();
+      if (this.gridSkeletonEl) {
+        this.gridEl.classList.add('hidden');
+        this.gridSkeletonEl.classList.remove('hidden');
+        window.setTimeout(() => this.revealSystemsGrid(), 220);
+      } else {
+        this.revealSystemsGrid();
+      }
     }
   }
   // END - init
 
-  // START - revealSystemsGrid: Reveals #cho-systems-grid and keeps placeholder canvas hidden
+  // START - revealSystemsGrid: Hides skeleton, reveals #cho-systems-grid and keeps placeholder canvas hidden
   revealSystemsGrid() {
+    if (this.gridSkeletonEl) {
+      this.gridSkeletonEl.classList.add('hidden');
+    }
     if (this.gridEl) {
       this.gridEl.classList.remove('hidden');
     }

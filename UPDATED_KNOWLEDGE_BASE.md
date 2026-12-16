@@ -66,3 +66,22 @@ Implemented as a subchild class in `frontend/assets/js/modules/drawer.js`:
 - `frontend/layouts/sidebar.php` — Left-docked navigation sidebar + trimmed `#cho-sidebar-offline-banner`.
 - `frontend/pages/NIP2/population/index.php` — Target Client List (`0–12 Months`), 96 Marawi City barangays search dropdown, colored Sex icon dropdown, At-Birth & Routine Infant Doses, toolbar filter/order icons with tooltips.
 - `vite.config.js` & `backend/core/Vite.php` — `localhost/` HMR bridge + `.php` auto-reload watcher.
+
+---
+
+## 6. NIP Dashboard Charts & Table Chart Architecture (`charts.js`, `animations.js`, `index.php`)
+1. **Top 2x1 Grid & Enlarge Slidebar (`#cho-nip-chart-slidebar`):**
+   - **Default (`data-expanded="false"`):** Renders Chart 1 (`#cho-nip-chart-slide-1`) and Chart 2 (`#cho-nip-chart-slide-2`) side-by-side in a `2x1` grid (`grid-cols-1 lg:grid-cols-2`). `#cho-nip-chart-slide-btn` is hidden and `disabled` (`aria-disabled="true"`).
+   - **Enlarged (`data-expanded="true"`):** Clicking `#cho-nip-chart-expand-btn` (`Enlarge` ↔ `2x1 Grid`) switches to the single-column slidebar, enables `#cho-nip-chart-slide-btn`, and keeps `#cho-nip-chart-expand-btn` on the left of `#cho-nip-chart-slide-btn-label`.
+2. **Chart 1 — Antigen Coverage Grouped Bar Chart (`#cho-nip-antigens-chart`):**
+   - **Type:** Horizontal Grouped Bar Chart (`type: 'bar'`, `horizontal: true`) inside a compact scrollable container (`h-[320px] sm:h-[340px] overflow-y-auto`) showing ~5 antigen groups at a time so the card height stays compact while allowing vertical scrolling.
+   - **Data & Labels:** Compares **strictly 2 years only — Previous & Recent (`2025` vs `2026`)** across inject types (BCG, Hepa-B, DPT 1–3, OPV 1–3, PCV 1–3, IPV 1–2, MCV1, MCV2, FIC) from `cho_nip2_tcl_records` (`getDefaultTclMockRecords()` fallback) and mock/API totals, displaying `YEAR : TOTAL` directly inside each bar.
+3. **Chart 2 — Barangay FIC Distribution (`#cho-nip-catchments-chart`):**
+   - Clustered Bar Graph comparing Total Children vs Auto-Sync FIC across catchments, plus `#cho-nip-catchments-summary` snapshot cards.
+4. **Chart 3 — Catchment Immunization Share Table Chart (`#chart-4-catchment-share-table-card` / `#cho-nip-catchment-share-table`):**
+   - **Catchment & Brgys (`data-sort-key="catchment"`):** Grouped from `Storage.nipQuarterlyCache` / `MOCK_NIP_QUARTERLY_DATA.barangays`.
+   - **FIC Total (`#nip-pop-view-fic-completed-card` logic):** Counts FIC-completed children per barangay from `cho_nip2_tcl_records` (`getDefaultTclMockRecords()` fallback) or `fic_completed` in `Storage.nipPopulationCache` / `MOCK_NIP_POPULATION`.
+   - **Coverage % (`data-sort-key="pct"`):** Computes `(catchmentFicTotal / catchmentTarget) * 100` with per-column conditional heatmap formatting and inline bars.
+5. **Chart 4 — FIC Completion Status Pie Chart (`#chart-3-fic-status-card` / `#cho-nip-fic-donut-chart`):**
+   - Responsive enlarged Pie Chart (`360px` desktop / `300px` mobile) aligned with the left-side Table Chart.
+6. **Flowbite Skeletons:** `#cho-systems-grid-skeleton` (revealed by `NipWorkspaceGate` in `drawer.js`) and `#cho-nip-charts-skeleton` mirror the live grid layout.

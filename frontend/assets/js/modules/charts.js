@@ -8,7 +8,8 @@
 
 import { Api } from './api.js';
 import { Storage } from './storage.js';
-import { MARAWI_BARANGAYS, MOCK_NIP_DASHBOARD, MOCK_NIP_POPULATION } from './nipMockData.js';
+import { MARAWI_BARANGAYS, MOCK_NIP_DASHBOARD, MOCK_NIP_POPULATION, MOCK_NIP_NEWBORNS_RECORDS } from './nipMockData.js';
+import { NIP_CATCHMENTS, MOCK_NIP_QUARTERLY_DATA } from './nipQuarterlyMockData.js';
 
 let ApexCharts = null;
 
@@ -58,6 +59,20 @@ export const Charts = {
 
   isDark() {
     return document.documentElement.classList.contains('dark');
+  },
+
+  bindNipSlidebarExpandResize() {
+    const slidebar = document.getElementById('cho-nip-chart-slidebar');
+    if (!slidebar || slidebar.dataset.choChartsExpandBound === '1') return;
+    slidebar.dataset.choChartsExpandBound = '1';
+
+    slidebar.addEventListener('cho:chart-slidebar-expand', () => {
+      ['nipAntigens', 'nipAntigens2', 'nipCatchments', 'nipCatchments2'].forEach((key) => {
+        if (this.instances[key]) {
+          this.instances[key].updateOptions({ chart: { width: '100%' } }, false, false);
+        }
+      });
+    });
   },
 
   initOutpatientAreaChart() {
@@ -321,6 +336,7 @@ export const Charts = {
 
     this.bindNip2SeeMoreToggle();
     this.bindNip2PeriodFilter();
+    this.bindNipSlidebarExpandResize();
     this.initNip2BarangayCalculator();
 
     const defaultDataset = this.getNip2DatabaseFallback();
@@ -956,7 +972,102 @@ export const Charts = {
   },
   // END - getNip2DatabaseFallback
 
-  // START - renderNipAntigenChart: Renders 18 antigens dumbbell / lollipop chart (ANNUAL!A11:F28)
+  // START - buildAntigenYearlySeries: Aggregates antigen totals by Year from TCL records & active dataset
+  buildAntigenYearlySeries(validAntigens = []) {
+    let tclRecords = [];
+    try {
+      const raw = localStorage.getItem('cho_nip2_tcl_records');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) tclRecords = parsed;
+    } catch {}
+    if (!tclRecords.length && typeof this.getDefaultTclMockRecords === 'function') {
+      tclRecords = this.getDefaultTclMockRecords();
+    }
+
+    const extractYear = (iso = '') => {
+      const m = String(iso || '').match(/^(\d{4})-/);
+      return m ? m[1] : null;
+    };
+
+    // Strictly 2 years only: Previous Year (2025) and Recent Year (2026)
+    const recentYear = String(this.lastNip2Data?.active_year || '2026');
+    const prevYear = String(Number(recentYear) - 1);
+    const years = [prevYear, recentYear];
+
+    const specs = [
+      { key: 'bcg', match: /bcg/i, get: (r) => r.imm1?.bcg },
+      { key: 'hepa', match: /hepa/i, get: (r) => r.imm1?.hepa },
+      { key: 'dpt1', match: /dpt\s*1/i, get: (r) => r.imm2?.dpt?.[0] },
+      { key: 'dpt2', match: /dpt\s*2/i, get: (r) => r.imm2?.dpt?.[1] },
+      { key: 'dpt3', match: /dpt\s*3/i, get: (r) => r.imm2?.dpt?.[2] },
+      { key: 'opv1', match: /opv\s*1/i, get: (r) => r.imm2?.opv?.[0] },
+      { key: 'opv2', match: /opv\s*2/i, get: (r) => r.imm2?.opv?.[1] },
+      { key: 'opv3', match: /opv\s*3/i, get: (r) => r.imm2?.opv?.[2] },
+      { key: 'pcv1', match: /pcv\s*1/i, get: (r) => r.imm2?.pcv?.[0] },
+      { key: 'pcv2', match: /pcv\s*2/i, get: (r) => r.imm2?.pcv?.[1] },
+      { key: 'pcv3', match: /pcv\s*3/i, get: (r) => r.imm2?.pcv?.[2] },
+      { key: 'ipv1', match: /ipv\s*1|ipv$/i, get: (r) => r.imm2?.ipv?.[0] },
+      { key: 'ipv2', match: /ipv\s*2/i, get: (r) => r.imm2?.ipv?.[1] },
+      { key: 'mcv1', match: /mcv\s*1/i, get: (r) => r.imm2?.mcv1?.[0] },
+      { key: 'mcv2', match: /mcv\s*2/i, get: (r) => r.imm2?.mcv2?.[0] }
+    ];
+
+    const categories = validAntigens.map((a) => String(a.name || '')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^\d+\.\s*/, '')
+      .replace(/\s*-\s*Total$/i, '')
+      .trim());
+
+    const series = years.map((yr) => {
+      const data = validAntigens.map((a, idx) => {
+        const label = categories[idx];
+        const isFic = /fully\s*immunized|\bfic\b/i.test(label);
+        let count = 0;
+
+        if (isFic) {
+          tclRecords.forEach((r) => {
+            const ficDoses = [
+              r.imm1?.bcg,
+              ...(r.imm2?.dpt || []),
+              ...(r.imm2?.opv || []),
+              ...(r.imm2?.mcv1 || [])
+            ].filter(Boolean);
+            const completed = r.imm2?.fic?.[0]?.status === 'COMPLETED'
+              || (ficDoses.length > 0 && ficDoses.every((d) => d.status === 'INJECTED'));
+            if (!completed) return;
+            const yrMatch = extractYear(r.imm2?.fic?.[0]?.iso || r.imm2?.mcv1?.[0]?.iso || r.reg_date || r.dob);
+            if (yrMatch === yr) count += 1;
+          });
+        } else {
+          const spec = specs.find((s) => s.match.test(label));
+          if (spec) {
+            tclRecords.forEach((r) => {
+              const d = spec.get(r);
+              if (d?.status === 'INJECTED' && extractYear(d.iso || r.reg_date || r.dob) === yr) {
+                count += 1;
+              }
+            });
+          }
+        }
+
+        if (count === 0 && Number(a.total || 0) > 0) {
+          if (yr === recentYear) {
+            count = Number(a.total || 0);
+          } else if (yr === prevYear) {
+            count = Number(a.prev_total ?? Math.round(Number(a.total || 0) * 0.88));
+          }
+        }
+        return count;
+      });
+      return { name: yr, data };
+    });
+
+    return { categories, series, years };
+  },
+  // END - buildAntigenYearlySeries
+
+  // START - renderNipAntigenChart: Renders Horizontal Grouped Bar Chart comparing Antigen totals by Year
   async renderNipAntigenChart(antigens, targetId = 'cho-nip-antigens-chart', instanceKey = 'nipAntigens') {
     const el = document.getElementById(targetId);
     if (!el) return;
@@ -966,40 +1077,17 @@ export const Charts = {
     if (typeof ApexCharts !== 'function') return;
 
     const validAntigens = antigens.filter((a) => a.name && a.name.trim() !== '');
-    const seriesData = validAntigens.map((a) => {
-      const label = a.name
-        .replace(/\u00a0/g, ' ')
-        .replace(/\s+/g, ' ')
-        .replace(/^\d+\.\s*/, '')
-        .replace(/\s*-\s*Total$/i, '')
-        .trim();
-      const target = Number(a.target || 0);
-      const accomplished = Number(a.total || 0);
-      return {
-        x: label,
-        y: [accomplished, target],
-        meta: {
-          name: label,
-          target,
-          accomplished,
-          male: Number(a.male || 0),
-          female: Number(a.female || 0)
-        }
-      };
-    });
+    const { categories, series, years } = this.buildAntigenYearlySeries(validAntigens);
+    const chartHeight = Math.max(540, categories.length * Math.max(2, years.length) * 26);
 
     const isDark = this.isDark();
     const options = {
-      series: [
-        {
-          name: 'Accomplished vs Target',
-          data: seriesData
-        }
-      ],
+      series,
+      colors: ['#007a64', '#005bf8', '#e66a00', '#4f46e5'],
       chart: {
-        type: 'rangeBar',
+        type: 'bar',
         width: '100%',
-        height: 500,
+        height: chartHeight,
         redrawOnParentResize: true,
         redrawOnWindowResize: true,
         fontFamily: 'Poppins, Averta, sans-serif',
@@ -1009,26 +1097,50 @@ export const Charts = {
       },
       plotOptions: {
         bar: {
-          isDumbbell: true,
           horizontal: true,
-          columnWidth: 4,
-          dumbbellColors: [['#005bf8', '#94a3b8']]
+          barHeight: '76%',
+          borderRadius: 4,
+          borderRadiusApplication: 'end',
+          dataLabels: { position: 'center' }
         }
       },
-      colors: ['#cbd5e1'],
-      fill: {
-        type: 'solid',
-        opacity: 0.75
+      stroke: {
+        show: true,
+        width: 2,
+        colors: [isDark ? '#0f172a' : '#ffffff']
       },
-      dataLabels: { enabled: false },
+      fill: {
+        opacity: 0.95
+      },
+      dataLabels: {
+        enabled: true,
+        textAnchor: 'start',
+        offsetX: 6,
+        dropShadow: {
+          enabled: true,
+          top: 1,
+          left: 1,
+          blur: 2,
+          opacity: 0.45
+        },
+        formatter: (val, opts) => {
+          const yr = opts?.w?.globals?.seriesNames?.[opts.seriesIndex] || '';
+          return `${yr} : ${Number(val || 0).toLocaleString()}`;
+        },
+        style: {
+          colors: ['#ffffff'],
+          fontSize: '11px',
+          fontWeight: 800
+        }
+      },
       xaxis: {
-        type: 'numeric',
+        categories,
         labels: {
           formatter: (val) => Math.round(Number(val)).toLocaleString(),
           style: {
             colors: isDark ? '#94a3b8' : '#64748b',
             fontSize: '11px',
-            fontWeight: 500
+            fontWeight: 600
           }
         },
         axisBorder: { show: false },
@@ -1040,7 +1152,7 @@ export const Charts = {
           style: {
             colors: isDark ? '#cbd5e1' : '#334155',
             fontSize: '11px',
-            fontWeight: 600
+            fontWeight: 700
           }
         }
       },
@@ -1052,57 +1164,38 @@ export const Charts = {
       },
       legend: {
         show: true,
-        showForSingleSeries: true,
         position: 'top',
-        horizontalAlign: 'right',
-        customLegendItems: ['Immunized Accomplished', 'Eligible Target'],
-        markers: {
-          fillColors: ['#005bf8', '#94a3b8']
-        },
+        horizontalAlign: 'left',
+        fontSize: '12px',
+        fontWeight: 700,
         labels: {
           colors: isDark ? '#cbd5e1' : '#334155'
         }
       },
       tooltip: {
         theme: isDark ? 'dark' : 'light',
-        custom: ({ seriesIndex, dataPointIndex, w }) => {
-          const point = w.config.series[seriesIndex]?.data[dataPointIndex];
-          if (!point || !point.meta) return '';
-          const { name, target, accomplished, male, female } = point.meta;
-          const pct = target > 0 ? ((accomplished / target) * 100).toFixed(1) : '0.0';
-          const genderRow = (male > 0 || female > 0)
-            ? `<div class="text-[11px] text-slate-500 mt-1">Male: <strong>${male.toLocaleString()}</strong> &bull; Female: <strong>${female.toLocaleString()}</strong></div>`
-            : '';
-          return `
-            <div class="px-3 py-2 text-xs bg-white text-slate-800 border border-slate-200 rounded-lg shadow-md">
-              <div class="font-bold text-slate-900 mb-1">${name}</div>
-              <div class="flex items-center justify-between gap-4">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#005bf8]"></span>Accomplished</span>
-                <strong class="font-mono text-[#005bf8]">${accomplished.toLocaleString()}</strong>
-              </div>
-              <div class="flex items-center justify-between gap-4 mt-0.5">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#94a3b8]"></span>Target</span>
-                <strong class="font-mono text-slate-700">${target.toLocaleString()}</strong>
-              </div>
-              <div class="flex items-center justify-between gap-4 mt-1 pt-1 border-t border-slate-100">
-                <span class="text-slate-500">Coverage</span>
-                <strong class="font-mono text-emerald-600">${pct}%</strong>
-              </div>
-              ${genderRow}
-            </div>
-          `;
+        shared: true,
+        intersect: false,
+        y: {
+          formatter: (val, { dataPointIndex }) => {
+            const target = Number(validAntigens[dataPointIndex]?.target || 0);
+            const pct = target > 0 ? ((Number(val || 0) / target) * 100).toFixed(1) : '0.0';
+            return `${Number(val || 0).toLocaleString()} (${pct}%)`;
+          }
         }
       },
       responsive: [
         {
           breakpoint: 640,
           options: {
-            chart: { height: 500 },
             yaxis: {
               labels: {
                 maxWidth: 110,
                 style: { fontSize: '10px' }
               }
+            },
+            dataLabels: {
+              style: { fontSize: '10px' }
             },
             legend: {
               position: 'bottom',
@@ -1117,7 +1210,18 @@ export const Charts = {
       this.instances[instanceKey].destroy();
     }
     el.innerHTML = '';
-    this.instances[instanceKey] = new ApexCharts(el, options);
+    el.style.height = '430px';
+    el.style.maxHeight = '430px';
+    el.style.minHeight = '430px';
+    el.style.overflowY = 'auto';
+    el.style.overflowX = 'hidden';
+
+    // Render ApexCharts inside a child host so ApexCharts' min-height does not override el's 340px scroll viewport
+    const chartHost = document.createElement('div');
+    chartHost.style.width = '100%';
+    el.appendChild(chartHost);
+
+    this.instances[instanceKey] = new ApexCharts(chartHost, options);
     this.instances[instanceKey].render();
 
     // Ensure chart stays responsive to container width changes
@@ -1137,55 +1241,175 @@ export const Charts = {
   },
   // END - renderNipAntigenChart
 
-  // START - renderNipAnnualTargetGrid: Renders modernized filled-color 2x6 Annual Target snapshot cards
-  renderNipAnnualTargetGrid(antigens = []) {
+  // START - renderNipAnnualTargetGrid: Renders all Age-Group Vaccine Coverage cards (2025 vs 2026) from Newborn TCL data
+  renderNipAnnualTargetGrid(_antigens = []) {
     const gridEl = document.getElementById('cho-nip-annual-target-grid');
     if (!gridEl) return;
 
-    const items = (Array.isArray(antigens) ? antigens : []).slice(0, 12);
-    if (!items.length) {
-      gridEl.innerHTML = '';
-      return;
+    const titleEl = document.getElementById('cho-nip-coverage-title');
+    const recentYear = String(this.lastNip2Data?.active_year || '2026');
+    const prevYear = String(Number(recentYear) - 1);
+    if (titleEl) {
+      titleEl.textContent = `Vaccine Coverage — ${prevYear} vs ${recentYear}`;
     }
 
-    const cardThemes = [
-      'bg-[#005bf8]',
-      'bg-[#0284c7]',
-      'bg-[#007a64]',
-      'bg-[#e66a00]',
-      'bg-[#4f46e5]',
-      'bg-[#c00030]'
+    let records = [];
+    try {
+      const raw = localStorage.getItem('cho_nip2_tcl_records');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) records = parsed;
+    } catch {}
+    if (!records.length) {
+      records = Array.isArray(MOCK_NIP_NEWBORNS_RECORDS) ? MOCK_NIP_NEWBORNS_RECORDS : [];
+    }
+
+    const extractYear = (iso = '') => {
+      const m = String(iso || '').match(/^(\d{4})-/);
+      return m ? m[1] : null;
+    };
+
+    const getAgeMonths = (r) => {
+      if (typeof r.age_months === 'number' && Number.isFinite(r.age_months)) return r.age_months;
+      const ageStr = String(r.age || '').toLowerCase();
+      if (ageStr.includes('day')) return 0;
+      const numMatch = ageStr.match(/(\d+)/);
+      if (numMatch) return Number(numMatch[1]);
+      if (r.dob && r.reg_date) {
+        const d1 = new Date(r.dob);
+        const d2 = new Date(r.reg_date);
+        if (!Number.isNaN(d1.getTime()) && !Number.isNaN(d2.getTime())) {
+          return Math.max(0, Math.round((d2 - d1) / (1000 * 60 * 60 * 24 * 30.4375)));
+        }
+      }
+      return 0;
+    };
+
+    const computeGroupVaccine = (minMos, maxMos, getDose, label, accent, svgPath = '') => {
+      const stats = {
+        [prevYear]: { count: 0, eligible: 0 },
+        [recentYear]: { count: 0, eligible: 0 }
+      };
+
+      const scanRecords = (list) => {
+        list.forEach((r) => {
+          const ageMos = getAgeMonths(r);
+          if (ageMos < minMos || ageMos > maxMos) return;
+          const dose = getDose(r);
+          const recYear = extractYear(dose?.iso || r.reg_date || r.dob);
+          if (recYear !== prevYear && recYear !== recentYear) return;
+          stats[recYear].eligible += 1;
+          if (dose?.status === 'INJECTED') {
+            stats[recYear].count += 1;
+          }
+        });
+      };
+
+      scanRecords(records);
+      if (stats[prevYear].eligible === 0 && stats[recentYear].eligible === 0 && Array.isArray(MOCK_NIP_NEWBORNS_RECORDS)) {
+        scanRecords(MOCK_NIP_NEWBORNS_RECORDS);
+      }
+
+      const prevPct = stats[prevYear].eligible > 0
+        ? Math.round((stats[prevYear].count / stats[prevYear].eligible) * 100)
+        : 0;
+      const recPct = stats[recentYear].eligible > 0
+        ? Math.round((stats[recentYear].count / stats[recentYear].eligible) * 100)
+        : 0;
+
+      return {
+        label,
+        accent,
+        svgPath,
+        prevCount: stats[prevYear].count,
+        prevPct,
+        recCount: stats[recentYear].count,
+        recPct
+      };
+    };
+
+    const page1Items = [
+      computeGroupVaccine(
+        0, 5, (r) => r.imm1?.hepa, 'Hepatitis B',
+        'bg-gradient-to-br from-[#10b981] to-[#005a49]',
+        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3a12 12 0 008.5 3A12 12 0 0112 21 12 12 0 013.5 6 12 12 0 0012 3zm-3 9l2 2 4-4"/>'
+      ),
+      computeGroupVaccine(
+        0, 5, (r) => r.imm1?.bcg, 'BCG',
+        'bg-gradient-to-br from-[#2575fc] to-[#003eb3]',
+        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 3l4 4M19 5l-4.5 4.5M11.5 6.5l6 6M16.5 11.5l-6.5 6.5H6v-4l6.5-6.5M3 21l3-3"/>'
+      ),
+      computeGroupVaccine(
+        0, 5, (r) => r.imm2?.dpt?.[0], 'Penta 1',
+        'bg-gradient-to-br from-[#fb923c] to-[#c2410c]',
+        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>'
+      )
     ];
 
-    gridEl.innerHTML = items.map((a, idx) => {
-      const label = String(a.name || '')
-        .replace(/\u00a0/g, ' ')
-        .replace(/\s+/g, ' ')
-        .replace(/^\d+\.\s*/, '')
-        .replace(/\s*-\s*Total$/i, '')
-        .trim();
-      const target = Number(a.target || 0);
-      const actual = Number(a.total || 0);
-      const pct = target > 0 ? ((actual / target) * 100) : 0;
-      const barWidth = Math.max(0, Math.min(100, pct)).toFixed(1);
-      const themeCls = cardThemes[idx % cardThemes.length];
+    const mmr1Item = computeGroupVaccine(
+      6, 11, (r) => r.imm2?.mcv1?.[0], 'MMR1',
+      'bg-gradient-to-br from-[#38bdf8] to-[#0369a1]',
+      '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>'
+    );
+    const mmr2Item = computeGroupVaccine(
+      12, 59, (r) => r.imm2?.mcv2?.[0], 'MMR2',
+      'bg-gradient-to-br from-[#6366f1] to-[#3730a3]',
+      '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>'
+    );
 
+    const renderCard = (item, showPrefix = false) => {
+      const prevLabel = showPrefix ? `${item.label} ${prevYear}` : prevYear;
+      const recLabel = showPrefix ? `${item.label} ${recentYear}` : recentYear;
       return `
-        <div class="group relative overflow-hidden rounded-xl ${themeCls} text-white p-3 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-2">
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-white/95 truncate" title="${label}">${label}</span>
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white shrink-0">${pct.toFixed(0)}%</span>
+        <div class="group relative overflow-hidden rounded-xl ${item.accent} text-white p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-3">
+          <svg class="absolute right-2 bottom-1.5 w-16 h-16 text-white/20 pointer-events-none transform -rotate-6 group-hover:scale-110 group-hover:rotate-0 transition-transform duration-500 ease-out" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            ${item.svgPath || ''}
+          </svg>
+          <div class="relative z-10 flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider">${item.label}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20">${prevYear} vs ${recentYear}</span>
           </div>
-          <div class="flex items-baseline justify-between gap-1">
-            <span class="font-money text-lg font-black text-white leading-none">${actual.toLocaleString()}</span>
-            <span class="text-[10px] font-semibold text-white/75">/ ${target.toLocaleString()}</span>
-          </div>
-          <div class="w-full h-1 rounded-full bg-white/25 overflow-hidden">
-            <div class="h-full rounded-full bg-white transition-all duration-300" style="width: ${barWidth}%"></div>
+          <div class="relative z-10 space-y-2">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>${prevLabel} : ${item.prevCount.toLocaleString()}</span>
+                <span class="font-mono">${item.prevPct}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
+                <div class="h-full rounded-full bg-white/90 transition-all duration-300" style="width: ${Math.min(100, item.prevPct)}%"></div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>${recLabel} : ${item.recCount.toLocaleString()}</span>
+                <span class="font-mono">${item.recPct}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
+                <div class="h-full rounded-full bg-white transition-all duration-300" style="width: ${Math.min(100, item.recPct)}%"></div>
+              </div>
+            </div>
           </div>
         </div>
       `;
-    }).join('');
+    };
+
+    gridEl.innerHTML = `
+      <div class="space-y-2">
+        <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">Infants aged 0-5 months</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          ${page1Items.map((it) => renderCard(it, false)).join('')}
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="space-y-2">
+          <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">Infants aged 6-11 months</h4>
+          ${renderCard(mmr1Item, true)}
+        </div>
+        <div class="space-y-2">
+          <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">Infants aged 12-59 months</h4>
+          ${renderCard(mmr2Item, true)}
+        </div>
+      </div>
+    `;
   },
   // END - renderNipAnnualTargetGrid
 
@@ -1238,7 +1462,7 @@ export const Charts = {
       colors,
       chart: {
         type: 'bar',
-        height: 480,
+        height: 520,
         fontFamily: 'Poppins, Averta, sans-serif',
         background: 'transparent',
         toolbar: { show: false },
@@ -1346,7 +1570,7 @@ export const Charts = {
         {
           breakpoint: 640,
           options: {
-            chart: { height: 420 },
+            chart: { height: 440 },
             plotOptions: { bar: { columnWidth: '72%' } },
             dataLabels: { enabled: false },
             xaxis: { labels: { rotate: -40, style: { fontSize: '10px' } } }
@@ -1372,15 +1596,15 @@ export const Charts = {
       el._choResizeObserver.observe(el);
     }
 
-    // Render filled-in color Catchment summary cards matching Chart 1's Annual Target Snapshot
+    // Render gradient Catchment summary cards with bottom-right SVG watermarks matching Chart 1 & #cho-nip-stats-grid2
     if (summaryEl && valid.length > 0) {
       const cardThemes = [
-        'bg-[#005bf8]',
-        'bg-[#0284c7]',
-        'bg-[#007a64]',
-        'bg-[#e66a00]',
-        'bg-[#4f46e5]',
-        'bg-[#c00030]'
+        'bg-gradient-to-br from-[#2575fc] to-[#003eb3]',
+        'bg-gradient-to-br from-[#38bdf8] to-[#0369a1]',
+        'bg-gradient-to-br from-[#10b981] to-[#005a49]',
+        'bg-gradient-to-br from-[#fb923c] to-[#c2410c]',
+        'bg-gradient-to-br from-[#6366f1] to-[#3730a3]',
+        'bg-gradient-to-br from-[#f43f5e] to-[#9f1239]'
       ];
       summaryEl.innerHTML = valid.map((c, idx) => {
         const childrenCount = Number(c.total_children ?? c.fic_total ?? 0);
@@ -1389,16 +1613,20 @@ export const Charts = {
         const barWidth = Math.max(0, Math.min(100, sharePct)).toFixed(1);
         const themeCls = cardThemes[idx % cardThemes.length];
         return `
-          <div class="group relative overflow-hidden rounded-xl ${themeCls} text-white p-3 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between gap-1.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-white/95 truncate" title="${c.name}">${c.name}</span>
-              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/20 text-white shrink-0">${sharePct.toFixed(0)}%</span>
+          <div class="group relative overflow-hidden rounded-xl ${themeCls} text-white p-3.5 sm:p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-2.5">
+            <svg class="absolute right-2 bottom-1.5 w-14 h-14 text-white/20 pointer-events-none transform -rotate-6 group-hover:scale-110 group-hover:rotate-0 transition-transform duration-500 ease-out" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <div class="relative z-10 flex items-center justify-between gap-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-white/95 truncate" title="${c.name}">${c.name}</span>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0">${sharePct.toFixed(0)}%</span>
             </div>
-            <div class="flex items-baseline justify-between gap-1">
-              <span class="font-money text-lg font-black text-white leading-none">${ficCount.toLocaleString()}</span>
-              <span class="text-[10px] font-semibold text-white/75">/ ${childrenCount.toLocaleString()}</span>
+            <div class="relative z-10 flex items-baseline justify-between gap-1">
+              <span class="font-money text-xl font-black text-white leading-none">${ficCount.toLocaleString()}</span>
+              <span class="text-[11px] font-semibold text-white/80">/ ${childrenCount.toLocaleString()}</span>
             </div>
-            <div class="w-full h-1 rounded-full bg-white/25 overflow-hidden">
+            <div class="relative z-10 w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
               <div class="h-full rounded-full bg-white transition-all duration-300" style="width: ${barWidth}%"></div>
             </div>
           </div>
@@ -1409,172 +1637,256 @@ export const Charts = {
     const totalChildrenSum = valid.reduce((sum, c) => sum + Number(c.total_children ?? c.fic_total ?? 0), 0);
     const totalPendingSum = Math.max(0, totalChildrenSum - displayTotalFic);
     this.renderNipFicDonutChart(displayTotalFic, totalPendingSum, suffix);
-    this.renderNipCatchmentShareCombo(catchments, suffix);
+    this.renderNipCatchmentShareTableChart(catchments, suffix);
   },
   // END - renderNipCatchmentChart
 
-  // START - renderNipCatchmentShareCombo: Renders Dual-Axis Combo Chart (FIC Total Columns + Barangays Line + Share %)
-  async renderNipCatchmentShareCombo(catchments = [], suffix = '') {
-    const el = document.getElementById(`cho-nip-quarterly-catchment-pie${suffix}`);
-    const instanceKey = `nipCatchmentShareCombo${suffix}`;
+  // START - renderNipCatchmentShareTableChart: Renders Catchment Immunization Share Table Chart
+  // Uses NIP Quarterly `catchment` grouping, NIP Population `nip-pop-view-fic-completed-card` FIC count logic,
+  // and NIP Quarterly `pct` (Coverage %) logic per barangay aggregated by catchment.
+  renderNipCatchmentShareTableChart(_catchments = [], suffix = '') {
+    const el = document.getElementById(`cho-nip-catchment-share-table${suffix}`);
     if (!el) return;
 
-    if (typeof ApexCharts !== 'function') {
-      await this.loadApexCharts();
+    const comboInstanceKey = `nipCatchmentShareCombo${suffix}`;
+    if (this.instances[comboInstanceKey]) {
+      this.instances[comboInstanceKey].destroy();
+      delete this.instances[comboInstanceKey];
     }
-    if (typeof ApexCharts !== 'function') return;
 
-    const rawList = Array.isArray(catchments) && catchments.length > 0
-      ? catchments
-      : (MOCK_NIP_DASHBOARD?.catchments || []);
-    const list = rawList.filter((c) => c && c.name);
-    if (!list.length) return;
+    // 1. Load Quarterly barangays (source of `data-sort-key="catchment"` & `year_target` for `data-sort-key="pct"`)
+    const qCache = Storage.nipQuarterlyCache?.get?.();
+    const qBarangays = (Array.isArray(qCache?.barangays) && qCache.barangays.length > 0)
+      ? qCache.barangays
+      : (MOCK_NIP_QUARTERLY_DATA?.barangays || []);
 
-    const isDark = this.isDark();
-    const categories = list.map((c) => c.name || 'Catchment');
-    const ficSeries = list.map((c) => Number(c.fic_total || 0));
-    const brgySeries = list.map((c) => Number(c.barangays || 0));
-    const totalFic = ficSeries.reduce((sum, v) => sum + v, 0);
+    // 2. Load Population rows & TCL records (source of `nip-pop-view-fic-completed-card` FIC count logic)
+    const popCache = Storage.nipPopulationCache?.get?.();
+    const popRows = (Array.isArray(popCache?.rows) && popCache.rows.length > 0)
+      ? popCache.rows
+      : (MOCK_NIP_POPULATION?.rows || []);
+    const popByName = new Map();
+    popRows.forEach((r) => {
+      const key = String(r?.barangay || r?.name || '').trim().toLowerCase();
+      if (key) popByName.set(key, r);
+    });
 
-    const options = {
-      series: [
-        { name: 'FIC Total', type: 'column', data: ficSeries },
-        { name: 'Barangays', type: 'line', data: brgySeries }
-      ],
-      colors: ['#005bf8', '#059669'],
-      chart: {
-        width: '100%',
-        height: 300,
-        type: 'line',
-        fontFamily: 'Poppins, Averta, sans-serif',
-        background: 'transparent',
-        toolbar: { show: false }
-      },
-      stroke: { width: [0, 3], curve: 'smooth' },
-      plotOptions: {
-        bar: {
-          columnWidth: '52%',
-          borderRadius: 6,
-          borderRadiusApplication: 'end'
-        }
-      },
-      markers: {
-        size: [0, 5],
-        strokeWidth: 2,
-        strokeColors: isDark ? '#1e293b' : '#ffffff',
-        hover: { sizeOffset: 2 }
-      },
-      dataLabels: {
-        enabled: true,
-        enabledOnSeries: [0],
-        offsetY: -6,
-        style: {
-          fontSize: '10px',
-          fontWeight: 700,
-          colors: [isDark ? '#cbd5e1' : '#334155']
-        },
-        formatter: (val) => (Number(val) > 0 ? Number(val).toLocaleString() : '0')
-      },
-      xaxis: {
-        categories,
-        labels: {
-          rotate: -18,
-          hideOverlappingLabels: false,
-          trim: false,
-          style: { fontSize: '11px', fontWeight: 700, colors: isDark ? '#cbd5e1' : '#334155' }
-        },
-        axisBorder: { show: false },
-        axisTicks: { show: false }
-      },
-      yaxis: [
-        {
-          title: {
-            text: 'FIC Total',
-            style: { fontSize: '11px', fontWeight: 600, color: '#005bf8' }
-          },
-          labels: {
-            style: { fontSize: '10px', colors: isDark ? '#94a3b8' : '#64748b' },
-            formatter: (v) => Number(v || 0).toLocaleString()
+    let tclRecords = [];
+    try {
+      const rawTcl = localStorage.getItem('cho_nip2_tcl_records');
+      const parsedTcl = rawTcl ? JSON.parse(rawTcl) : [];
+      if (Array.isArray(parsedTcl) && parsedTcl.length > 0) tclRecords = parsedTcl;
+    } catch {}
+    if (!tclRecords.length && typeof this.getDefaultTclMockRecords === 'function') {
+      tclRecords = this.getDefaultTclMockRecords();
+    }
+
+    const tclByBarangay = new Map();
+    tclRecords.forEach((rec) => {
+      const key = String(rec?.barangay || '').trim().toLowerCase();
+      if (!key) return;
+      if (!tclByBarangay.has(key)) tclByBarangay.set(key, []);
+      tclByBarangay.get(key).push(rec);
+    });
+
+    const getBarangayFicCompleted = (brgyName) => {
+      const key = String(brgyName || '').trim().toLowerCase();
+      const records = tclByBarangay.get(key) || [];
+      if (records.length > 0) {
+        let completed = 0;
+        records.forEach((rec) => {
+          if (rec.imm2?.fic?.[0]?.status === 'COMPLETED') {
+            completed += 1;
+            return;
           }
-        },
-        {
-          opposite: true,
-          title: {
-            text: 'Barangays',
-            style: { fontSize: '11px', fontWeight: 600, color: '#059669' }
-          },
-          labels: {
-            style: { fontSize: '10px', colors: isDark ? '#94a3b8' : '#64748b' },
-            formatter: (v) => Math.round(Number(v || 0))
+          const ficDoses = [
+            rec.imm1?.bcg,
+            ...(rec.imm2?.dpt || []),
+            ...(rec.imm2?.opv || []),
+            ...(rec.imm2?.mcv1 || [])
+          ].filter(Boolean);
+          if (ficDoses.length > 0 && ficDoses.every((d) => d.status === 'INJECTED')) {
+            completed += 1;
           }
-        }
-      ],
-      grid: {
-        borderColor: isDark ? '#334155' : '#e2e8f0',
-        strokeDashArray: 4,
-        xaxis: { lines: { show: false } }
-      },
-      legend: {
-        position: 'top',
-        horizontalAlign: 'left',
-        fontSize: '11px',
-        fontWeight: 600,
-        labels: { colors: isDark ? '#cbd5e1' : '#334155' }
-      },
-      tooltip: {
-        theme: isDark ? 'dark' : 'light',
-        shared: true,
-        intersect: false,
-        custom: ({ dataPointIndex }) => {
-          const item = list[dataPointIndex];
-          if (!item) return '';
-          const fic = Number(item.fic_total || 0);
-          const brgys = Number(item.barangays || 0);
-          const share = item.share_pct !== undefined
-            ? Number(item.share_pct).toFixed(1)
-            : (totalFic > 0 ? ((fic / totalFic) * 100).toFixed(1) : '0.0');
-          return `
-            <div class="px-3 py-2 text-xs bg-white text-slate-800 border border-slate-200 rounded-lg shadow-md">
-              <div class="font-bold text-slate-900 mb-1">${item.name}</div>
-              <div class="flex items-center justify-between gap-4">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#005bf8]"></span>FIC Total</span>
-                <strong class="font-mono text-[#005bf8]">${fic.toLocaleString()}</strong>
-              </div>
-              <div class="flex items-center justify-between gap-4 mt-0.5">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#059669]"></span>Barangays</span>
-                <strong class="font-mono text-emerald-700">${brgys.toLocaleString()}</strong>
-              </div>
-              <div class="flex items-center justify-between gap-4 mt-1 pt-1 border-t border-slate-100">
-                <span class="text-slate-500">Share %</span>
-                <strong class="font-mono text-teal-700">${share}%</strong>
-              </div>
-            </div>
-          `;
-        }
+        });
+        return completed;
       }
+      const popRow = popByName.get(key);
+      if (typeof popRow?.fic_completed === 'number') {
+        return popRow.fic_completed;
+      }
+      return 0;
     };
 
-    if (this.instances[instanceKey]) {
-      this.instances[instanceKey].destroy();
-    }
-    el.innerHTML = '';
-    this.instances[instanceKey] = new ApexCharts(el, options);
-    this.instances[instanceKey].render();
+    // 3. Aggregate per catchment (preserving NIP_CATCHMENTS order + any extra catchments)
+    const catchmentMap = new Map();
+    (Array.isArray(NIP_CATCHMENTS) ? NIP_CATCHMENTS : []).forEach((name) => {
+      catchmentMap.set(name, { name, brgys: 0, fic: 0, target: 0 });
+    });
 
-    if (typeof ResizeObserver !== 'undefined') {
-      if (el._choResizeObserver) el._choResizeObserver.disconnect();
-      let lastWidth = el.clientWidth;
-      el._choResizeObserver = new ResizeObserver((entries) => {
-        const w = Math.round(entries[0]?.contentRect?.width || 0);
-        if (w > 0 && w !== lastWidth && this.instances[instanceKey]) {
-          lastWidth = w;
-          this.instances[instanceKey].updateOptions({ chart: { width: '100%' } }, false, false);
-        }
-      });
-      el._choResizeObserver.observe(el);
-    }
+    qBarangays.forEach((b) => {
+      const catchmentName = String(b?.catchment || '').trim();
+      if (!catchmentName) return;
+      if (!catchmentMap.has(catchmentName)) {
+        catchmentMap.set(catchmentName, { name: catchmentName, brgys: 0, fic: 0, target: 0 });
+      }
+      const entry = catchmentMap.get(catchmentName);
+      entry.brgys += 1;
+      entry.fic += getBarangayFicCompleted(b.name);
+      const popRow = popByName.get(String(b?.name || '').trim().toLowerCase());
+      const brgyTarget = Number(b?.year_target ?? popRow?.annual_target ?? 0);
+      entry.target += Number.isFinite(brgyTarget) ? brgyTarget : 0;
+    });
+
+    const rows = Array.from(catchmentMap.values()).map((entry) => ({
+      name: entry.name,
+      brgys: entry.brgys,
+      fic: entry.fic,
+      target: entry.target,
+      pct: entry.target > 0 ? Number(((entry.fic / entry.target) * 100).toFixed(1)) : 0
+    }));
+    if (!rows.length) return;
+
+    const isDark = this.isDark();
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const totalBrgys = rows.reduce((sum, r) => sum + r.brgys, 0);
+    const totalFic = rows.reduce((sum, r) => sum + r.fic, 0);
+    const totalTarget = rows.reduce((sum, r) => sum + r.target, 0);
+    const totalPct = totalTarget > 0 ? ((totalFic / totalTarget) * 100) : 0;
+
+    const maxBrgys = Math.max(1, ...rows.map((r) => r.brgys));
+    const maxFic = Math.max(1, ...rows.map((r) => r.fic));
+    const maxPct = Math.max(1, ...rows.map((r) => r.pct));
+
+    // Per-column conditional cell styling (each column has its own color rule)
+    const getCellHeatStyle = (value, maxVal, rgb, zeroStyle) => {
+      if (value <= 0) return zeroStyle;
+      const ratio = Math.max(0, Math.min(1, value / maxVal));
+      const alpha = isDark
+        ? (0.14 + ratio * 0.34).toFixed(2)
+        : (0.08 + ratio * 0.24).toFixed(2);
+      return `background-color: rgba(${rgb}, ${alpha});`;
+    };
+
+    const zeroCellStyle = isDark
+      ? 'background-color: rgba(244, 63, 94, 0.14); color: #fda4af;'
+      : 'background-color: rgba(244, 63, 94, 0.08); color: #be123c;';
+
+    const bodyRowsHtml = rows.map((row) => {
+      const isZero = row.fic <= 0 && row.brgys <= 0;
+      const brgysStyle = getCellHeatStyle(row.brgys, maxBrgys, '2, 132, 199', zeroCellStyle);
+      const ficStyle = getCellHeatStyle(row.fic, maxFic, '0, 91, 248', zeroCellStyle);
+      const pctStyle = getCellHeatStyle(row.pct, maxPct, '0, 122, 100', zeroCellStyle);
+      const pctBarWidth = Math.max(0, Math.min(100, row.pct)).toFixed(1);
+
+      const rowBorderCls = isDark ? 'border-slate-700/70 hover:bg-slate-800/60' : 'border-slate-200/80 hover:bg-slate-50/90';
+      const nameTextCls = isZero
+        ? (isDark ? 'text-rose-300' : 'text-rose-700')
+        : (isDark ? 'text-slate-100' : 'text-slate-800');
+      const dotCls = isZero
+        ? 'bg-rose-500'
+        : (row.fic / maxFic >= 0.65 ? 'bg-[#005bf8]' : 'bg-teal-500');
+
+      const brgysTextCls = row.brgys <= 0 ? '' : (isDark ? 'text-sky-200' : 'text-sky-900');
+      const ficTextCls = row.fic <= 0 ? '' : (isDark ? 'text-blue-200' : 'text-blue-950');
+      const pctTextCls = row.pct <= 0 ? '' : (isDark ? 'text-emerald-200' : 'text-teal-950');
+      const barTrackCls = isDark ? 'bg-slate-700/80' : 'bg-teal-950/10';
+      const barFillCls = row.pct <= 0 ? 'bg-rose-400' : 'bg-[#007a64]';
+
+      return `
+        <tr class="border-b ${rowBorderCls} transition-colors">
+          <td class="px-3 py-2 text-xs font-bold whitespace-nowrap ${nameTextCls}">
+            <span class="inline-flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span>
+              <span>${escapeHtml(row.name)}</span>
+            </span>
+          </td>
+          <td class="px-3 py-2 text-xs font-mono font-bold text-right tabular-nums ${brgysTextCls}" style="${brgysStyle}">
+            ${row.brgys.toLocaleString()}
+          </td>
+          <td class="px-3 py-2 text-xs font-mono font-extrabold text-right tabular-nums ${ficTextCls}" style="${ficStyle}">
+            ${row.fic.toLocaleString()}
+          </td>
+          <td class="px-3 py-2 text-xs font-mono font-bold text-right tabular-nums min-w-[140px] ${pctTextCls}" style="${pctStyle}">
+            <div class="flex items-center justify-end gap-2.5">
+              <div class="w-16 sm:w-20 h-1.5 rounded-full overflow-hidden ${barTrackCls}" aria-hidden="true">
+                <div class="h-full rounded-full ${barFillCls} transition-all duration-300" style="width: ${pctBarWidth}%"></div>
+              </div>
+              <span class="w-12 text-right">${row.pct.toFixed(1)}%</span>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const wrapperBorderCls = isDark ? 'border-slate-700 bg-slate-900/40' : 'border-slate-200 bg-white';
+    const theadCls = isDark
+      ? 'bg-slate-800 text-slate-200 border-b border-slate-700'
+      : 'bg-[#0f172a] text-white border-b border-slate-800';
+    const tfootCls = isDark
+      ? 'bg-slate-800/90 text-slate-100 border-t-2 border-slate-600'
+      : 'bg-slate-100 text-slate-900 border-t-2 border-slate-300';
+    const noteCls = isDark
+      ? 'bg-slate-800/60 border-slate-700 text-slate-300'
+      : 'bg-slate-50 border-slate-200/80 text-slate-600';
+
+    el.innerHTML = `
+      <div class="space-y-2.5">
+        <div class="overflow-x-auto rounded-xl border ${wrapperBorderCls}">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="${theadCls}">
+                <th scope="col" class="px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider">Catchment</th>
+                <th scope="col" class="px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-right">Brgys</th>
+                <th scope="col" class="px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-right">FIC Total</th>
+                <th scope="col" class="px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-right">Coverage %</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyRowsHtml}
+            </tbody>
+            <tfoot>
+              <tr class="${tfootCls}">
+                <td class="px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider">Total (${rows.length} Catchments)</td>
+                <td class="px-3 py-2 text-xs font-mono font-extrabold text-right tabular-nums">${totalBrgys.toLocaleString()}</td>
+                <td class="px-3 py-2 text-xs font-mono font-extrabold text-right tabular-nums">${totalFic.toLocaleString()}</td>
+                <td class="px-3 py-2 text-xs font-mono font-extrabold text-right tabular-nums">${totalPct.toFixed(1)}%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Table Chart Reading Guide -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border text-[11px] ${noteCls}">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-sky-500/40 border border-sky-600/40"></span>
+              <span><strong>Brgys:</strong> Sky intensity</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-[#005bf8]/40 border border-[#005bf8]/50"></span>
+              <span><strong>FIC Total:</strong> Blue intensity</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-[#007a64]/40 border border-[#007a64]/50"></span>
+              <span><strong>Coverage %:</strong> Teal intensity + bar</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-rose-500/25 border border-rose-500/40"></span>
+              <span><strong>0 / Inactive</strong></span>
+            </span>
+          </div>
+          <span class="text-[10px] opacity-80">Darker cell = higher value within that column</span>
+        </div>
+      </div>
+    `;
   },
-  // END - renderNipCatchmentShareCombo
+  // END - renderNipCatchmentShareTableChart
 
   // START - renderNipFicDonutChart: Subchild Donut/Pie Chart comparing Auto-Sync FIC vs Not Yet
   async renderNipFicDonutChart(ficCount = 0, notYetCount = 0, suffix = '') {
@@ -1597,7 +1909,8 @@ export const Charts = {
       colors: ['#059669', '#e11d48'],
       chart: {
         type: 'pie',
-        height: 240,
+        width: '100%',
+        height: 360,
         fontFamily: 'Poppins, Averta, sans-serif',
         background: 'transparent'
       },
@@ -1605,7 +1918,7 @@ export const Charts = {
       plotOptions: {
         pie: {
           dataLabels: {
-            offset: -22,
+            offset: -28,
             minAngleToShowLabel: 10
           }
         }
@@ -1617,14 +1930,26 @@ export const Charts = {
           const raw = opts?.w?.config?.series?.[opts.seriesIndex] ?? 0;
           return Number(raw).toLocaleString();
         },
-        style: { fontSize: '13px', fontWeight: 800, colors: ['#ffffff'] }
+        style: { fontSize: '16px', fontWeight: 800, colors: ['#ffffff'] }
       },
       legend: {
         position: 'bottom',
-        fontSize: '11px',
-        fontWeight: 600,
+        fontSize: '13px',
+        fontWeight: 700,
+        itemMargin: { horizontal: 12, vertical: 6 },
         labels: { colors: isDark ? '#cbd5e1' : '#334155' }
       },
+      responsive: [
+        {
+          breakpoint: 640,
+          options: {
+            chart: { height: 300 },
+            plotOptions: { pie: { dataLabels: { offset: -22 } } },
+            dataLabels: { style: { fontSize: '13px' } },
+            legend: { fontSize: '12px' }
+          }
+        }
+      ],
       tooltip: {
         theme: isDark ? 'dark' : 'light',
         y: {
@@ -1641,7 +1966,18 @@ export const Charts = {
       this.instances[instanceKey].destroy();
     }
     el.innerHTML = '';
-    this.instances[instanceKey] = new ApexCharts(el, options);
+    el.style.height = '430px';
+    el.style.maxHeight = '430px';
+    el.style.minHeight = '430px';
+    el.style.overflowY = 'auto';
+    el.style.overflowX = 'hidden';
+
+    // Render ApexCharts inside a child host so ApexCharts' min-height does not override el's 340px scroll viewport
+    const chartHost = document.createElement('div');
+    chartHost.style.width = '100%';
+    el.appendChild(chartHost);
+
+    this.instances[instanceKey] = new ApexCharts(chartHost, options);
     this.instances[instanceKey].render();
   },
   // END - renderNipFicDonutChart

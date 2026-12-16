@@ -406,6 +406,7 @@ class ChartSlidebarAnimator {
     container.dataset.choSlidebarBound = '1';
 
     this.container = container;
+    this.slidesWrap = container.querySelector('#cho-nip-chart-slides-wrap');
     this.slide1 = container.querySelector('#cho-nip-chart-slide-1');
     this.slide2 = container.querySelector('#cho-nip-chart-slide-2');
     this.slide2Skeleton = container.querySelector('#cho-nip-slide2-skeleton');
@@ -414,7 +415,12 @@ class ChartSlidebarAnimator {
     this.btnLabel = container.querySelector('#cho-nip-chart-slide-btn-label');
     this.btnIconNext = container.querySelector('#cho-nip-chart-slide-icon-next');
     this.btnIconPrev = container.querySelector('#cho-nip-chart-slide-icon-prev');
+    this.expandBtn = container.querySelector('#cho-nip-chart-expand-btn');
+    this.expandBtnLabel = container.querySelector('#cho-nip-chart-expand-btn-label');
+    this.expandIcon = container.querySelector('#cho-nip-chart-expand-icon');
+    this.collapseIcon = container.querySelector('#cho-nip-chart-collapse-icon');
     this.activeIndex = 0;
+    this.isExpanded = container.dataset.expanded === 'true';
     this.isAnimating = false;
 
     if (!this.slide1 || !this.slide2 || !this.btn) return;
@@ -424,19 +430,95 @@ class ChartSlidebarAnimator {
       this.toggle();
     });
 
-    this.applyState(0, false);
+    if (this.expandBtn) {
+      this.expandBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleExpand();
+      });
+    }
+
+    this.applyExpandState(this.isExpanded, false);
   }
   // END - init
 
-  // START - toggle: Switches between Chart 1 (0) and Chart 2 (1)
-  toggle() {
+  // START - toggleExpand: Switches between 2x1 Grid (default) and Enlarged full-width Slidebar
+  toggleExpand() {
     if (this.isAnimating) return;
+    this.isExpanded = !this.isExpanded;
+    this.applyExpandState(this.isExpanded, true);
+  }
+  // END - toggleExpand
+
+  // START - applyExpandState: Toggles 2x1 Grid vs Enlarged Slidebar layout and button visibility
+  applyExpandState(expanded, notify = true) {
+    if (!this.container) return;
+    this.container.dataset.expanded = String(expanded);
+
+    if (this.slidesWrap) {
+      ['grid', 'grid-cols-1', 'lg:grid-cols-2', 'gap-4', 'items-stretch'].forEach((cls) => {
+        this.slidesWrap.classList.toggle(cls, !expanded);
+      });
+      this.slidesWrap.classList.toggle('block', expanded);
+    }
+
+    // In 2x1 Grid default: disable & hide Next/Prev slidebar button and show both charts side-by-side
+    // In Enlarged mode: enable & show Next/Prev slidebar button and use single-slide switcher
+    if (this.btn) {
+      this.btn.disabled = !expanded;
+      this.btn.setAttribute('aria-disabled', String(!expanded));
+      this.btn.classList.toggle('hidden', !expanded);
+    }
+
+    if (!expanded) {
+      [this.slide1, this.slide2].forEach((slide) => {
+        if (!slide) return;
+        slide.classList.remove('hidden', 'opacity-0', '-translate-x-3', 'translate-x-3', 'scale-[0.99]');
+        slide.classList.add('opacity-100');
+        slide.setAttribute('aria-hidden', 'false');
+      });
+      if (this.slide2Skeleton) this.slide2Skeleton.classList.add('hidden');
+      if (this.slide2Content) this.slide2Content.classList.remove('hidden');
+    } else {
+      this.applyState(this.activeIndex, false);
+    }
+
+    if (this.expandBtn) {
+      this.expandBtn.setAttribute('aria-expanded', String(expanded));
+      this.expandBtn.setAttribute('aria-label', expanded ? 'Switch back to 2x1 grid view' : 'Enlarge chart to full slidebar view');
+      this.expandBtn.setAttribute('title', expanded ? 'Back to 2x1 Grid' : 'Enlarge Chart');
+      this.expandBtn.classList.toggle('bg-white', !expanded);
+      this.expandBtn.classList.toggle('hover:bg-slate-50', !expanded);
+      this.expandBtn.classList.toggle('text-slate-700', !expanded);
+      this.expandBtn.classList.toggle('border-slate-300', !expanded);
+      this.expandBtn.classList.toggle('bg-slate-800', expanded);
+      this.expandBtn.classList.toggle('hover:bg-slate-900', expanded);
+      this.expandBtn.classList.toggle('text-white', expanded);
+      this.expandBtn.classList.toggle('border-slate-800', expanded);
+    }
+
+    if (this.expandIcon) this.expandIcon.classList.toggle('hidden', expanded);
+    if (this.collapseIcon) this.collapseIcon.classList.toggle('hidden', !expanded);
+    if (this.expandBtnLabel) {
+      this.expandBtnLabel.textContent = expanded ? '2x1 Grid' : 'Enlarge';
+    }
+
+    if (notify) {
+      this.container.dispatchEvent(new CustomEvent('cho:chart-slidebar-expand', { detail: { expanded } }));
+      window.dispatchEvent(new Event('resize'));
+    }
+  }
+  // END - applyExpandState
+
+  // START - toggle: Switches between Chart 1 (0) and Chart 2 (1) when Enlarged
+  toggle() {
+    if (!this.isExpanded || this.isAnimating) return;
     this.goTo(this.activeIndex === 0 ? 1 : 0);
   }
   // END - toggle
 
-  // START - goTo: Runs smooth fade/glide transition to the target chart card
+  // START - goTo: Runs smooth fade/glide transition to the target chart card when Enlarged
   goTo(index = 0) {
+    if (!this.isExpanded) return;
     const nextIdx = index === 1 ? 1 : 0;
     if (nextIdx === this.activeIndex || this.isAnimating) return;
     this.activeIndex = nextIdx;

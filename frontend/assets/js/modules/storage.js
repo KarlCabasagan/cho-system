@@ -574,6 +574,69 @@ export const Storage = {
       return this.runStore(this.STORE_TCL, 'readwrite', (store) => store.delete(Number(id)));
     }
     // END - deleteTclRecord
-  }
+  },
   // END - OfflineSyncDB
+
+  // START - nipChartPreferences: Persists NIP chart layout (Enlarge vs 2x1 Grid, SEE MORE vs SEE LESS) in a 7-day inactivity cookie
+  nipChartPreferences: {
+    COOKIE_NAME: 'cho_nip_chart_prefs',
+    TTL_DAYS: 7,
+    INACTIVITY_MS: 7 * 24 * 60 * 60 * 1000,
+    DEFAULTS: {
+      expanded: true,
+      seeMoreVisible: true
+    },
+
+    get() {
+      const raw = Storage.cookies.get(this.COOKIE_NAME);
+      if (!raw) return { ...this.DEFAULTS };
+
+      try {
+        const parsed = JSON.parse(raw);
+        const lastActiveAt = Number(parsed?.lastActiveAt || 0);
+        const isExpiredByInactivity = lastActiveAt > 0 && (Date.now() - lastActiveAt) > this.INACTIVITY_MS;
+
+        if (isExpiredByInactivity) {
+          this.clear();
+          return { ...this.DEFAULTS };
+        }
+
+        const prefs = {
+          expanded: typeof parsed?.expanded === 'boolean' ? parsed.expanded : this.DEFAULTS.expanded,
+          seeMoreVisible: typeof parsed?.seeMoreVisible === 'boolean' ? parsed.seeMoreVisible : this.DEFAULTS.seeMoreVisible
+        };
+
+        // Slide the 7-day inactivity window forward on active read
+        Storage.cookies.set(
+          this.COOKIE_NAME,
+          JSON.stringify({ ...prefs, lastActiveAt: Date.now() }),
+          this.TTL_DAYS
+        );
+
+        return prefs;
+      } catch (e) {
+        this.clear();
+        return { ...this.DEFAULTS };
+      }
+    },
+
+    set(partial = {}) {
+      const current = this.get();
+      const next = {
+        expanded: typeof partial.expanded === 'boolean' ? partial.expanded : current.expanded,
+        seeMoreVisible: typeof partial.seeMoreVisible === 'boolean' ? partial.seeMoreVisible : current.seeMoreVisible
+      };
+      Storage.cookies.set(
+        this.COOKIE_NAME,
+        JSON.stringify({ ...next, lastActiveAt: Date.now() }),
+        this.TTL_DAYS
+      );
+      return next;
+    },
+
+    clear() {
+      Storage.cookies.remove(this.COOKIE_NAME);
+    }
+  }
+  // END - nipChartPreferences
 };

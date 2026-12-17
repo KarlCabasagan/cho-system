@@ -18,7 +18,14 @@ import { Notifications } from './notifications.js';
 import { Charts } from './charts.js';
 import { Storage } from './storage.js';
 import { AppAnimations } from './animations.js';
-import { MOCK_NIP_DASHBOARD, MOCK_NIP_POPULATION, MARAWI_BARANGAYS } from './nipMockData.js';
+import {
+  MOCK_NIP_DASHBOARD,
+  MOCK_NIP_POPULATION,
+  MOCK_NIP_UNDER1_POPULATION,
+  MOCK_NIP_REGIONAL_POPULATION,
+  MOCK_NIP_REGIONAL_UNDER1_POPULATION,
+  MARAWI_BARANGAYS
+} from './nipMockData.js';
 import { NipExcelMysqlSyncModal } from './nipSyncComparator.js';
 import { NipPopulationCsvImporter } from './nipCsvImporter.js';
 import { NipPopulationReplacer } from './nipPopulationReplace.js';
@@ -194,7 +201,8 @@ export class NipPopWorksheetResolver {
 
 // =============================================================================
 // SUBCHILD CLASS 1: NipLoadDrawer
-// Handles scanning, selecting, and applying active Excel workbooks
+// Handles Fetching Regional Population (/NIP/region) into Local Population (/NIP/population)
+// with Barangay Selection, Under 1 Separation, Confirmation Modal, and 5s UNDO Toast
 // =============================================================================
 export class NipLoadDrawer extends BaseDrawerController {
   constructor() {
@@ -203,17 +211,22 @@ export class NipLoadDrawer extends BaseDrawerController {
     this.filesList = [];
     this.popResolver = new NipPopWorksheetResolver();
     this.syncComparator = new NipExcelMysqlSyncModal();
+    this.under1Mode = 'all';
+    this.undoTimer = null;
+    this.undoCountdownInterval = null;
+    this.pendingFetchConfig = null;
   }
 
-  // START - init: Mounts drawer triggers, dropzone handlers, sync comparator, and hydrates dashboard immediately from DB/Mock
+  // START - init: Mounts drawer triggers, regional barangay checklist, modal, and hydrates dashboard immediately
   init() {
     super.init();
     if (!this.drawerEl) return;
 
     this.syncComparator.init();
     this.bindActionHandlers();
-    this.bindDropzoneHandlers();
-    this.renderStoredWorkbooks();
+    this.bindFetchUnder1Dropdown();
+    this.bindFetchConfirmModal();
+    this.renderRegionalBarangayChecklist();
 
     const cached = Storage.nipDashboardCache?.get();
     const initialData = (cached && cached.source_file && cached.stats) ? cached : MOCK_NIP_DASHBOARD;
@@ -233,12 +246,355 @@ export class NipLoadDrawer extends BaseDrawerController {
   }
   // END - init
 
-  // START - show: Opens the load drawer and refreshes stored workbooks list
+  // START - show: Opens the Fetch Regional to Population drawer and refreshes the barangay checklist
   show() {
     super.show();
-    this.renderStoredWorkbooks();
+    this.renderRegionalBarangayChecklist();
   }
   // END - show
+
+  // START - getRegionalSourceRows: Reads Regional All Ages and Under 1 datasets from Storage or Mock
+  getRegionalSourceData() {
+    const regPop = Storage.nipRegionalPopulationCache?.get?.() || MOCK_NIP_REGIONAL_POPULATION;
+    const regU1 = Storage.nipRegionalUnderOneCache?.get?.() || MOCK_NIP_REGIONAL_UNDER1_POPULATION;
+    return {
+      allAgesRows: Array.isArray(regPop?.rows) ? regPop.rows : MOCK_NIP_REGIONAL_POPULATION.rows,
+      under1Rows: Array.isArray(regU1?.rows) ? regU1.rows : MOCK_NIP_REGIONAL_UNDER1_POPULATION.rows
+    };
+  }
+  // END - getRegionalSourceRows
+
+  // START - renderRegionalBarangayChecklist: Populates selectable Regional barangays (default: all checked)
+  renderRegionalBarangayChecklist() {
+    const listEl = document.getElementById('nip-fetch-brgy-list');
+    const countEl = document.getElementById('nip-fetch-selected-count');
+    const searchEl = document.getElementById('nip-fetch-brgy-search');
+    const selectAllBtn = document.getElementById('nip-fetch-select-all-btn');
+    const uncheckAllBtn = document.getElementById('nip-fetch-uncheck-all-btn');
+    if (!listEl) return;
+
+    const { allAgesRows } = this.getRegionalSourceData();
+    const updateCount = () => {
+      const total = listEl.querySelectorAll('.nip-fetch-brgy-cb').length;
+      const checked = listEl.querySelectorAll('.nip-fetch-brgy-cb:checked').length;
+      if (countEl) countEl.textContent = `(${checked} / ${total})`;
+    };
+
+    listEl.innerHTML = allAgesRows.map((row) => {
+      const psgc = row.psgc10 || '';
+      const brgy = row.barangay || 'Unknown';
+      const pop = Number(row.nip_pop || 0).toLocaleString();
+      const target = Number(row.nip_target || 0).toLocaleString();
+      return `
+        <label class="nip-fetch-brgy-item flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors" data-brgy-name="${brgy.toLowerCase()}" data-psgc="${psgc.toLowerCase()}">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <input type="checkbox" value="${psgc}" data-barangay="${brgy}" checked class="nip-fetch-brgy-cb w-4 h-4 rounded border-slate-300 text-cho-blue-900 focus:ring-cho-blue-500 cursor-pointer shrink-0" />
+            <span class="text-xs font-semibold text-slate-800 truncate">${brgy}</span>
+          </span>
+          <span class="text-[10px] font-mono text-slate-400 shrink-0">${pop} pop &bull; ${target} tgt</span>
+        </label>
+      `;
+    }).join('');
+
+    updateCount();
+
+    listEl.querySelectorAll('.nip-fetch-brgy-cb').forEach((cb) => {
+      cb.addEventListener('change', updateCount);
+    });
+
+    if (searchEl && searchEl.dataset.bound !== '1') {
+      searchEl.dataset.bound = '1';
+      searchEl.addEventListener('input', () => {
+        const q = searchEl.value.trim().toLowerCase();
+        listEl.querySelectorAll('.nip-fetch-brgy-item').forEach((item) => {
+          const match = !q || item.dataset.brgyName.includes(q) || item.dataset.psgc.includes(q);
+          item.classList.toggle('hidden', !match);
+        });
+      });
+    }
+
+    if (selectAllBtn && selectAllBtn.dataset.bound !== '1') {
+      selectAllBtn.dataset.bound = '1';
+      selectAllBtn.addEventListener('click', () => {
+        listEl.querySelectorAll('.nip-fetch-brgy-cb').forEach((cb) => { cb.checked = true; });
+        updateCount();
+      });
+    }
+
+    if (uncheckAllBtn && uncheckAllBtn.dataset.bound !== '1') {
+      uncheckAllBtn.dataset.bound = '1';
+      uncheckAllBtn.addEventListener('click', () => {
+        listEl.querySelectorAll('.nip-fetch-brgy-cb').forEach((cb) => { cb.checked = false; });
+        updateCount();
+      });
+    }
+  }
+  // END - renderRegionalBarangayChecklist
+
+  // START - bindFetchUnder1Dropdown: Handles the separate Under 1 separation button & dropdown
+  bindFetchUnder1Dropdown() {
+    const btn = document.getElementById('nip-fetch-under1-btn');
+    const menu = document.getElementById('nip-fetch-under1-menu');
+    const label = document.getElementById('nip-fetch-under1-label');
+    if (!btn || !menu || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = menu.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!isHidden));
+    });
+
+    menu.querySelectorAll('.nip-under1-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        this.under1Mode = opt.dataset.under1Mode || 'all';
+        if (label) label.textContent = opt.textContent.trim();
+        menu.querySelectorAll('.nip-under1-opt').forEach((o) => {
+          const active = o === opt;
+          o.classList.toggle('bg-sky-50', active);
+          o.classList.toggle('text-cho-blue-900', active);
+          o.classList.toggle('font-semibold', active);
+          o.classList.toggle('text-slate-700', !active);
+          o.classList.toggle('font-medium', !active);
+        });
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!btn.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  // END - bindFetchUnder1Dropdown
+
+  // START - bindActionHandlers: Binds Fetch & Import Regional Data form submission
+  bindActionHandlers() {
+    const form = document.getElementById('nip-drawer-load-form');
+    if (form && form.dataset.bound !== '1') {
+      form.dataset.bound = '1';
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.handleFetchRegionSubmit();
+      });
+    }
+  }
+  // END - bindActionHandlers
+
+  // START - handleFetchRegionSubmit: Validates selection, temporarily hides drawer, and opens Flowbite confirmation modal
+  handleFetchRegionSubmit() {
+    const listEl = document.getElementById('nip-fetch-brgy-list');
+    const feedbackBox = document.getElementById('nip-load-feedback');
+    const checkedBoxes = listEl ? Array.from(listEl.querySelectorAll('.nip-fetch-brgy-cb:checked')) : [];
+    const totalBoxes = listEl ? listEl.querySelectorAll('.nip-fetch-brgy-cb').length : 0;
+
+    if (!checkedBoxes.length) {
+      if (feedbackBox) {
+        feedbackBox.classList.remove('hidden');
+        feedbackBox.className = 'p-3 rounded-xl text-xs bg-rose-50 text-rose-800 border border-rose-200';
+        feedbackBox.textContent = 'Please select at least one barangay to fetch and import.';
+      }
+      return;
+    }
+
+    if (feedbackBox) feedbackBox.classList.add('hidden');
+
+    const scopeRadio = document.querySelector('input[name="nip_fetch_scope"]:checked');
+    const fetchScope = scopeRadio ? scopeRadio.value : 'all';
+    const selectedPsgcSet = new Set(checkedBoxes.map((cb) => cb.value));
+    const isAllSelected = checkedBoxes.length === totalBoxes;
+
+    const scopeLabelMap = {
+      all: 'All Ages & Under 1',
+      all_ages: 'All Ages Only',
+      under1: 'Under 1 Only'
+    };
+    const brgyText = isAllSelected ? `ALL ${totalBoxes} BARANGAYS` : `${checkedBoxes.length} SELECTED BARANGAYS`;
+    const confirmLabel = `${brgyText} (${scopeLabelMap[fetchScope] || 'All Data'})`;
+
+    this.pendingFetchConfig = {
+      fetchScope,
+      under1Mode: this.under1Mode,
+      selectedPsgcSet,
+      confirmLabel
+    };
+
+    const modal = document.getElementById('cho-nip-fetch-confirm-modal');
+    const labelEl = document.getElementById('cho-nip-fetch-confirm-label');
+    if (labelEl) labelEl.textContent = confirmLabel;
+
+    // Temporarily hide drawer then display Flowbite popup modal
+    this.hide();
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+  }
+  // END - handleFetchRegionSubmit
+
+  // START - bindFetchConfirmModal: Handles NO, CANCEL and I AM SURE buttons on the confirmation modal
+  bindFetchConfirmModal() {
+    const modal = document.getElementById('cho-nip-fetch-confirm-modal');
+    const cancelBtn = document.getElementById('cho-nip-fetch-cancel-btn');
+    const confirmBtn = document.getElementById('cho-nip-fetch-confirm-btn');
+    const undoBtn = document.getElementById('cho-nip-fetch-undo-btn');
+
+    const closeModal = () => {
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+    };
+
+    if (cancelBtn && cancelBtn.dataset.bound !== '1') {
+      cancelBtn.dataset.bound = '1';
+      cancelBtn.addEventListener('click', () => {
+        closeModal();
+        this.show();
+      });
+    }
+
+    if (confirmBtn && confirmBtn.dataset.bound !== '1') {
+      confirmBtn.dataset.bound = '1';
+      confirmBtn.addEventListener('click', () => {
+        closeModal();
+        this.startFetchUndoCountdown();
+      });
+    }
+
+    if (undoBtn && undoBtn.dataset.bound !== '1') {
+      undoBtn.dataset.bound = '1';
+      undoBtn.addEventListener('click', () => {
+        this.cancelFetchUndoCountdown();
+      });
+    }
+  }
+  // END - bindFetchConfirmModal
+
+  // START - startFetchUndoCountdown: Shows top-center 5-second Flowbite toast with UNDO before executing import
+  startFetchUndoCountdown() {
+    const toast = document.getElementById('cho-nip-fetch-undo-toast');
+    const msgEl = document.getElementById('cho-nip-fetch-undo-msg');
+    const progressEl = document.getElementById('cho-nip-fetch-undo-progress');
+    if (!toast || !this.pendingFetchConfig) {
+      this.executeRegionalToLocalImport();
+      return;
+    }
+
+    if (this.undoTimer) clearTimeout(this.undoTimer);
+    if (this.undoCountdownInterval) clearInterval(this.undoCountdownInterval);
+
+    let secondsLeft = 5;
+    if (msgEl) msgEl.textContent = `Importing Regional data in ${secondsLeft}s...`;
+    if (progressEl) progressEl.style.width = '100%';
+
+    toast.classList.remove('hidden');
+
+    requestAnimationFrame(() => {
+      if (progressEl) progressEl.style.width = '0%';
+    });
+
+    this.undoCountdownInterval = window.setInterval(() => {
+      secondsLeft -= 1;
+      if (secondsLeft > 0 && msgEl) {
+        msgEl.textContent = `Importing Regional data in ${secondsLeft}s...`;
+      }
+    }, 1000);
+
+    this.undoTimer = window.setTimeout(() => {
+      clearInterval(this.undoCountdownInterval);
+      this.undoCountdownInterval = null;
+      this.undoTimer = null;
+      toast.classList.add('hidden');
+      this.executeRegionalToLocalImport();
+    }, 5000);
+  }
+  // END - startFetchUndoCountdown
+
+  // START - cancelFetchUndoCountdown: Cancels the 5-second pending Regional-to-Local import on UNDO click
+  cancelFetchUndoCountdown() {
+    if (this.undoTimer) {
+      clearTimeout(this.undoTimer);
+      this.undoTimer = null;
+    }
+    if (this.undoCountdownInterval) {
+      clearInterval(this.undoCountdownInterval);
+      this.undoCountdownInterval = null;
+    }
+    const toast = document.getElementById('cho-nip-fetch-undo-toast');
+    if (toast) toast.classList.add('hidden');
+    this.pendingFetchConfig = null;
+
+    if (typeof Notifications.info === 'function') {
+      Notifications.info('Import cancelled. Local Population data was not modified.');
+    }
+  }
+  // END - cancelFetchUndoCountdown
+
+  // START - executeRegionalToLocalImport: Fetches selected Regional rows and imports them into Local Population cache
+  executeRegionalToLocalImport() {
+    const config = this.pendingFetchConfig;
+    this.pendingFetchConfig = null;
+    if (!config) return;
+
+    const { fetchScope, under1Mode, selectedPsgcSet, confirmLabel } = config;
+    const { allAgesRows, under1Rows } = this.getRegionalSourceData();
+    const nowIso = new Date().toISOString();
+
+    if (fetchScope === 'all' || fetchScope === 'all_ages') {
+      const filteredAllAges = allAgesRows
+        .filter((r) => selectedPsgcSet.has(r.psgc10))
+        .map((r, idx) => ({ ...r, row_index: idx + 1 }));
+
+      const sumTotalPop = filteredAllAges.reduce((acc, r) => acc + Number(r.nip_pop || 0), 0);
+      const sumTarget = filteredAllAges.reduce((acc, r) => acc + Number(r.nip_target || 0), 0);
+
+      Storage.nipPopulationCache?.save({
+        source_file: 'Imported from Regional Population',
+        sheet_name: 'REGIONAL -> LOCAL',
+        meta: { updatedAt: nowIso, totalRows: filteredAllAges.length },
+        citySummary: {
+          totalPop: sumTotalPop,
+          householdPop: sumTarget,
+          households: sumTotalPop
+        },
+        rows: filteredAllAges
+      });
+    }
+
+    if ((fetchScope === 'all' || fetchScope === 'under1') && under1Mode !== 'exclude') {
+      const filteredU1 = under1Rows
+        .filter((r) => selectedPsgcSet.has(r.psgc10))
+        .map((r, idx) => ({
+          ...r,
+          row_index: idx + 1,
+          annual_target: under1Mode === 'mf_only' ? 0 : (r.annual_target || r.total || 0)
+        }));
+
+      const sumMale = filteredU1.reduce((acc, r) => acc + Number(r.male || 0), 0);
+      const sumFemale = filteredU1.reduce((acc, r) => acc + Number(r.female || 0), 0);
+      const sumTotal = filteredU1.reduce((acc, r) => acc + Number(r.total || 0), 0);
+
+      Storage.nipUnderOnePopulationCache?.save({
+        source_file: 'Imported from Regional Under 1',
+        sheet_name: 'REGIONAL UNDER 1 -> LOCAL',
+        meta: { updatedAt: nowIso, totalRows: filteredU1.length },
+        citySummary: { male: sumMale, female: sumFemale, total: sumTotal },
+        rows: filteredU1
+      });
+    }
+
+    window.CHO?.Tables?.marawiPopulation?.loadFromStorage?.();
+    window.CHO?.Tables?.marawiUnderOne?.loadFromStorage?.();
+
+    if (typeof Notifications.success === 'function') {
+      Notifications.success(`Successfully fetched and imported ${confirmLabel} into Local Population.`);
+    }
+  }
+  // END - executeRegionalToLocalImport
 
   // START - renderStoredWorkbooks: Renders uploaded workbooks from Storage.nipWorkbooks as a Flowbite dropdown
   renderStoredWorkbooks() {
@@ -309,26 +665,6 @@ export class NipLoadDrawer extends BaseDrawerController {
     });
   }
   // END - renderStoredWorkbooks
-
-  // START - bindActionHandlers: Binds form submit and button listeners for applying selected active file
-  bindActionHandlers() {
-    const form = document.getElementById('nip-drawer-load-form');
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.handleSetActiveWorkbook();
-      });
-    }
-
-    const btnSubmit = document.getElementById('nip-btn-submit-load') || document.getElementById('nip-load-btn-apply');
-    if (btnSubmit && !form) {
-      btnSubmit.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.handleSetActiveWorkbook();
-      });
-    }
-  }
-  // END - bindActionHandlers
 
   // START - bindDropzoneHandlers: Manages drag-and-drop & file selection for workbook upload in load drawer
   bindDropzoneHandlers() {

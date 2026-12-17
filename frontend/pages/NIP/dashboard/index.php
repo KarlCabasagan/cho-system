@@ -692,36 +692,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
         <!-- 3-Column Responsive Grid matching cho-systems-grid with Decreased Height -->
         <div id="cho-systems-grid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
 
-            <!-- Card 1: Load / Switch Excel Workbook (Opens Dedicated Right Drawer #drawer-nip-load) -->
-            <button type="button" 
-                    id="cho-nip-action-load-card" 
-                    data-cho-drawer-target="drawer-nip-load" 
-                    data-drawer-placement="right" 
-                    aria-controls="drawer-nip-load" 
-                    class="group relative flex items-center justify-between p-3.5 sm:p-4 bg-white hover:bg-slate-50/80 border border-slate-200/90 hover:border-slate-300 rounded-2xl shadow-xs hover:shadow-md transition-all duration-200 text-left w-full cursor-pointer">
-                <div id="cho-nip-action-left-load" class="flex-1 pr-3 space-y-1.5 min-w-0">
-                    <div id="cho-nip-action-icon-load" class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7c0-2-1.5-3-3.5-3h-9C5.5 4 4 5 4 7z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m-6-8h2"/>
-                        </svg>
-                    </div>
-                    <div id="cho-nip-action-text-load" class="min-w-0">
-                        <h3 id="cho-nip-action-title-load" class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-cho-blue-700 transition-colors truncate">
-                            Load Active Excel Sheet
-                        </h3>
-                        <p id="cho-nip-action-desc-load" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-1">
-                            Switch workbook or inspect server repo
-                        </p>
-                    </div>
-                </div>
-                <!-- Right Side Graphic / Preview Thumbnail (Decreased Height) -->
-                <div id="cho-nip-action-img-wrap-load" class="shrink-0 w-24 h-16 sm:w-28 sm:h-18 bg-transparent flex items-center justify-center p-1.5">
-                    <img id="cho-nip-action-img-load" src="<?= asset('images/systems/nip-preview.svg') ?>" alt="Load Excel Sheet" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                </div>
-            </button>
-
-            <!-- Card 2: Update & Replace Marawi Population Table (Opens Dedicated Right Drawer #drawer-nip-generate) -->
+            <!-- Card 1 (Left): Update Regional Population Registry via CSV Import (Uses load-card sky design) -->
             <button type="button" 
                     id="cho-nip-action-generate-card" 
                     data-cho-drawer-target="drawer-nip-generate" 
@@ -729,9 +700,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     aria-controls="drawer-nip-generate" 
                     class="group relative flex items-center justify-between p-3.5 sm:p-4 bg-white hover:bg-slate-50/80 border border-slate-200/90 hover:border-slate-300 rounded-2xl shadow-xs hover:shadow-md transition-all duration-200 text-left w-full cursor-pointer">
                 <div id="cho-nip-action-left-generate" class="flex-1 pr-3 space-y-1.5 min-w-0">
-                    <div id="cho-nip-action-icon-generate" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div id="cho-nip-action-icon-generate" class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7c0-2-1.5-3-3.5-3h-9C5.5 4 4 5 4 7z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m-6-8h2"/>
                         </svg>
                     </div>
                     <div id="cho-nip-action-text-generate" class="min-w-0">
@@ -739,13 +711,41 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             Update Population Registry
                         </h3>
                         <p id="cho-nip-action-desc-generate" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-1">
-                            Import .csv or .xlsx to replace Marawi Population table
+                            Import .csv to update Regional Population table
                         </p>
                     </div>
                 </div>
                 <!-- Right Side Graphic / Preview Thumbnail (Decreased Height) -->
-                <div id="cho-nip-action-img-wrap-generate" class="shrink-0 w-24 h-16 sm:w-28 sm:h-18 bg-transparent flex items-center justify-center p-2">
-                    <img id="cho-nip-action-img-generate" src="<?= asset('images/icons/generate.svg') ?>" alt="Update Population Registry" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+                <div id="cho-nip-action-img-wrap-generate" class="shrink-0 w-24 h-16 sm:w-28 sm:h-18 bg-transparent flex items-center justify-center p-1.5">
+                    <img id="cho-nip-action-img-generate" src="<?= asset('images/systems/nip-preview.svg') ?>" alt="Update Population Registry" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                </div>
+            </button>
+
+            <!-- Card 2 (Right): Fetch Regional Data & Update Local Population Table (Uses generate-card emerald design) -->
+            <button type="button" 
+                    id="cho-nip-action-load-card" 
+                    data-cho-drawer-target="drawer-nip-load" 
+                    data-drawer-placement="right" 
+                    aria-controls="drawer-nip-load" 
+                    class="group relative flex items-center justify-between p-3.5 sm:p-4 bg-white hover:bg-slate-50/80 border border-slate-200/90 hover:border-slate-300 rounded-2xl shadow-xs hover:shadow-md transition-all duration-200 text-left w-full cursor-pointer">
+                <div id="cho-nip-action-left-load" class="flex-1 pr-3 space-y-1.5 min-w-0">
+                    <div id="cho-nip-action-icon-load" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                    </div>
+                    <div id="cho-nip-action-text-load" class="min-w-0">
+                        <h3 id="cho-nip-action-title-load" class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-cho-blue-700 transition-colors truncate">
+                            Fetch Regional to Population
+                        </h3>
+                        <p id="cho-nip-action-desc-load" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-1">
+                            Fetch Regional data and update Local Population table
+                        </p>
+                    </div>
+                </div>
+                <!-- Right Side Graphic / Preview Thumbnail (Decreased Height) -->
+                <div id="cho-nip-action-img-wrap-load" class="shrink-0 w-24 h-16 sm:w-28 sm:h-18 bg-transparent flex items-center justify-center p-2">
+                    <img id="cho-nip-action-img-load" src="<?= asset('images/icons/generate.svg') ?>" alt="Fetch Regional to Population" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
                 </div>
             </button>
 
@@ -887,7 +887,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
         </button>
     </div>
 
-    <!-- Flowbite Charts Skeleton (Mirrors 2x1 Top Grid + Table Chart & Enlarged Pie Bottom Grid) -->
+    <!-- Flowbite Charts Skeleton (Mirrors Enlarged Full-Width Default | Switches to 2x1 Grid if preferred) -->
     <div id="cho-nip-charts-skeleton" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- Top Action Button Skeleton -->
         <div role="status" class="lg:col-span-12 flex justify-end animate-pulse">
@@ -895,10 +895,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <span class="sr-only">Loading chart controls...</span>
         </div>
 
-        <!-- Top 2x1 Grid Skeleton: Antigens Dumbbell (Left) + Barangay Cluster Bar (Right) -->
-        <div class="lg:col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <!-- Left Skeleton: 18 Antigens Dumbbell -->
-            <div role="status" class="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs animate-pulse space-y-4">
+        <!-- Top Charts Skeleton: Enlarged Full-Width (default) or 2x1 Grid -->
+        <div id="cho-nip-charts-skeleton-top" class="lg:col-span-12 flex flex-col gap-4">
+            <!-- Chart 1 Skeleton: 18 Antigens -->
+            <div id="cho-nip-charts-skeleton-1" role="status" class="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs animate-pulse space-y-4">
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div class="space-y-2">
                         <div class="h-4 bg-slate-200 rounded-full w-56"></div>
@@ -922,8 +922,8 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <span class="sr-only">Loading dumbbell chart...</span>
             </div>
 
-            <!-- Right Skeleton: Barangay FIC Cluster Bar -->
-            <div role="status" class="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs animate-pulse space-y-4">
+            <!-- Chart 2 Skeleton: Barangay FIC Cluster Bar -->
+            <div id="cho-nip-charts-skeleton-2" role="status" class="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs animate-pulse space-y-4">
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div class="space-y-2">
                         <div class="h-4 bg-slate-200 rounded-full w-48"></div>
@@ -1046,7 +1046,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             <span id="cho-nip-coverage-title" class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Vaccine Coverage &mdash; 2025 vs 2026</span>
                             <span class="text-[11px] font-medium text-slate-400">By Infant Age Group</span>
                         </div>
-                        <div id="cho-nip-annual-target-grid" class="space-y-3.5 max-h-[340px] overflow-y-auto pr-0.5">
+                        <div id="cho-nip-annual-target-grid" class="space-y-4 max-h-[460px] overflow-y-auto pr-1">
                             <!-- Chart 1 Snapshot Cards Skeleton -->
                             <div class="h-4 bg-slate-200 rounded-full w-44 animate-pulse"></div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1060,8 +1060,8 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
                 <!-- Chart 2 Card: Barangay FIC Distribution (Cluster Bar Graph) -->
                 <div id="cho-nip-chart-slide-2"
-                     aria-hidden="true"
-                     class="hidden w-full min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs flex flex-col gap-4 transition-all duration-300 ease-out opacity-0">
+                     aria-hidden="false"
+                     class="w-full min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6 shadow-xs flex flex-col gap-4 transition-all duration-300 ease-out opacity-100">
                     <!-- Chart 2 Header -->
                     <div id="chart-2-catchments-header" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
                         <div id="chart-2-catchments-title-wrap" class="min-w-0">
@@ -1126,15 +1126,15 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </div>
                 </div>
 
-                <!-- CLICKABLE & HOVERABLE SEE MORE TOGGLE BELOW CHARTS (Visible in Default Enlarged View) -->
+                <!-- CLICKABLE & HOVERABLE SEE MORE TOGGLE BELOW CHARTS (Triggered by default in Enlarged View) -->
                 <div id="cho-nip-chart-more-wrap" class="flex items-center justify-center pt-0.5">
                     <button type="button"
                             id="cho-nip-chart-see-more"
-                            aria-expanded="false"
+                            aria-expanded="true"
                             aria-controls="cho-nip-chart-slide-2"
                             class="group inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs sm:text-sm font-black tracking-widest uppercase text-slate-600 hover:text-slate-900 hover:underline underline-offset-4 transition-all duration-200 cursor-pointer select-none">
-                        <span id="cho-nip-chart-see-more-text">SEE MORE</span>
-                        <svg id="cho-nip-chart-see-more-icon" class="w-4 h-4 transition-transform duration-300 group-hover:translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <span id="cho-nip-chart-see-more-text">SEE LESS</span>
+                        <svg id="cho-nip-chart-see-more-icon" class="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75" d="m19 9-7 7-7-7"/>
                         </svg>
                     </button>
@@ -1220,77 +1220,110 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
      aria-hidden="true">
 
     <div id="drawer-nip-load-top-section" class="space-y-4">
-        <!-- Drawer Header -->
+        <!-- Drawer Header (Styled after #drawer-nip-pop-add) -->
         <div id="drawer-nip-load-header" class="border-b border-slate-200 pb-3 flex items-center justify-between">
-            <div id="drawer-nip-load-title-group" class="flex items-center gap-2">
-                <div id="drawer-nip-load-icon-wrap" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7c0-2-1.5-3-3.5-3h-9C5.5 4 4 5 4 7z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m-6-8h2"/>
-                    </svg>
-                </div>
-                <h5 id="drawer-nip-load-label" class="text-base font-bold text-slate-900">
-                    Load Active Sheet
-                </h5>
-            </div>
+            <h5 id="drawer-nip-load-label" class="inline-flex items-center gap-2 text-base font-bold text-slate-900">
+                <span>Fetch Regional to Population</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-600 text-white">REGION &rarr; LOCAL</span>
+            </h5>
 
             <!-- Close Drawer Button -->
             <button type="button" 
                     id="drawer-nip-load-close-btn" 
                     data-cho-drawer-hide="drawer-nip-load" 
                     aria-controls="drawer-nip-load" 
-                    class="text-slate-400 bg-transparent hover:bg-slate-100 hover:text-slate-900 rounded-lg text-sm w-8 h-8 inline-flex items-center justify-center transition-colors cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    class="text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg text-sm w-8 h-8 inline-flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
                 </svg>
                 <span class="sr-only">Close drawer</span>
             </button>
         </div>
 
-        <p class="text-xs text-slate-500 leading-relaxed">
-            Select an Excel workbook from the server repository (<code class="px-1 py-0.5 bg-slate-100 rounded font-mono text-[11px]">d:/laragon/www/SHEETS</code>) or upload a new sheet below to bind with the dashboard charts and coverage counters.
-        </p>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Fetch barangay census data from <strong class="text-slate-800">Regional Population</strong> and import it into the <strong class="text-slate-800">Local Population</strong> table. By default, <strong class="text-emerald-700">Fetch All</strong> is selected.
+            </p>
+        </div>
 
-        <!-- Form: Load Workbook -->
+        <!-- Form: Fetch Regional Data to Local Population -->
         <form id="nip-drawer-load-form" class="space-y-4">
-            <div id="nip-drawer-load-field" class="hidden space-y-2">
-                <label for="nip-select-active-file" class="block text-xs font-semibold text-slate-700">
-                    Discovered Workbooks (Auto-Detected)
-                </label>
-                <!-- Dynamic Dropdown from Storage.nipWorkbooks -->
-                <div id="nip-drawer-load-files-list" class="relative"></div>
+            <!-- Radio Button Selection (Default: Mark All / Fetch All) -->
+            <div class="space-y-2">
+                <label class="block text-sm font-semibold text-slate-700">Fetch Mode</label>
+                <div class="grid grid-cols-1 gap-2">
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100/80 cursor-pointer transition-colors">
+                        <input type="radio" name="nip_fetch_scope" value="all" checked class="w-4 h-4 text-cho-blue-900 border-slate-300 focus:ring-cho-blue-500 cursor-pointer" />
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Mark All &amp; Fetch All (Default)</span>
+                            <span class="block text-[11px] text-slate-500">Include both All Ages &amp; Under 1 datasets</span>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition-colors">
+                        <input type="radio" name="nip_fetch_scope" value="all_ages" class="w-4 h-4 text-cho-blue-900 border-slate-300 focus:ring-cho-blue-500 cursor-pointer" />
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">All Ages Only</span>
+                            <span class="block text-[11px] text-slate-500">Update Male, Female, All Ages Total &amp; Annual Target</span>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition-colors">
+                        <input type="radio" name="nip_fetch_scope" value="under1" class="w-4 h-4 text-cho-blue-900 border-slate-300 focus:ring-cho-blue-500 cursor-pointer" />
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-900">Under 1 (Babies) Only</span>
+                            <span class="block text-[11px] text-slate-500">Update Under 1 Male, Female, Total &amp; Target</span>
+                        </div>
+                    </label>
+                </div>
             </div>
 
-            <!-- Flowbite Medium Dropzone File Upload -->
-            <div id="nip-load-dropzone-container" class="flex flex-col items-center justify-center w-full">
-                <label for="nip-load-dropzone-file" class="flex flex-col items-center justify-center w-full h-36 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:bg-slate-100/80 hover:border-slate-400 transition-colors">
-                    <div class="flex flex-col items-center justify-center text-slate-500 pt-3 pb-3 px-4 text-center">
-                        <svg class="w-7 h-7 mb-2 text-slate-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h3a3 3 0 0 0 0-6h-.025a5.56 5.56 0 0 0 .025-.5A5.5 5.5 0 0 0 7.207 9.021C7.137 9.017 7.071 9 7 9a4 4 0 1 0 0 8h2.167M12 19v-9m0 0-2 2m2-2 2 2"/>
-                        </svg>
-                        <p class="mb-1 text-xs text-slate-700"><span class="font-bold">Click to upload</span> or drag and drop</p>
-                        <p class="text-[11px] text-slate-400">Excel files: .xlsx, .xlsm (Max 25MB)</p>
-                        <div id="nip-load-dropzone-filename" class="text-xs font-semibold text-cho-blue-900 mt-1 hidden truncate max-w-xs"></div>
+            <!-- Separate Under 1 Separation Button & Dropdown -->
+            <div id="nip-fetch-under1-dropdown-wrap" class="relative space-y-1.5">
+                <label class="block text-sm font-semibold text-slate-700">Under 1 Separation Option</label>
+                <button type="button"
+                        id="nip-fetch-under1-btn"
+                        aria-expanded="false"
+                        class="w-full inline-flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer">
+                    <span id="nip-fetch-under1-label">Under 1: Select All (Default)</span>
+                    <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/></svg>
+                </button>
+                <div id="nip-fetch-under1-menu" class="hidden absolute z-20 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 space-y-0.5">
+                    <button type="button" data-under1-mode="all" class="nip-under1-opt w-full text-left px-3 py-2 text-xs font-semibold text-cho-blue-900 bg-sky-50 rounded-lg cursor-pointer">Under 1: Select All (Default)</button>
+                    <button type="button" data-under1-mode="mf_only" class="nip-under1-opt w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">Under 1: Male &amp; Female Only</button>
+                    <button type="button" data-under1-mode="exclude" class="nip-under1-opt w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">Exclude Under 1 Dataset</button>
+                </div>
+            </div>
+
+            <!-- Barangay Selection Checklist with Quick Select All / Uncheck All -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="text-sm font-semibold text-slate-700">
+                        Select Barangays <span id="nip-fetch-selected-count" class="text-xs font-bold text-emerald-700">(0 / 0)</span>
+                    </label>
+                    <div class="inline-flex items-center gap-1.5">
+                        <button type="button" id="nip-fetch-select-all-btn" class="px-2 py-1 text-[11px] font-bold text-cho-blue-900 bg-sky-50 hover:bg-cho-blue-900 hover:text-white rounded-md transition-colors cursor-pointer">Select All</button>
+                        <button type="button" id="nip-fetch-uncheck-all-btn" class="px-2 py-1 text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-rose-600 hover:text-white rounded-md transition-colors cursor-pointer">Uncheck All</button>
                     </div>
-                    <input id="nip-load-dropzone-file" name="dropzone_workbook" type="file" accept=".xlsx,.xlsm" class="hidden" />
-                </label>
+                </div>
+                <input type="text"
+                       id="nip-fetch-brgy-search"
+                       placeholder="Filter barangays..."
+                       class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-cho-blue-500 focus:border-cho-blue-500 outline-none" />
+                <div id="nip-fetch-brgy-list" class="max-h-48 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white p-1 space-y-0.5">
+                    <!-- Populated dynamically by NipLoadDrawer -->
+                </div>
             </div>
 
             <!-- Feedback Display Box -->
             <div id="nip-load-feedback" class="hidden"></div>
 
-            <!-- Submit Button (Medium Size with cho-nip-dashboard-title text color bg-cho-blue-900) -->
+            <!-- Submit Button -->
             <button type="submit" 
-                    id="nip-btn-submit-load" 
+                    id="nip-btn-submit-fetch-region" 
                     class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 active:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
-                <div id="nip-btn-submit-load-spinner" role="status" class="hidden text-center">
-                    <svg aria-hidden="true" class="inline w-5 h-5 text-cho-blue-200/40 animate-spin fill-white" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
-                        <path d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z" fill="currentFill"/>
-                    </svg>
-                    <span class="sr-only">Loading...</span>
-                </div>
-                <span id="nip-btn-submit-load-text">Switch Active Sheet</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span id="nip-btn-submit-fetch-region-text">Fetch &amp; Import Regional Data</span>
             </button>
         </form>
     </div>
@@ -1300,6 +1333,70 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
         City Health Office Marawi &bull; NIP Data Engine v2.0
     </div>
 
+</div>
+
+<!-- FLOWBITE CONFIRMATION POPUP MODAL: Fetch Regional to Local Population -->
+<div id="cho-nip-fetch-confirm-modal"
+     tabindex="-1"
+     aria-hidden="true"
+     class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="relative w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4">
+        <div class="flex flex-col items-center text-center space-y-3">
+            <div class="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/>
+                </svg>
+            </div>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                ARE YOU SURE TO FETCH and IMPORT <span id="cho-nip-fetch-confirm-label" class="text-cho-blue-900 underline decoration-amber-400 decoration-2 underline-offset-2">ALL REGIONAL BARANGAYS</span> at LOCAL POPULATION?
+            </h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+                This action will overwrite the current <strong class="text-slate-700">Local Population</strong> table dataset with the selected Regional records. You will have <strong class="text-slate-700">5 seconds</strong> to undo after confirming.
+            </p>
+        </div>
+
+        <!-- 2-Column Left & Right Grid Buttons (Hover + Click Filled-In Color) -->
+        <div class="grid grid-cols-2 gap-3 pt-2">
+            <button type="button"
+                    id="cho-nip-fetch-cancel-btn"
+                    class="w-full px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-slate-300 bg-slate-100 text-slate-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 active:bg-rose-700 transition-all duration-200 cursor-pointer">
+                NO, CANCEL
+            </button>
+            <button type="button"
+                    id="cho-nip-fetch-confirm-btn"
+                    class="w-full px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white active:bg-emerald-700 shadow-xs transition-all duration-200 cursor-pointer">
+                I AM SURE
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- FLOWBITE BOTTOM-RIGHT 5-SECOND UNDO TOAST -->
+<div id="cho-nip-fetch-undo-toast"
+     role="alert"
+     class="hidden fixed bottom-5 right-5 z-[70] w-[calc(100%-2.5rem)] max-w-lg bg-white border-2 border-slate-200 rounded-2xl shadow-2xl overflow-hidden transition-all duration-200">
+    <div class="flex items-center justify-between gap-4 p-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <p id="cho-nip-fetch-undo-msg" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Importing Regional data in 5s...</p>
+                <p class="text-xs font-semibold text-slate-500 mt-0.5">Click UNDO to cancel before overwrite</p>
+            </div>
+        </div>
+        <button type="button"
+                id="cho-nip-fetch-undo-btn"
+                class="shrink-0 px-4 py-2 text-xs sm:text-sm font-black uppercase tracking-wider rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-sm transition-colors cursor-pointer">
+            UNDO
+        </button>
+    </div>
+    <div class="w-full h-1.5 bg-slate-100">
+        <div id="cho-nip-fetch-undo-progress" class="h-full bg-emerald-600 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+    </div>
 </div>
 
 <!-- DRAWER 2: UPDATE & REPLACE MARAWI POPULATION TABLE -->

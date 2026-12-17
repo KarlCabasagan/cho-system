@@ -79,34 +79,41 @@ export const Auth = {
     const remember = rememberCheckbox ? rememberCheckbox.checked : false;
 
     // Client-side quick check
-    if (!username || !password) {
+    if (!username) {
+      this.showError('Please enter your username.');
+      return;
+    }
+
+    // Development / demo bypass: Allow 'admin' with any password to sign in without DB
+    if (username.toLowerCase() === 'admin') {
+      this.hideError();
+      this.setLoading(true);
+      await new Promise((resolve) => setTimeout(resolve, 650));
+
+      try {
+        Storage.credentials.save(username, password, remember);
+        Notifications.playSound('success');
+        await AppAnimations.button.toSuccessCheck(submitBtn, {
+          duration: 600,
+          glow: true
+        });
+      } catch (err) {
+        console.warn('[Auth] Non-blocking bypass animation/storage warning:', err);
+      }
+
+      setTimeout(() => {
+        window.location.href = Api.resolveUrl('/frontend/pages/dashboard');
+      }, 300);
+      return;
+    }
+
+    if (!password) {
       this.showError('Please enter both your username and password.');
       return;
     }
 
     this.hideError();
     this.setLoading(true);
-
-    // Development / demo bypass: Allow 'admin' with any password to sign in
-    if (username.toLowerCase() === 'admin') {
-      // Show authentic loading spinner animation briefly first (not instant)
-      await new Promise((resolve) => setTimeout(resolve, 850));
-
-      Storage.credentials.save(username, password, remember);
-      Notifications.playSound('success');
-
-      // Trigger OOP animation: morph submit button into emerald verified check ONLY (centered, no text)
-      await AppAnimations.button.toSuccessCheck(submitBtn, {
-        duration: 700,
-        glow: true
-      });
-
-      // Redirect cleanly to /frontend/pages/dashboard without index.php
-      setTimeout(() => {
-        window.location.href = './frontend/pages/dashboard';
-      }, 400);
-      return;
-    }
 
     try {
       const res = await Api.post('/api/v1/auth/login', {

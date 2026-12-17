@@ -9,6 +9,8 @@
  * - ChartSlidebarAnimator
  */
 
+import { Storage } from './storage.js';
+
 // START - ButtonAnimator: Handles dynamic state transitions, progress spinners, and morphing for action buttons
 class ButtonAnimator {
   /**
@@ -420,8 +422,12 @@ class ChartSlidebarAnimator {
     this.seeMoreText = container.querySelector('#cho-nip-chart-see-more-text');
     this.seeMoreIcon = container.querySelector('#cho-nip-chart-see-more-icon');
 
-    this.isExpanded = container.dataset.expanded !== 'false';
-    this.isMoreVisible = false;
+    const savedPrefs = Storage.nipChartPreferences?.get?.() || {
+      expanded: container.dataset.expanded !== 'false',
+      seeMoreVisible: true
+    };
+    this.isExpanded = savedPrefs.expanded;
+    this.isMoreVisible = savedPrefs.seeMoreVisible;
     this.isAnimating = false;
 
     if (!this.slide1 || !this.slide2) return;
@@ -448,9 +454,10 @@ class ChartSlidebarAnimator {
   toggleExpand() {
     if (this.isAnimating) return;
     this.isExpanded = !this.isExpanded;
-    if (this.isExpanded) {
-      this.isMoreVisible = false;
-    }
+    Storage.nipChartPreferences?.set?.({
+      expanded: this.isExpanded,
+      seeMoreVisible: this.isMoreVisible
+    });
     this.applyExpandState(this.isExpanded, true);
   }
   // END - toggleExpand
@@ -459,6 +466,9 @@ class ChartSlidebarAnimator {
   toggleMore() {
     if (!this.isExpanded || this.isAnimating) return;
     this.isMoreVisible = !this.isMoreVisible;
+    Storage.nipChartPreferences?.set?.({
+      seeMoreVisible: this.isMoreVisible
+    });
     this.applyMoreState(this.isMoreVisible, true);
   }
   // END - toggleMore

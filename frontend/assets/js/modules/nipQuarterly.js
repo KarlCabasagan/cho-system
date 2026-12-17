@@ -12,6 +12,7 @@ import { Storage } from './storage.js';
 import { Notifications } from './notifications.js';
 import { AppAnimations } from './animations.js';
 import { NIP_ANTIGENS, NIP_CATCHMENTS, MOCK_NIP_QUARTERLY_DATA } from './nipQuarterlyMockData.js';
+import { MOCK_NIP_POPULATION, MOCK_NIP_UNDER1_POPULATION } from './nipMockData.js';
 
 export const QUARTER_MONTHS = {
   Q1: ['JANUARY', 'FEBRUARY', 'MARCH'],
@@ -37,7 +38,6 @@ export class BaseQuarterlyEngine {
     this.activeTab = 'monthly'; // 'monthly' | 'top' | 'fhsis' | 'hl'
     this.activeMonth = 'JANUARY';
     this.activeCatchment = 'ALL';
-    this.activeAntigenId = 17; // Default: 17. FIC - Total
   }
 
   // START - loadFromStorage: Loads quarterly data from Storage.nipQuarterlyCache or seeds from MOCK_NIP_QUARTERLY_DATA
@@ -93,19 +93,27 @@ export class BaseQuarterlyEngine {
   }
   // END - escapeHtml
 
-  // START - computeQuarterKpis: Calculates the 4 top KPI cards + completion count for activeQuarter
+  // START - computeQuarterKpis: Calculates the 4 top KPI cards + completion count (scoped to activeMonth in monthly view)
   computeQuarterKpis() {
     const barangays = this.data?.barangays || [];
+    const isMonthly = this.activeTab === 'monthly';
     const monthPairs = this.getMonthsForQuarter(this.activeQuarter);
     const totalBarangays = barangays.length;
     const isAnnual = this.activeQuarter === 'ANNUAL';
+
+    const activeQ = this.activeQuarter === 'ANNUAL'
+      ? (monthPairs.find((p) => p.m === this.activeMonth)?.q || 'Q1')
+      : this.activeQuarter;
+    const kpiPairs = isMonthly ? [{ q: activeQ, m: this.activeMonth }] : monthPairs;
 
     let targetSum = 0;
     let ficAccomplished = 0;
 
     for (const brgy of barangays) {
-      targetSum += isAnnual ? Number(brgy.year_target || 0) : Number(brgy.q_target || 0);
-      for (const { q, m } of monthPairs) {
+      targetSum += isMonthly
+        ? Number(brgy.month_target || 0)
+        : (isAnnual ? Number(brgy.year_target || 0) : Number(brgy.q_target || 0));
+      for (const { q, m } of kpiPairs) {
         const [male, female] = this.getTallyPair(q, m, brgy.id, 17); // 17 = FIC
         ficAccomplished += male + female;
       }
@@ -114,9 +122,6 @@ export class BaseQuarterlyEngine {
     const coveragePct = targetSum > 0 ? Number(((ficAccomplished / targetSum) * 100).toFixed(1)) : 0;
 
     // Completion tracker: how many barangays have any tally recorded in activeMonth
-    const activeQ = this.activeQuarter === 'ANNUAL'
-      ? (monthPairs.find((p) => p.m === this.activeMonth)?.q || 'Q1')
-      : this.activeQuarter;
     let finishedCount = 0;
     for (const brgy of barangays) {
       const rec = this.data?.tallies?.[activeQ]?.[this.activeMonth]?.[brgy.id];
@@ -136,33 +141,58 @@ export class BaseQuarterlyEngine {
   }
   // END - computeQuarterKpis
 
-  // START - computeMonthlyRows: Computes Tab 1 (per brgy & Q# Monthly Tally Input)
+  // START - computeMonthlyRows: Computes Tab 1 (strictly for activeQuarter & activeMonth, e.g. Q1 & JANUARY)
   computeMonthlyRows() {
     const barangays = this.data?.barangays || [];
     const monthPairs = this.getMonthsForQuarter(this.activeQuarter);
     const matched = monthPairs.find((p) => p.m === this.activeMonth) || monthPairs[0];
     const qKey = matched.q;
     const mKey = matched.m;
+    const monthTallies = this.data?.tallies?.[qKey]?.[mKey] || {};
 
-    return barangays.map((brgy, idx) => {
-      const [male, female] = this.getTallyPair(qKey, mKey, brgy.id, this.activeAntigenId);
-      const total = male + female;
-      const target = Number(brgy.month_target || 0);
-      const pct = target > 0 ? Number(((total / target) * 100).toFixed(1)) : 0;
-      return {
-        row_index: idx + 1,
-        barangay_id: brgy.id,
-        barangay: brgy.name,
-        catchment: brgy.catchment,
-        quarter: qKey,
-        month: mKey,
-        target,
-        male,
-        female,
-        total,
-        pct
-      };
-    });
+    return barangays
+      .filter((brgy) => {
+        const rec = monthTallies[brgy.id];
+        return rec && Object.keys(rec).length > 0;
+      })
+      .map((brgy, idx) => {
+        const rec = monthTallies[brgy.id] || {};
+        const [male, female] = this.getTallyPair(qKey, mKey, brgy.id, 17);
+        const total = male + female;
+        const target = Number(brgy.month_target || 0);
+        const pct = target > 0 ? Number(((total / target) * 100).toFixed(1)) : 0;
+
+        let injectedMale = 0;
+        let injectedFemale = 0;
+        Object.entries(rec).forEach(([agId, pair]) => {
+          const idNum = Number(agId);
+          if (idNum >= 1 && idNum <= 16 && Array.isArray(pair)) {
+            injectedMale += Number(pair[0] || 0);
+            injectedFemale += Number(pair[1] || 0);
+          }
+        });
+        if (injectedMale === 0 && injectedFemale === 0) {
+          injectedMale = male;
+          injectedFemale = female;
+        }
+
+        return {
+          row_index: idx + 1,
+          barangay_id: brgy.id,
+          barangay: brgy.name,
+          catchment: brgy.catchment,
+          injectedMale,
+          injectedFemale,
+          injectedCount: injectedMale + injectedFemale,
+          quarter: qKey,
+          month: mKey,
+          target,
+          male,
+          female,
+          total,
+          pct
+        };
+      });
   }
   // END - computeMonthlyRows
 
@@ -176,7 +206,7 @@ export class BaseQuarterlyEngine {
       let male = 0;
       let female = 0;
       for (const { q, m } of monthPairs) {
-        const [mVal, fVal] = this.getTallyPair(q, m, brgy.id, this.activeAntigenId);
+        const [mVal, fVal] = this.getTallyPair(q, m, brgy.id, 17);
         male += mVal;
         female += fVal;
       }
@@ -320,7 +350,9 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
 
     this.loadFromStorage();
     this.populateFilterOptions();
+    this.updateQuarterButtonLabels();
     this.bindControls();
+    this.bindRowPopulationHover();
     this.bindInfiniteScroll();
     this.refreshAll();
   }
@@ -334,23 +366,141 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
         NIP_CATCHMENTS.map((c) => `<option value="${this.escapeHtml(c)}">${this.escapeHtml(c)}</option>`).join('');
     }
 
-    const antigenSel = document.getElementById('cho-nip-q-antigen-filter');
-    if (antigenSel) {
-      antigenSel.innerHTML = NIP_ANTIGENS.map(
-        (a) => `<option value="${a.id}" ${a.id === this.activeAntigenId ? 'selected' : ''}>${this.escapeHtml(a.label)}</option>`
-      ).join('');
-    }
-
     this.syncMonthDropdown();
   }
   // END - populateFilterOptions
+
+  // START - bindRowPopulationHover: Fetches and displays All Ages & Under 1 Local Pop on td/row hover
+  bindRowPopulationHover() {
+    if (!this.tbodyEl || this.tbodyEl.dataset.popHoverBound === '1') return;
+    this.tbodyEl.dataset.popHoverBound = '1';
+
+    const elAllVal = document.getElementById('cho-nip-q-stat-fic-val');
+    const elAllSub = document.getElementById('cho-nip-q-stat-card3-sub');
+    const elU1Val = document.getElementById('cho-nip-q-stat-cov-val');
+    const elU1Sub = document.getElementById('cho-nip-q-stat-card4-sub');
+
+    const normalize = (name) => String(name || '')
+      .toLowerCase()
+      .replace(/\b(proper|host|bo\.?)\b/g, '')
+      .replace(/[^a-z0-9]/g, '');
+
+    const aliases = {
+      buadiitowa: 'bitobuadiitowa',
+      buadiparba: 'bitobuadiparba',
+      bubonglumbac: 'bubonglumbac',
+      bubongpunud: 'bubongapunod',
+      bubongpagalamatan: 'bubongapagalamatan',
+      bubongcadayonan: 'bubongacadayonan',
+      sagonsonhost: 'sagonsongan',
+      sagonsonganshelter: 'sagonsonganshelter',
+      mipantao: 'gadonganmapantao',
+      mipantaogadongan: 'gadonganmapantao',
+      tongantongan: 'tongantongan',
+      oloambolong: 'olawaambolong',
+      caloocaneast: 'calocaneast',
+      calooocanwest: 'calocanwest',
+      wawalayancaloocan: 'wawalayancalocan',
+      dimalna: 'dimaluna',
+      rapasun: 'rapasunmsu',
+      luksadatu: 'moriataoloksadato',
+      bacolodchico: 'bacolodchicoproper',
+      fort: 'fort',
+      sugod: 'sugodproper',
+      beyabadamag: 'beyabadamag'
+    };
+
+    const findMatch = (rows, rawName) => {
+      const norm = normalize(rawName);
+      const targetNorm = aliases[norm] || norm;
+      return rows.find((r) => {
+        const rn = normalize(r.barangay);
+        return rn === targetNorm || rn.includes(targetNorm) || targetNorm.includes(rn);
+      });
+    };
+
+    const resetCards = () => {
+      if (elAllVal) elAllVal.textContent = '—';
+      if (elAllSub) elAllSub.textContent = 'Hover a barangay row';
+      if (elU1Val) elU1Val.textContent = '—';
+      if (elU1Sub) elU1Sub.textContent = 'Hover a barangay row';
+    };
+
+    let lastHoveredBrgy = null;
+
+    this.tbodyEl.addEventListener('mouseover', (e) => {
+      const td = e.target.closest('td');
+      const tr = td?.closest('tr[data-q-barangay]');
+      if (!td || !tr) return;
+
+      const brgyName = tr.dataset.qBarangay || '';
+      if (!brgyName || brgyName === lastHoveredBrgy) return;
+      lastHoveredBrgy = brgyName;
+
+      const allAgesData = Storage.nipPopulationCache?.get?.() || MOCK_NIP_POPULATION;
+      const under1Data = Storage.nipUnderOnePopulationCache?.get?.() || MOCK_NIP_UNDER1_POPULATION;
+      const allRow = findMatch(allAgesData?.rows || [], brgyName);
+      const u1Row = findMatch(under1Data?.rows || [], brgyName);
+
+      if (elAllVal) {
+        elAllVal.textContent = allRow ? Number(allRow.nip_pop || 0).toLocaleString() : '—';
+      }
+      if (elAllSub) {
+        elAllSub.textContent = allRow
+          ? `${allRow.barangay}: ${Number(allRow.total_pop || 0).toLocaleString()}M / ${Number(allRow.household_pop || 0).toLocaleString()}F`
+          : `${brgyName}: Not in Local Pop`;
+      }
+
+      if (elU1Val) {
+        elU1Val.textContent = u1Row ? Number(u1Row.total || 0).toLocaleString() : '—';
+      }
+      if (elU1Sub) {
+        elU1Sub.textContent = u1Row
+          ? `${u1Row.barangay}: ${Number(u1Row.male || 0).toLocaleString()}M / ${Number(u1Row.female || 0).toLocaleString()}F`
+          : `${brgyName}: Not in Under 1`;
+      }
+    });
+
+    this.tbodyEl.addEventListener('mouseleave', () => {
+      lastHoveredBrgy = null;
+      resetCards();
+    });
+  }
+  // END - bindRowPopulationHover
+
+  // START - updateQuarterButtonLabels: Dynamically updates Q1-Q4 button labels based on populated months in tallies
+  updateQuarterButtonLabels() {
+    const shortMonth = (m) => String(m || '').slice(0, 3).toUpperCase();
+    document.querySelectorAll('[data-nip-quarter-btn]').forEach((btn) => {
+      const qKey = btn.dataset.nipQuarterBtn;
+      if (!qKey || qKey === 'ANNUAL') return;
+
+      const qTallies = this.data?.tallies?.[qKey] || {};
+      const populatedMonths = Object.keys(qTallies).filter((m) => Object.keys(qTallies[m] || {}).length > 0);
+      const fallbackMonths = QUARTER_MONTHS[qKey] || [];
+      const months = populatedMonths.length ? populatedMonths : fallbackMonths;
+
+      if (months.length > 1) {
+        btn.textContent = `${qKey} (${shortMonth(months[0])}–${shortMonth(months[months.length - 1])})`;
+      } else if (months.length === 1) {
+        btn.textContent = `${qKey} (${shortMonth(months[0])})`;
+      } else {
+        btn.textContent = qKey;
+      }
+    });
+  }
+  // END - updateQuarterButtonLabels
 
   // START - syncMonthDropdown: Updates Month dropdown options whenever activeQuarter changes
   syncMonthDropdown() {
     const monthSel = document.getElementById('cho-nip-q-month-filter');
     if (!monthSel) return;
 
-    const months = QUARTER_MONTHS[this.activeQuarter] || QUARTER_MONTHS.Q1;
+    const qTallies = this.data?.tallies?.[this.activeQuarter] || {};
+    const populatedMonths = this.activeQuarter !== 'ANNUAL'
+      ? Object.keys(qTallies).filter((m) => Object.keys(qTallies[m] || {}).length > 0)
+      : [];
+    const months = populatedMonths.length ? populatedMonths : (QUARTER_MONTHS[this.activeQuarter] || QUARTER_MONTHS.Q1);
     if (!months.includes(this.activeMonth)) {
       this.activeMonth = months[0];
     }
@@ -383,6 +533,7 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
         this.sortDir = this.activeTab === 'hl' ? 'desc' : 'asc';
         this.updateTabButtonsUI();
         this.syncMonthDropdown();
+        this.updateKpiCards();
         this.refreshTableOnly();
       });
     });
@@ -396,12 +547,7 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     const catchmentSel = document.getElementById('cho-nip-q-catchment-filter');
     catchmentSel?.addEventListener('change', () => {
       this.activeCatchment = catchmentSel.value || 'ALL';
-      this.refreshTableOnly();
-    });
-
-    const antigenSel = document.getElementById('cho-nip-q-antigen-filter');
-    antigenSel?.addEventListener('change', () => {
-      this.activeAntigenId = Number(antigenSel.value || 17);
+      this.updateKpiCards();
       this.refreshTableOnly();
     });
 
@@ -452,13 +598,6 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
         ? 'px-3.5 py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow-xs transition-all cursor-pointer whitespace-nowrap'
         : 'px-3.5 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer whitespace-nowrap';
     });
-
-    const antigenSel = document.getElementById('cho-nip-q-antigen-filter');
-    if (antigenSel) {
-      const hideAntigen = this.activeTab === 'fhsis' || this.activeTab === 'hl';
-      antigenSel.disabled = hideAntigen;
-      antigenSel.classList.toggle('opacity-50', hideAntigen);
-    }
   }
   // END - updateTabButtonsUI
 
@@ -472,16 +611,32 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
   // START - updateKpiCards: Updates the 4 top KPI cards & Completion Tracker pill
   updateKpiCards() {
     const kpi = this.computeQuarterKpis();
+    const elCard1Label = document.getElementById('cho-nip-q-stat-card1-label');
+    const elCard1Sub = document.getElementById('cho-nip-q-stat-card1-sub');
     const elBrgys = document.getElementById('cho-nip-q-stat-brgys-val');
-    const elTarget = document.getElementById('cho-nip-q-stat-target-val');
+    const elCatchment = document.getElementById('cho-nip-q-stat-catchment-val');
+    const elCard2Sub = document.getElementById('cho-nip-q-stat-card2-sub');
     const elFic = document.getElementById('cho-nip-q-stat-fic-val');
     const elCov = document.getElementById('cho-nip-q-stat-cov-val');
     const elDonePill = document.getElementById('cho-nip-q-completion-pill');
 
-    if (elBrgys) AppAnimations.counter.rollTo(elBrgys, kpi.totalBarangays, { duration: 600 });
-    if (elTarget) AppAnimations.counter.rollTo(elTarget, kpi.targetSum, { duration: 750 });
-    if (elFic) AppAnimations.counter.rollTo(elFic, kpi.ficAccomplished, { duration: 750 });
-    if (elCov) AppAnimations.counter.rollTo(elCov, kpi.coveragePct, { duration: 750, decimals: 1, suffix: '%' });
+    if (elBrgys) {
+      if (this.activeTab === 'monthly') {
+        if (elCard1Label) elCard1Label.textContent = 'Active Month';
+        if (elCard1Sub) elCard1Sub.textContent = `${kpi.totalBarangays} Barangays • ${this.activeQuarter}`;
+        elBrgys.textContent = this.activeMonth || 'JANUARY';
+      } else {
+        if (elCard1Label) elCard1Label.textContent = 'Active Barangays';
+        if (elCard1Sub) elCard1Sub.textContent = '8 CHO Catchments';
+        AppAnimations.counter.rollTo(elBrgys, kpi.totalBarangays, { duration: 600 });
+      }
+    }
+    if (elCatchment) {
+      elCatchment.textContent = this.activeCatchment === 'ALL' ? 'All (8 CHO)' : this.activeCatchment;
+    }
+    if (elCard2Sub) {
+      elCard2Sub.textContent = `Target: ${kpi.targetSum.toLocaleString()}`;
+    }
     if (elDonePill) {
       elDonePill.textContent = `FINISHED: ${kpi.finishedCount}/${kpi.totalBarangays} (${this.activeMonth})`;
     }
@@ -542,11 +697,10 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
       cols = [
         { key: 'row_index', label: '#', align: 'left' },
         { key: 'barangay', label: 'Barangay', align: 'left' },
-        { key: 'catchment', label: 'Catchment', align: 'left' },
-        { key: 'target', label: 'Monthly Target', align: 'right' },
         { key: 'male', label: 'Male', align: 'right' },
         { key: 'female', label: 'Female', align: 'right' },
         { key: 'total', label: 'Total', align: 'right' },
+        { key: 'target', label: 'Monthly Target', align: 'right' },
         { key: 'pct', label: 'Coverage %', align: 'right' },
         { key: null, label: 'Action', align: 'center' }
       ];
@@ -634,16 +788,15 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     const html = slice.map((r) => {
       if (this.activeTab === 'monthly') {
         return `
-          <tr class="bg-white border-b border-slate-100 hover:bg-blue-50/70 transition-colors">
+          <tr class="bg-white border-b border-slate-100 hover:bg-blue-50/70 transition-colors" data-q-barangay="${this.escapeHtml(r.barangay)}">
             <td class="px-4 py-3 text-center font-mono text-xs text-slate-500">${r.row_index}</td>
             <td class="px-4 py-3 text-center font-bold text-slate-900 whitespace-nowrap bg-slate-50/80">${this.escapeHtml(r.barangay)}</td>
-            <td class="px-4 py-3 text-center text-xs text-slate-600 whitespace-nowrap">${this.escapeHtml(r.catchment)}</td>
-            <td class="px-4 py-3 text-center font-money text-slate-700 bg-slate-50/80">${r.target.toFixed(1)}</td>
             <td class="px-4 py-3 text-center font-money text-slate-800">${r.male.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money text-slate-800 bg-slate-50/80">${r.female.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money font-bold text-cho-blue-900">${r.total.toLocaleString()}</td>
-            <td class="px-4 py-3 text-center bg-slate-50/80">${this.formatCoverageBadge(r.pct)}</td>
-            <td class="px-4 py-3 text-center whitespace-nowrap">
+            <td class="px-4 py-3 text-center font-money text-slate-700 bg-slate-50/80">${r.target.toFixed(1)}</td>
+            <td class="px-4 py-3 text-center">${this.formatCoverageBadge(r.pct)}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap bg-slate-50/80">
               <button type="button" data-q-edit-brgy="${r.barangay_id}" data-q-edit-quarter="${r.quarter}" data-q-edit-month="${r.month}"
                       class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg cursor-pointer transition-colors">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

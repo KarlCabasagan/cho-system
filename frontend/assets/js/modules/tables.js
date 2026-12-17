@@ -522,7 +522,15 @@ export class MarawiPopulationTable extends BaseExcelTable {
     const isStaleMockPop = cachedPop?.source_file === mockData.source_file
       && cachedPop?.meta?.updatedAt !== mockData.meta?.updatedAt;
 
-    if (!cachedPop || !Array.isArray(cachedPop.rows) || cachedPop.rows.length === 0 || isStaleMockPop) {
+    const isIncompletePopCache = Array.isArray(cachedPop?.rows)
+      && cachedPop.rows.length > 0
+      && cachedPop.rows.every((r) =>
+        Number(r.household_pop || 0) === 0
+        && Number(r.nip_pop || 0) === 0
+        && Number(r.nip_target || 0) === 0
+      );
+
+    if (!cachedPop || !Array.isArray(cachedPop.rows) || cachedPop.rows.length === 0 || isStaleMockPop || isIncompletePopCache) {
       cachedPop = mockData;
       cacheApi?.save?.(mockData);
     }
@@ -598,12 +606,9 @@ export class MarawiPopulationTable extends BaseExcelTable {
     const elRefTotal = document.getElementById('cho-nip-pop-stat-regional-total-val');
 
     const isRegional = isRegionalPopScope();
-    const refCache = isRegional
-      ? Storage.nipPopulationCache?.get?.()
-      : Storage.nipRegionalPopulationCache?.get?.();
     const refMock = isRegional ? MOCK_NIP_POPULATION : MOCK_NIP_REGIONAL_POPULATION;
-    const refRecords = refCache?.rows?.length || refMock.rows.length;
-    const refTotal = refCache?.citySummary?.totalPop ?? refMock.citySummary.totalPop;
+    const refRecords = refMock.rows.length;
+    const refTotal = refMock.citySummary.totalPop;
 
     if (elRecords) AppAnimations.counter.rollTo(elRecords, this.rows.length, { duration: 650 });
     if (elTotal) AppAnimations.counter.rollTo(elTotal, this.citySummary.totalPop, { duration: 850 });
@@ -972,12 +977,9 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     const elRefTotal = document.getElementById('cho-nip-pop-stat-regional-total-val');
 
     const isRegional = isRegionalPopScope();
-    const refU1Cache = isRegional
-      ? Storage.nipUnderOnePopulationCache?.get?.()
-      : Storage.nipRegionalUnderOneCache?.get?.();
     const refU1Mock = isRegional ? MOCK_NIP_UNDER1_POPULATION : MOCK_NIP_REGIONAL_UNDER1_POPULATION;
-    const refRecords = refU1Cache?.rows?.length || refU1Mock.rows.length;
-    const refTotal = refU1Cache?.citySummary?.total ?? refU1Mock.citySummary.total;
+    const refRecords = refU1Mock.rows.length;
+    const refTotal = refU1Mock.citySummary.total;
 
     if (elRecords) AppAnimations.counter.rollTo(elRecords, this.rows.length, { duration: 650 });
     if (elTotal) AppAnimations.counter.rollTo(elTotal, this.citySummary.total, { duration: 850 });

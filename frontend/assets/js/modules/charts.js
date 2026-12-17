@@ -78,6 +78,22 @@ export const Charts = {
     slidebar.addEventListener('cho:chart-slidebar-change', refreshWidth);
   },
 
+  syncNipChartsSkeletonLayout() {
+    const topWrap = document.getElementById('cho-nip-charts-skeleton-top');
+    const skel2 = document.getElementById('cho-nip-charts-skeleton-2');
+    if (!topWrap) return;
+
+    const prefs = Storage.nipChartPreferences?.get?.() || { expanded: true, seeMoreVisible: true };
+    const isGrid = prefs.expanded === false;
+
+    ['grid', 'grid-cols-1', 'lg:grid-cols-2'].forEach((cls) => topWrap.classList.toggle(cls, isGrid));
+    ['flex', 'flex-col'].forEach((cls) => topWrap.classList.toggle(cls, !isGrid));
+
+    if (skel2) {
+      skel2.classList.toggle('hidden', !isGrid && prefs.seeMoreVisible === false);
+    }
+  },
+
   initOutpatientAreaChart() {
     const el = document.getElementById('cho-chart-outpatient-area');
     if (!el || typeof ApexCharts === 'undefined') return;
@@ -307,9 +323,10 @@ export const Charts = {
       activeMetaEl.textContent = `Year ${kpiData.active_year || 2026} • Quarter ${kpiData.active_quarter || 'Q1'} • ${kpiData.antigens?.length || 18} Antigens Monitored • 74 Master Barangays`;
     }
 
-    // Show Flowbite bar & donut chart skeleton briefly, then reveal live ApexCharts
+    // Show Flowbite bar & donut chart skeleton briefly (matching saved Enlarged/2x1 preference), then reveal live ApexCharts
     if (canvasPlaceholder) canvasPlaceholder.classList.add('hidden');
     if (chartsSkeleton && chartsContainer) {
+      this.syncNipChartsSkeletonLayout();
       chartsContainer.classList.add('hidden');
       chartsSkeleton.classList.remove('hidden');
       setTimeout(() => {
@@ -381,6 +398,7 @@ export const Charts = {
     if (canvasPlaceholder) canvasPlaceholder.classList.add('hidden');
 
     if (chartsSkeleton && chartsContainer) {
+      this.syncNipChartsSkeletonLayout();
       chartsContainer.classList.add('hidden');
       chartsSkeleton.classList.remove('hidden');
       setTimeout(() => {
@@ -1081,7 +1099,7 @@ export const Charts = {
 
     const validAntigens = antigens.filter((a) => a.name && a.name.trim() !== '');
     const { categories, series, years } = this.buildAntigenYearlySeries(validAntigens);
-    const chartHeight = Math.max(540, categories.length * Math.max(2, years.length) * 26);
+    const chartHeight = Math.max(600, categories.length * Math.max(2, years.length) * 30);
 
     const isDark = this.isDark();
     const options = {
@@ -1101,10 +1119,18 @@ export const Charts = {
       plotOptions: {
         bar: {
           horizontal: true,
-          barHeight: '76%',
-          borderRadius: 4,
+          barHeight: '82%',
+          borderRadius: 5,
           borderRadiusApplication: 'end',
-          dataLabels: { position: 'center' }
+          dataLabels: { position: 'bottom' }
+        }
+      },
+      states: {
+        hover: {
+          filter: {
+            type: 'darken',
+            value: 0.14
+          }
         }
       },
       stroke: {
@@ -1113,18 +1139,18 @@ export const Charts = {
         colors: [isDark ? '#0f172a' : '#ffffff']
       },
       fill: {
-        opacity: 0.95
+        opacity: 0.96
       },
       dataLabels: {
         enabled: true,
         textAnchor: 'start',
-        offsetX: 6,
+        offsetX: 12,
         dropShadow: {
           enabled: true,
           top: 1,
           left: 1,
           blur: 2,
-          opacity: 0.45
+          opacity: 0.5
         },
         formatter: (val, opts) => {
           const yr = opts?.w?.globals?.seriesNames?.[opts.seriesIndex] || '';
@@ -1132,7 +1158,7 @@ export const Charts = {
         },
         style: {
           colors: ['#ffffff'],
-          fontSize: '11px',
+          fontSize: '13px',
           fontWeight: 800
         }
       },
@@ -1179,12 +1205,51 @@ export const Charts = {
         theme: isDark ? 'dark' : 'light',
         shared: true,
         intersect: false,
-        y: {
-          formatter: (val, { dataPointIndex }) => {
-            const target = Number(validAntigens[dataPointIndex]?.target || 0);
-            const pct = target > 0 ? ((Number(val || 0) / target) * 100).toFixed(1) : '0.0';
-            return `${Number(val || 0).toLocaleString()} (${pct}%)`;
-          }
+        custom: ({ series: s, dataPointIndex, w }) => {
+          const antigenName = categories[dataPointIndex] || 'Antigen';
+          const target = Number(validAntigens[dataPointIndex]?.target || 0);
+          const colors = w?.globals?.colors || ['#007a64', '#005bf8'];
+          const names = w?.globals?.seriesNames || years;
+          const prevVal = Number(s?.[0]?.[dataPointIndex] || 0);
+          const currVal = Number(s?.[1]?.[dataPointIndex] ?? prevVal);
+          const diff = currVal - prevVal;
+          const diffSign = diff > 0 ? '+' : '';
+          const diffClass = diff > 0
+            ? 'text-emerald-600 bg-emerald-50 border-emerald-200'
+            : diff < 0
+              ? 'text-rose-600 bg-rose-50 border-rose-200'
+              : 'text-slate-600 bg-slate-100 border-slate-200';
+
+          const rowsHtml = names.map((yr, idx) => {
+            const val = Number(s?.[idx]?.[dataPointIndex] || 0);
+            const pct = target > 0 ? ((val / target) * 100).toFixed(1) : '0.0';
+            const dotColor = colors[idx] || '#0f3b82';
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:3px 0;">
+                <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px;">
+                  <span style="width:9px;height:9px;border-radius:9999px;background:${dotColor};display:inline-block;"></span>
+                  ${yr}
+                </span>
+                <span style="font-weight:800;font-size:12px;font-variant-numeric:tabular-nums;">
+                  ${val.toLocaleString()} <span style="opacity:0.75;font-weight:600;">(${pct}%)</span>
+                </span>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div style="padding:10px 12px;min-width:210px;border-radius:10px;box-shadow:0 10px 25px -5px rgba(15,23,42,0.18);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid ${isDark ? '#334155' : '#e2e8f0'};">
+                <span style="font-weight:800;font-size:12px;">${antigenName}</span>
+                <span class="${diffClass}" style="font-size:10px;font-weight:800;padding:1px 6px;border-radius:9999px;border:1px solid;">${diffSign}${diff.toLocaleString()} YoY</span>
+              </div>
+              ${rowsHtml}
+              <div style="margin-top:6px;padding-top:5px;border-top:1px dashed ${isDark ? '#334155' : '#e2e8f0'};font-size:10px;opacity:0.8;display:flex;justify-content:space-between;">
+                <span>Annual Target</span>
+                <strong>${target.toLocaleString()}</strong>
+              </div>
+            </div>
+          `;
         }
       },
       responsive: [
@@ -1198,7 +1263,8 @@ export const Charts = {
               }
             },
             dataLabels: {
-              style: { fontSize: '10px' }
+              offsetX: 8,
+              style: { fontSize: '11.5px', fontWeight: 800 }
             },
             legend: {
               position: 'bottom',
@@ -1362,32 +1428,44 @@ export const Charts = {
     const renderCard = (item, showPrefix = false) => {
       const prevLabel = showPrefix ? `${item.label} ${prevYear}` : prevYear;
       const recLabel = showPrefix ? `${item.label} ${recentYear}` : recentYear;
+      const pctDelta = item.recPct - item.prevPct;
+      const deltaSymbol = pctDelta > 0 ? '▲' : pctDelta < 0 ? '▼' : '•';
+      const deltaSign = pctDelta > 0 ? '+' : '';
+      const deltaBadgeCls = pctDelta > 0
+        ? 'bg-emerald-400/25 text-white border-emerald-200/40'
+        : pctDelta < 0
+          ? 'bg-rose-400/25 text-white border-rose-200/40'
+          : 'bg-white/20 text-white/90 border-white/25';
+
       return `
-        <div class="group relative overflow-hidden rounded-xl ${item.accent} text-white p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-3">
+        <div class="group relative overflow-hidden rounded-xl ${item.accent} text-white p-4 shadow-sm hover:-translate-y-0.5 hover:shadow-lg transition-all duration-300 flex flex-col justify-between gap-3 border border-white/15">
           <svg class="absolute right-2 bottom-1.5 w-16 h-16 text-white/20 pointer-events-none transform -rotate-6 group-hover:scale-110 group-hover:rotate-0 transition-transform duration-500 ease-out" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             ${item.svgPath || ''}
           </svg>
           <div class="relative z-10 flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider">${item.label}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20">${prevYear} vs ${recentYear}</span>
+            <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider drop-shadow-xs">${item.label}</span>
+            <span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${deltaBadgeCls}">
+              <span>${deltaSymbol}</span>
+              <span>${deltaSign}${pctDelta}% YoY</span>
+            </span>
           </div>
-          <div class="relative z-10 space-y-2">
+          <div class="relative z-10 space-y-2.5 bg-black/10 rounded-lg p-2.5 border border-white/10">
             <div class="space-y-1">
               <div class="flex items-center justify-between text-xs font-bold">
-                <span>${prevLabel} : ${item.prevCount.toLocaleString()}</span>
-                <span class="font-mono">${item.prevPct}%</span>
+                <span class="text-white/90">${prevLabel} : <strong class="font-money text-white">${item.prevCount.toLocaleString()}</strong></span>
+                <span class="font-money font-extrabold">${item.prevPct}%</span>
               </div>
-              <div class="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
-                <div class="h-full rounded-full bg-white/90 transition-all duration-300" style="width: ${Math.min(100, item.prevPct)}%"></div>
+              <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
+                <div class="h-full rounded-full bg-white/85 transition-all duration-500" style="width: ${Math.min(100, item.prevPct)}%"></div>
               </div>
             </div>
             <div class="space-y-1">
               <div class="flex items-center justify-between text-xs font-bold">
-                <span>${recLabel} : ${item.recCount.toLocaleString()}</span>
-                <span class="font-mono">${item.recPct}%</span>
+                <span class="text-white/95">${recLabel} : <strong class="font-money text-white">${item.recCount.toLocaleString()}</strong></span>
+                <span class="font-money font-extrabold">${item.recPct}%</span>
               </div>
-              <div class="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
-                <div class="h-full rounded-full bg-white transition-all duration-300" style="width: ${Math.min(100, item.recPct)}%"></div>
+              <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
+                <div class="h-full rounded-full bg-white transition-all duration-500" style="width: ${Math.min(100, item.recPct)}%"></div>
               </div>
             </div>
           </div>
@@ -1396,19 +1474,28 @@ export const Charts = {
     };
 
     gridEl.innerHTML = `
-      <div class="space-y-2">
-        <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">Infants aged 0-5 months</h4>
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 tracking-tight">Infants aged 0-5 months</h4>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">3 Vaccines</span>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           ${page1Items.map((it) => renderCard(it, false)).join('')}
         </div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="space-y-2">
-          <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">Infants aged 6-11 months</h4>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 tracking-tight">Infants aged 6-11 months</h4>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">MMR1</span>
+          </div>
           ${renderCard(mmr1Item, true)}
         </div>
-        <div class="space-y-2">
-          <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">Infants aged 12-59 months</h4>
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 tracking-tight">Infants aged 12-59 months</h4>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">MMR2</span>
+          </div>
           ${renderCard(mmr2Item, true)}
         </div>
       </div>

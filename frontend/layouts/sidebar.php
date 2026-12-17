@@ -147,14 +147,6 @@
                      </li>
                   </ul>
                </li>
-               <li id="cho-sidebar-subitem-nip-reports" data-sidebar-parent="NIP Program Info">
-                  <a href="<?= url('/frontend/pages/NIP/quarterly/') ?>" id="cho-sidebar-link-nip-reports" data-tooltip-target="cho-sidebar-tip-nip-reports" data-tooltip-placement="right" class="flex items-center p-2 text-xs font-semibold text-white/90 rounded-base hover:bg-white/10 hover:text-white transition-colors group">
-                     <svg id="cho-sidebar-icon-nip-reports" class="w-4 h-4 me-2 text-white/85 transition duration-75 group-hover:text-white" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                     </svg>
-                     Quarterly Reports
-                  </a>
-               </li>
                <li id="cho-sidebar-subitem-nip-stock" data-sidebar-parent="NIP Program Info">
                   <a href="#" id="cho-sidebar-link-nip-stock" data-tooltip-target="cho-sidebar-tip-nip-stock" data-tooltip-placement="right" class="flex items-center p-2 text-xs font-semibold text-white/90 rounded-base hover:bg-white/10 hover:text-white transition-colors group">
                      <svg class="w-4 h-4 me-2 text-white/85 group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -196,6 +188,14 @@
                         <path d="M16 14l1 3" />
                      </svg>
                      <span class="truncate">Newborns Baby</span>
+                  </a>
+               </li>
+               <li id="cho-sidebar-subitem-nip-reports" data-sidebar-parent="NIP Program Inputs">
+                  <a href="<?= url('/frontend/pages/NIP/quarterly/') ?>" id="cho-sidebar-link-nip-reports" data-tooltip-target="cho-sidebar-tip-nip-reports" data-tooltip-placement="right" class="flex items-center p-2 text-xs font-semibold text-white/90 rounded-base hover:bg-white/10 hover:text-white transition-colors group">
+                     <svg id="cho-sidebar-icon-nip-reports" class="w-4 h-4 me-2 shrink-0 text-white/85 transition duration-75 group-hover:text-white" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                     </svg>
+                     <span class="truncate">Quarterly Reports</span>
                   </a>
                </li>
             </ul>
@@ -280,7 +280,7 @@
       <div class="tooltip-arrow" data-popper-arrow></div>
    </div>
    <div id="cho-sidebar-tip-nip-reports" role="tooltip" class="absolute z-50 invisible inline-block px-2.5 py-1.5 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-lg opacity-0 tooltip whitespace-nowrap">
-      NIP Program Info &rarr; Quarterly Reports
+      NIP Program Inputs &rarr; Quarterly Reports
       <div class="tooltip-arrow" data-popper-arrow></div>
    </div>
    <div id="cho-sidebar-tip-nip-stock" role="tooltip" class="absolute z-50 invisible inline-block px-2.5 py-1.5 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-lg opacity-0 tooltip whitespace-nowrap">

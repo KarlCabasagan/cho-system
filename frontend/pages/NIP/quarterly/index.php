@@ -47,74 +47,74 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
     <!-- COMPACT SUMMARY STATS (Mirrors NIP Population #cho-nip-pop-stats-grid) -->
     <div id="cho-nip-q-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-        <!-- Card 1: Active Barangays -->
+        <!-- Card 1: Active Month / Barangays -->
         <div class="group relative overflow-hidden rounded-none p-5 bg-[#005bf8] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
-            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip1.webp') ?>" alt="Active Barangays"
+            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip1.webp') ?>" alt="Active Month"
                  class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 transition-all duration-500 ease-out pointer-events-none" />
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90">Active Barangays</span>
+                    <span id="cho-nip-q-stat-card1-label" class="text-[11px] font-bold uppercase tracking-wider text-white/90">Active Month</span>
                     <span class="text-xs font-black tracking-widest text-white/60">01</span>
                 </div>
-                <div id="cho-nip-q-stat-brgys-val" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">74</div>
+                <div id="cho-nip-q-stat-brgys-val" class="font-money text-2xl sm:text-3xl font-black text-white tracking-tight mt-1 uppercase">JANUARY</div>
                 <div class="w-full border-t border-white/20 my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">8 CHO Catchments</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">✓ Per Brgy Matrix</span>
+                    <span id="cho-nip-q-stat-card1-sub" class="text-[11px] font-medium text-white/80">74 Barangays &bull; 8 Catchments</span>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">✓ Monthly Fetch</span>
                 </div>
             </div>
         </div>
 
-        <!-- Card 2: Quarterly Eligible Target -->
+        <!-- Card 2: Active Catchment Scope -->
         <div class="group relative overflow-hidden rounded-none p-5 bg-[#e66a00] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
-            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip2.webp') ?>" alt="Quarterly Eligible Target"
+            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip2.webp') ?>" alt="Active Catchment"
                  class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 transition-all duration-500 ease-out pointer-events-none" />
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90">Quarter Eligible Target</span>
+                    <span id="cho-nip-q-stat-card2-label" class="text-[11px] font-bold uppercase tracking-wider text-white/90">Catchment Scope</span>
                     <span class="text-xs font-black tracking-widest text-white/60">02</span>
                 </div>
-                <div id="cho-nip-q-stat-target-val" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">-</div>
+                <div id="cho-nip-q-stat-catchment-val" class="font-money text-2xl sm:text-3xl font-black text-white tracking-tight mt-1 truncate">All (8 CHO)</div>
                 <div class="w-full border-t border-white/20 my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">Q Target (Year / 4)</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">🎯 Cohort Quota</span>
+                    <span id="cho-nip-q-stat-card2-sub" class="text-[11px] font-medium text-white/80">Target: -</span>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">📍 Catchment Filter</span>
                 </div>
             </div>
         </div>
 
-        <!-- Card 3: Quarter FIC Accomplished -->
+        <!-- Card 3: All Ages Local Pop (Populated on Row Hover) -->
         <div class="group relative overflow-hidden rounded-none p-5 bg-[#007a64] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
-            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip3.webp') ?>" alt="Quarter FIC Accomplished"
+            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip3.webp') ?>" alt="All Ages Local Pop"
                  class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 transition-all duration-500 ease-out pointer-events-none" />
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90">Quarter FIC Accomplished</span>
+                    <span id="cho-nip-q-stat-card3-label" class="text-[11px] font-bold uppercase tracking-wider text-white/90">All Ages Local Pop</span>
                     <span class="text-xs font-black tracking-widest text-white/60">03</span>
                 </div>
-                <div id="cho-nip-q-stat-fic-val" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">-</div>
+                <div id="cho-nip-q-stat-fic-val" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">&mdash;</div>
                 <div class="w-full border-t border-white/20 my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">Auto-Summed (M + F)</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">✓ 17. FIC Total</span>
+                    <span id="cho-nip-q-stat-card3-sub" class="text-[11px] font-medium text-white/80 truncate">Hover a barangay row</span>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white shrink-0">👥 Local Pop</span>
                 </div>
             </div>
         </div>
 
-        <!-- Card 4: Quarter FIC Coverage % -->
+        <!-- Card 4: Under 1 Local Pop (Populated on Row Hover) -->
         <div class="group relative overflow-hidden rounded-none p-5 bg-[#c00030] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
-            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip4.webp') ?>" alt="Quarter FIC Coverage"
+            <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip4.webp') ?>" alt="Under 1 Local Pop"
                  class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 transition-all duration-500 ease-out pointer-events-none" />
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90">Quarter FIC Coverage</span>
+                    <span id="cho-nip-q-stat-card4-label" class="text-[11px] font-bold uppercase tracking-wider text-white/90">Under 1 Local Pop</span>
                     <span class="text-xs font-black tracking-widest text-white/60">04</span>
                 </div>
-                <div id="cho-nip-q-stat-cov-val" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">-</div>
+                <div id="cho-nip-q-stat-cov-val" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">&mdash;</div>
                 <div class="w-full border-t border-white/20 my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">Benchmark: 95.0%</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">📊 Live Rollup</span>
+                    <span id="cho-nip-q-stat-card4-sub" class="text-[11px] font-medium text-white/80 truncate">Hover a barangay row</span>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white shrink-0">👶 Under 1</span>
                 </div>
             </div>
         </div>
@@ -174,9 +174,6 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </select>
                 <select id="cho-nip-q-catchment-filter"
                         class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 px-3 py-2.5 cursor-pointer">
-                </select>
-                <select id="cho-nip-q-antigen-filter"
-                        class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 px-3 py-2.5 cursor-pointer max-w-[230px]">
                 </select>
             </div>
         </div>

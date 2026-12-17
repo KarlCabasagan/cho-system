@@ -233,7 +233,7 @@ class DropdownManager {
    */
   initDropdownPersistence() {
     const currentPath = window.location.pathname.toLowerCase();
-    const isNip2Route = currentPath.includes('/nip/newborns');
+    const isNip2Route = currentPath.includes('/nip/newborns') || currentPath.includes('/nip/quarterly');
     const isNipRoute = currentPath.includes('/nip/') && !isNip2Route;
 
     // Query all dropdown toggle buttons with data-collapse-toggle attribute
@@ -452,8 +452,8 @@ class SidebarSearch {
           const saved = Storage.userPreferences.getDropdownState(submenuId, false);
           const path = window.location.pathname.toLowerCase();
           const forceOpen =
-            (submenuId === 'cho-nip-dropdown-menu' && path.includes('/nip/') && !path.includes('/nip/newborns')) ||
-            (submenuId === 'cho-nip-dropdown-menu2' && path.includes('/nip/newborns')) ||
+            (submenuId === 'cho-nip-dropdown-menu' && path.includes('/nip/') && !path.includes('/nip/newborns') && !path.includes('/nip/quarterly')) ||
+            (submenuId === 'cho-nip-dropdown-menu2' && (path.includes('/nip/newborns') || path.includes('/nip/quarterly'))) ||
             (submenuId === 'cho-nip-pop-submenu' && (path.includes('/nip/population') || path.includes('/nip/region')));
           Sidebar.dropdown.applyState(trigger, submenu, saved || forceOpen);
           return;

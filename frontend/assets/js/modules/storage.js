@@ -451,6 +451,34 @@ export const Storage = {
   },
   // END - NipQuarterlyCache
 
+  // START - ActivityLogs: Persists CHO Marawi Portal user activity logs & role preview state
+  activityLogs: {
+    CACHE_KEY: 'cho_activity_logger_entries',
+    ROLE_KEY: 'cho_activity_logger_role_mode',
+
+    save(logs) {
+      if (!Array.isArray(logs)) return;
+      Storage.local.set(this.CACHE_KEY, logs);
+    },
+
+    get() {
+      return Storage.local.get(this.CACHE_KEY, null);
+    },
+
+    setRoleMode(role) {
+      Storage.local.set(this.ROLE_KEY, role || 'superadmin');
+    },
+
+    getRoleMode() {
+      return Storage.local.get(this.ROLE_KEY, 'superadmin');
+    },
+
+    clear() {
+      Storage.local.remove(this.CACHE_KEY);
+    }
+  },
+  // END - ActivityLogs
+
   // START - NipResyncState: Tracks whether an Excel edit/add is pending user Resync & Refresh
   nipResyncState: {
     STATE_KEY: 'cho_nip_pending_resync',
@@ -477,9 +505,10 @@ export const Storage = {
   // START - OfflineSyncDB: IndexedDB subchild layer with pending_sync queue & local TCL records store (zero PWA required)
   offlineSync: {
     DB_NAME: 'cho_marawi_offline_db',
-    DB_VERSION: 1,
+    DB_VERSION: 2,
     STORE_PENDING: 'pending_sync',
     STORE_TCL: 'tcl_records',
+    STORE_QUARTERLY: 'quarterly_session_tallies',
     _dbPromise: null,
 
     // START - openDb: Opens or upgrades the IndexedDB database once and caches the connection
@@ -498,6 +527,9 @@ export const Storage = {
           }
           if (!db.objectStoreNames.contains(this.STORE_TCL)) {
             db.createObjectStore(this.STORE_TCL, { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains(this.STORE_QUARTERLY)) {
+            db.createObjectStore(this.STORE_QUARTERLY, { keyPath: 'id' });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -572,10 +604,80 @@ export const Storage = {
     // START - deleteTclRecord: Removes a NIP2 Target Client List record from IndexedDB
     async deleteTclRecord(id) {
       return this.runStore(this.STORE_TCL, 'readwrite', (store) => store.delete(Number(id)));
-    }
+    },
     // END - deleteTclRecord
+
+    // START - saveQuarterlySession: Persists user-encoded quarterly test tallies in IndexedDB for current session
+    async saveQuarterlySession(talliesByYear = {}) {
+      return this.runStore(this.STORE_QUARTERLY, 'readwrite', (store) =>
+        store.put({ id: 'active_session', talliesByYear, updatedAt: new Date().toISOString() })
+      );
+    },
+    // END - saveQuarterlySession
+
+    // START - getQuarterlySession: Loads user-encoded quarterly test tallies from IndexedDB
+    async getQuarterlySession() {
+      const rec = await this.runStore(this.STORE_QUARTERLY, 'readonly', (store) => store.get('active_session'));
+      return rec?.talliesByYear || null;
+    },
+    // END - getQuarterlySession
+
+    // START - clearSessionData: Wipes temporary IndexedDB quarterly test tallies & tally drafts on logout (keeps static mock data intact)
+    async clearSessionData() {
+      try {
+        await this.runStore(this.STORE_QUARTERLY, 'readwrite', (store) => store.clear());
+      } catch {}
+      try {
+        Storage.nipQuarterlyCache?.clear?.();
+        Storage.nipTallyDraftCache?.clear?.();
+      } catch {}
+    }
+    // END - clearSessionData
   },
   // END - OfflineSyncDB
+
+  // START - nipTallyDraftCache: Temporary 3-minute sessionStorage draft cache for #nip-tally-antigens-list
+  nipTallyDraftCache: {
+    KEY: 'cho_nip_tally_draft',
+    TTL_MS: 3 * 60 * 1000,
+
+    // START - save: Saves current in-progress tally form inputs with timestamp
+    save(draft) {
+      if (!draft || typeof sessionStorage === 'undefined') return;
+      try {
+        sessionStorage.setItem(this.KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));
+      } catch {}
+    },
+    // END - save
+
+    // START - get: Returns saved draft if still within 3-minute TTL, else clears and returns null
+    get() {
+      if (typeof sessionStorage === 'undefined') return null;
+      try {
+        const raw = sessionStorage.getItem(this.KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed?.savedAt || (Date.now() - Number(parsed.savedAt)) > this.TTL_MS) {
+          this.clear();
+          return null;
+        }
+        return parsed;
+      } catch {
+        this.clear();
+        return null;
+      }
+    },
+    // END - get
+
+    // START - clear: Immediately wipes the temporary tally draft
+    clear() {
+      try {
+        sessionStorage.removeItem(this.KEY);
+      } catch {}
+    }
+    // END - clear
+  },
+  // END - nipTallyDraftCache
 
   // START - nipChartPreferences: Persists NIP chart layout (Enlarge vs 2x1 Grid, SEE MORE vs SEE LESS) in a 7-day inactivity cookie
   nipChartPreferences: {

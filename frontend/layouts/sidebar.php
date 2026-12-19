@@ -201,11 +201,24 @@
             </ul>
          </li>
 
-         <li id="cho-sidebar-item-inbox">
-            <a href="#" id="cho-sidebar-link-inbox" class="flex items-center px-3 py-2 text-white/95 rounded-base hover:bg-white/10 hover:text-white group transition-colors">
-               <svg id="cho-sidebar-icon-inbox" class="shrink-0 w-5 h-5 text-white/90 transition duration-75 group-hover:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 13h3.439a.991.991 0 0 1 .908.6 3.978 3.978 0 0 0 7.306 0 .99.99 0 0 1 .908-.6H20M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M4 13l2-9h12l2 9M9 7h6m-7 3h8"/></svg>
-               <span class="flex-1 ms-3 whitespace-nowrap text-sm font-semibold">Inbox</span>
-               <span class="inline-flex items-center justify-center w-5 h-5 ms-2 text-xs font-bold text-fg-danger-strong bg-danger-soft border border-danger-subtle rounded-full">2</span>
+         <li id="cho-sidebar-item-logger">
+            <a href="<?= url('/frontend/pages/logger/') ?>" id="cho-sidebar-link-logger" class="flex items-center px-3 py-2 text-white/95 rounded-base hover:bg-white/10 hover:text-white group transition-colors">
+               <svg id="cho-sidebar-icon-logger" class="shrink-0 w-5 h-5 text-white/90 transition duration-75 group-hover:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/>
+               </svg>
+               <span id="cho-sidebar-label-logger" class="flex-1 ms-3 whitespace-nowrap text-sm font-semibold">Activity Logger</span>
+               <span id="cho-sidebar-logger-badge" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 ms-2 text-xs font-bold text-cho-blue-950 bg-sky-200 border border-sky-300 rounded-full">0</span>
+            </a>
+         </li>
+         <li id="cho-sidebar-item-exports">
+            <a href="<?= url('/frontend/pages/exports/') ?>" id="cho-sidebar-link-exports" class="flex items-center px-3 py-2 text-white/95 rounded-base hover:bg-white/10 hover:text-white group transition-colors">
+               <svg id="cho-sidebar-icon-exports-outline" class="shrink-0 w-5 h-5 text-white/90 transition duration-75 group-hover:hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                  <path stroke="currentColor" stroke-linejoin="round" stroke-width="2" d="M16.444 18H19a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2.556M17 11V5a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v6h10ZM7 15h10v4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-4Z"/>
+               </svg>
+               <svg id="cho-sidebar-icon-exports-solid" class="hidden shrink-0 w-5 h-5 text-white/90 transition duration-75 group-hover:block group-hover:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                  <path fill-rule="evenodd" d="M8 3a2 2 0 0 0-2 2v3h12V5a2 2 0 0 0-2-2H8Zm-3 7a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1v-4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v4h1a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2H5Zm4 11a1 1 0 0 1-1-1v-4h8v4a1 1 0 0 1-1 1H9Z" clip-rule="evenodd"/>
+               </svg>
+               <span id="cho-sidebar-label-exports" class="flex-1 ms-3 whitespace-nowrap text-sm font-semibold">Exports Data</span>
             </a>
          </li>
          <li id="cho-sidebar-item-users">

@@ -9,7 +9,10 @@
 1. **Strict `START` and `END` Comments:** Every new or updated function, method, or subchild module MUST be wrapped with explicit `// START - <name>: <purpose>` and `// END - <name>` comments.
 2. **Subchild OOP Separation:** Never bloat existing classes with unrelated logic. Every new feature/controller must be created as a **separate Subchild Class** (e.g., `NipPopAddDrawer2`, `NipPopEditDrawer2`, `OfflineSyncMonitor`, `DrawerDraftCache`) or a dedicated subchild object (e.g., `Storage.offlineSync`) and registered in its parent manager (`Drawers` / `Storage`).
 3. **UI Framework & Accessibility:**
-   - Use **Flowbite** components (Off-Canvas Drawers with `rounded-l-2xl`, Flowbite Toasts, Flowbite Tooltips, Flowbite `animate-pulse` Skeletons).
+   - Use **Flowbite** components (Off-Canvas Drawers with `rounded-l-2xl`, Flowbite Toasts, Flowbite Tooltips, Flowbite `animate-pulse` Skeletons, and **Flowbite Dropdowns**).
+   - **Never** use unstyled generic `<select>` dropdowns in visible UI:
+     - All visible `<select>` elements across `frontend/pages/*` and `drawer.js` are automatically upgraded by `FlowbiteSelectDropdown` (`Components.initDropdowns()` in `components.js`) into Flowbite dropdown menus (`<button>` + `<div class="rounded-xl shadow-xl"><ul>...</ul></div>`) while preserving the underlying `<select>` ID, `.value`, and `change` events.
+     - For searchable entity pickers (Barangay, Quarter, Month), use the `tcl-add-barangay` / `bindSearchableDropdown` Flowbite dropdown-menu pattern (`hidden` value input + searchable text input + chevron toggle + floating dropdown list).
    - **Never** use SweetAlert2.
    - Design for users aged **35–40+**: readable `text-sm`/`text-base` labels & inputs, comfortable padding, and clear `id` attributes (1–2 words or short kebab-case) on every button, input, and dropdown.
 4. **Images & Media Standard (`.webp` + Lazy Loading):**
@@ -85,3 +88,17 @@ Implemented as a subchild class in `frontend/assets/js/modules/drawer.js`:
 5. **Chart 4 — FIC Completion Status Pie Chart (`#chart-3-fic-status-card` / `#cho-nip-fic-donut-chart`):**
    - Responsive enlarged Pie Chart (`360px` desktop / `300px` mobile) aligned with the left-side Table Chart.
 6. **Flowbite Skeletons:** `#cho-systems-grid-skeleton` (revealed by `NipWorkspaceGate` in `drawer.js`) and `#cho-nip-charts-skeleton` mirror the live grid layout.
+
+---
+
+## 7. Accessibility Readability Hover (Bold + Zoom) & Planned Settings Toggle (`animations.js`)
+**Purpose:** Helps users (especially ages 35–40+ or with impaired eyesight) read compact table headers, table rows, drawer KPIs, and detail tables without manually zooming the browser.
+
+- **Behavior (Enabled by Default via `AppAnimations.readabilityZoom`):**
+  - **Global Tables (`thead th[scope="col"]`, `tbody tr td`):** Hovering any table header or row applies a stronger **extra-bold (`900` / `800`) + enlarged font-size (`0.9rem` header / `0.95rem` row cells) + zoom (`scale(1.08)` header / `scale(1.02)` row)** via `frontend/assets/js/modules/animations.js` (`ReadabilityHoverZoom`) and `frontend/assets/css/style.css` (first reference: `#cho-nip-quarterly-thead` and `#cho-nip-quarterly-table` in `frontend/pages/NIP/quarterly/index.php`).
+  - **Drawers & Detail Panels:** Apply the same bold + enlarged text + zoom hover readability standard to drawer stat cards (`scale(1.07)`, value `1.45rem`, bold `900`) and embedded tables (first reference: `#drawer-nip-tally-view`, specifically `#nip-tally-view-stats` and `#nip-tally-view-table-wrap`).
+  - **Exclusions:** **Do NOT** apply hover zoom/bold effects inside `frontend/pages/exports/` (`#cho-exports-main-container`) so Print, Excel, and CSV previews stay true-to-scale.
+- **Planned Settings Toggle (Future):**
+  - Add a global accessibility preference in **Settings** (e.g., `Hover Zoom & Bold Readability`, **enabled by default** `true`).
+  - When **disabled (`false`)**, remove/suppress all hover zoom and bold-shift effects globally so all headers, rows, and stat cards remain completely static at their default size and weight.
+  - Implementation note: gate CSS/JS hover-zoom classes via a root attribute (e.g., `data-cho-hover-zoom="on" | "off"` on `<html>` or `<body>`) persisted via `Storage` so it applies consistently across every table and drawer.

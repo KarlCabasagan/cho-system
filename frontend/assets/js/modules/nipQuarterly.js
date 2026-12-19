@@ -11,6 +11,7 @@
 import { Storage } from './storage.js';
 import { Notifications } from './notifications.js';
 import { AppAnimations } from './animations.js';
+import { ActivityLogger } from './logger.js';
 import { NIP_ANTIGENS, NIP_CATCHMENTS, MOCK_NIP_QUARTERLY_DATA } from './nipQuarterlyMockData.js';
 import { MOCK_NIP_POPULATION, MOCK_NIP_UNDER1_POPULATION } from './nipMockData.js';
 
@@ -27,6 +28,26 @@ export const QUARTER_MONTHS = {
   ]
 };
 
+// START - computeAutoFicPair: Auto-computes FIC [male, female] from BCG (2) + PENTA (4/5/6) + (OPV (7/8/9) or MCV1 (15)) while preserving higher manual inputs
+export function computeAutoFicPair(record = {}) {
+  const getSex = (agId, sexIdx) => {
+    const pair = record?.[agId];
+    return Array.isArray(pair) ? Math.max(0, Number(pair[sexIdx] || 0)) : 0;
+  };
+  const computeForSex = (sexIdx) => {
+    const bcg = getSex(2, sexIdx);
+    const penta = Math.max(getSex(4, sexIdx), getSex(5, sexIdx), getSex(6, sexIdx));
+    const opv = Math.max(getSex(7, sexIdx), getSex(8, sexIdx), getSex(9, sexIdx));
+    const mcv1 = getSex(15, sexIdx);
+    const third = Math.max(opv, mcv1);
+    const autoFic = (bcg > 0 && penta > 0 && third > 0) ? Math.min(bcg, penta, third) : 0;
+    const manualFic = getSex(17, sexIdx);
+    return Math.max(manualFic, autoFic);
+  };
+  return [computeForSex(0), computeForSex(1)];
+}
+// END - computeAutoFicPair
+
 // =============================================================================
 // PARENT CLASS: BaseQuarterlyEngine
 // Pure JS calculation engine & Storage.nipQuarterlyCache persistence
@@ -34,31 +55,72 @@ export const QUARTER_MONTHS = {
 export class BaseQuarterlyEngine {
   constructor() {
     this.data = null;
+    this.activeYear = String(new Date().getFullYear());
     this.activeQuarter = 'Q1';
     this.activeTab = 'monthly'; // 'monthly' | 'top' | 'fhsis' | 'hl'
     this.activeMonth = 'JANUARY';
     this.activeCatchment = 'ALL';
   }
 
-  // START - loadFromStorage: Loads quarterly data from Storage.nipQuarterlyCache or seeds from MOCK_NIP_QUARTERLY_DATA
+  // START - loadFromStorage: Loads quarterly data from Storage.nipQuarterlyCache or seeds empty-start year-scoped structure
   loadFromStorage() {
     let cached = Storage.nipQuarterlyCache?.get?.();
-    if (!cached || !Array.isArray(cached.barangays) || cached.barangays.length === 0) {
+    const isStaleSeed = cached?.source_file === MOCK_NIP_QUARTERLY_DATA.source_file
+      && cached?.updatedAt !== MOCK_NIP_QUARTERLY_DATA.updatedAt;
+
+    if (!cached || !Array.isArray(cached.barangays) || cached.barangays.length === 0 || isStaleSeed) {
       cached = structuredClone(MOCK_NIP_QUARTERLY_DATA);
+      if (!cached.talliesByYear) {
+        cached.talliesByYear = {};
+        if (cached.year && cached.tallies && Object.keys(cached.tallies).length > 0) {
+          cached.talliesByYear[String(cached.year)] = structuredClone(cached.tallies);
+        }
+      }
       Storage.nipQuarterlyCache?.save?.(cached);
+    }
+    if (!cached.talliesByYear) {
+      cached.talliesByYear = {};
     }
     this.data = cached;
     return this.data;
   }
   // END - loadFromStorage
 
-  // START - persistToStorage: Saves updated tallies to Storage.nipQuarterlyCache
+  // START - getYearTalliesBucket: Returns the quarter-month-barangay tally map for the selected year
+  getYearTalliesBucket(year = this.activeYear) {
+    const yr = String(year || this.activeYear || new Date().getFullYear());
+    if (this.data?.talliesByYear?.[yr]) {
+      return this.data.talliesByYear[yr];
+    }
+    if (String(this.data?.year || '') === yr && this.data?.tallies) {
+      return this.data.tallies;
+    }
+    return {};
+  }
+  // END - getYearTalliesBucket
+
+  // START - persistToStorage: Saves updated tallies to Storage.nipQuarterlyCache and session IndexedDB store
   persistToStorage() {
     if (!this.data) return;
     this.data.updatedAt = new Date().toISOString();
     Storage.nipQuarterlyCache?.save?.(this.data);
+    Storage.offlineSync?.saveQuarterlySession?.(this.data.talliesByYear || {}).catch(() => {});
   }
   // END - persistToStorage
+
+  // START - hydrateSessionFromIndexedDb: Restores user-encoded test tallies from IndexedDB if present
+  async hydrateSessionFromIndexedDb() {
+    try {
+      const saved = await Storage.offlineSync?.getQuarterlySession?.();
+      if (saved && typeof saved === 'object' && Object.keys(saved).length > 0 && this.data) {
+        this.data.talliesByYear = saved;
+        Storage.nipQuarterlyCache?.save?.(this.data);
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+  // END - hydrateSessionFromIndexedDb
 
   // START - getMonthsForQuarter: Returns month list and quarter keys for Q1-Q4 or ANNUAL
   getMonthsForQuarter(quarter = this.activeQuarter) {
@@ -74,9 +136,10 @@ export class BaseQuarterlyEngine {
   }
   // END - getMonthsForQuarter
 
-  // START - getTallyPair: Safely extracts [male, female] for a given (quarter, month, barangayId, antigenId)
-  getTallyPair(quarter, month, barangayId, antigenId) {
-    const pair = this.data?.tallies?.[quarter]?.[month]?.[barangayId]?.[antigenId];
+  // START - getTallyPair: Safely extracts [male, female] for a given (quarter, month, barangayId, antigenId, year)
+  getTallyPair(quarter, month, barangayId, antigenId, year = this.activeYear) {
+    const yrTallies = this.getYearTalliesBucket(year);
+    const pair = yrTallies?.[quarter]?.[month]?.[barangayId]?.[antigenId];
     if (!Array.isArray(pair)) return [0, 0];
     return [Number(pair[0] || 0), Number(pair[1] || 0)];
   }
@@ -92,6 +155,86 @@ export class BaseQuarterlyEngine {
       .replace(/'/g, '&#39;');
   }
   // END - escapeHtml
+
+  // START - findPopulationMatch: Matches a quarterly barangay name against Local Pop / Under 1 rows
+  findPopulationMatch(rows, rawName) {
+    const normalize = (name) => String(name || '')
+      .toLowerCase()
+      .replace(/\b(proper|host|bo\.?)\b/g, '')
+      .replace(/[^a-z0-9]/g, '');
+
+    const aliases = {
+      buadiitowa: 'bitobuadiitowa',
+      buadiparba: 'bitobuadiparba',
+      bubonglumbac: 'bubonglumbac',
+      bubongpunud: 'bubongapunod',
+      bubongpagalamatan: 'bubongapagalamatan',
+      bubongcadayonan: 'bubongacadayonan',
+      sagonsonhost: 'sagonsongan',
+      sagonsonganshelter: 'sagonsonganshelter',
+      mipantao: 'gadonganmapantao',
+      mipantaogadongan: 'gadonganmapantao',
+      tongantongan: 'tongantongan',
+      oloambolong: 'olawaambolong',
+      caloocaneast: 'calocaneast',
+      calooocanwest: 'calocanwest',
+      wawalayancaloocan: 'wawalayancalocan',
+      dimalna: 'dimaluna',
+      rapasun: 'rapasunmsu',
+      luksadatu: 'moriataoloksadato',
+      bacolodchico: 'bacolodchicoproper',
+      fort: 'fort',
+      sugod: 'sugodproper',
+      beyabadamag: 'beyabadamag'
+    };
+
+    const norm = normalize(rawName);
+    const targetNorm = aliases[norm] || norm;
+    return (rows || []).find((r) => {
+      const rn = normalize(r.barangay);
+      return rn === targetNorm || rn.includes(targetNorm) || targetNorm.includes(rn);
+    });
+  }
+  // END - findPopulationMatch
+
+  // START - getUnder1TotalForBarangay: Returns the Under 1 Total Pop from NIP Population cache/mock for a barangay
+  getUnder1TotalForBarangay(brgyName) {
+    if (!brgyName) return 0;
+    const under1Data = Storage.nipUnderOnePopulationCache?.get?.() || MOCK_NIP_UNDER1_POPULATION;
+    const u1Row = this.findPopulationMatch(under1Data?.rows || [], brgyName);
+    return Number(u1Row?.total || 0);
+  }
+  // END - getUnder1TotalForBarangay
+
+  // START - getTargetsForBarangay: Resolves Q Target and Annual Target from NIP Population cache/mock, falling back to quarterly brgy record
+  getTargetsForBarangay(brgy) {
+    const fallbackQ = Number(brgy?.q_target || 0);
+    const fallbackYear = Number(brgy?.year_target || 0);
+    if (!brgy?.name) return { qTarget: fallbackQ, yearTarget: fallbackYear };
+
+    const u1Data = Storage.nipUnderOnePopulationCache?.get?.() || MOCK_NIP_UNDER1_POPULATION;
+    const popData = Storage.nipPopulationCache?.get?.() || MOCK_NIP_POPULATION;
+    const u1Row = this.findPopulationMatch(u1Data?.rows || [], brgy.name);
+    const popRow = this.findPopulationMatch(popData?.rows || [], brgy.name);
+
+    const yearTarget = Math.round(Number(u1Row?.annual_target ?? popRow?.nip_target ?? fallbackYear));
+    const explicitQ = u1Row?.q_target ?? popRow?.q_target;
+    const qTarget = explicitQ !== undefined && explicitQ !== null && Number(explicitQ) > 0
+      ? Math.round(Number(explicitQ))
+      : (yearTarget > 0 ? Math.round(yearTarget / 4) : Math.round(fallbackQ));
+
+    return { qTarget, yearTarget };
+  }
+  // END - getTargetsForBarangay
+
+  // START - getMonthlyTargetForBarangay: Computes Monthly Target from Quarterly (qTarget / 3) or Annual (yearTarget / 12)
+  getMonthlyTargetForBarangay(brgy) {
+    const { qTarget, yearTarget } = this.getTargetsForBarangay(brgy);
+    if (qTarget > 0) return qTarget / 3;
+    if (yearTarget > 0) return yearTarget / 12;
+    return Number(brgy?.month_target || 0);
+  }
+  // END - getMonthlyTargetForBarangay
 
   // START - computeQuarterKpis: Calculates the 4 top KPI cards + completion count (scoped to activeMonth in monthly view)
   computeQuarterKpis() {
@@ -110,9 +253,10 @@ export class BaseQuarterlyEngine {
     let ficAccomplished = 0;
 
     for (const brgy of barangays) {
+      const { qTarget, yearTarget } = this.getTargetsForBarangay(brgy);
       targetSum += isMonthly
-        ? Number(brgy.month_target || 0)
-        : (isAnnual ? Number(brgy.year_target || 0) : Number(brgy.q_target || 0));
+        ? this.getMonthlyTargetForBarangay(brgy)
+        : (isAnnual ? yearTarget : qTarget);
       for (const { q, m } of kpiPairs) {
         const [male, female] = this.getTallyPair(q, m, brgy.id, 17); // 17 = FIC
         ficAccomplished += male + female;
@@ -121,10 +265,11 @@ export class BaseQuarterlyEngine {
 
     const coveragePct = targetSum > 0 ? Number(((ficAccomplished / targetSum) * 100).toFixed(1)) : 0;
 
-    // Completion tracker: how many barangays have any tally recorded in activeMonth
+    // Completion tracker: how many barangays have any tally recorded in activeMonth & activeYear
+    const yrTallies = this.getYearTalliesBucket(this.activeYear);
     let finishedCount = 0;
     for (const brgy of barangays) {
-      const rec = this.data?.tallies?.[activeQ]?.[this.activeMonth]?.[brgy.id];
+      const rec = yrTallies?.[activeQ]?.[this.activeMonth]?.[brgy.id];
       if (rec && Object.keys(rec).length > 0) {
         finishedCount++;
       }
@@ -141,66 +286,84 @@ export class BaseQuarterlyEngine {
   }
   // END - computeQuarterKpis
 
-  // START - computeMonthlyRows: Computes Tab 1 (strictly for activeQuarter & activeMonth, e.g. Q1 & JANUARY)
+  // START - computeMonthlyRows: Computes Tab 1 as ONE row per Barangay (with full antigen breakdown for the View drawer)
   computeMonthlyRows() {
     const barangays = this.data?.barangays || [];
     const monthPairs = this.getMonthsForQuarter(this.activeQuarter);
     const matched = monthPairs.find((p) => p.m === this.activeMonth) || monthPairs[0];
     const qKey = matched.q;
     const mKey = matched.m;
-    const monthTallies = this.data?.tallies?.[qKey]?.[mKey] || {};
+    const yrTallies = this.getYearTalliesBucket(this.activeYear);
+    const monthTallies = yrTallies?.[qKey]?.[mKey] || {};
+    const rows = [];
+    let rowIdx = 1;
 
-    return barangays
-      .filter((brgy) => {
-        const rec = monthTallies[brgy.id];
-        return rec && Object.keys(rec).length > 0;
-      })
-      .map((brgy, idx) => {
-        const rec = monthTallies[brgy.id] || {};
-        const [male, female] = this.getTallyPair(qKey, mKey, brgy.id, 17);
-        const total = male + female;
-        const target = Number(brgy.month_target || 0);
-        const pct = target > 0 ? Number(((total / target) * 100).toFixed(1)) : 0;
+    for (const brgy of barangays) {
+      const rec = monthTallies[brgy.id];
+      if (!rec || Object.keys(rec).length === 0) continue;
 
-        let injectedMale = 0;
-        let injectedFemale = 0;
-        Object.entries(rec).forEach(([agId, pair]) => {
-          const idNum = Number(agId);
-          if (idNum >= 1 && idNum <= 16 && Array.isArray(pair)) {
-            injectedMale += Number(pair[0] || 0);
-            injectedFemale += Number(pair[1] || 0);
-          }
+      const target = this.getMonthlyTargetForBarangay(brgy);
+      const { qTarget, yearTarget } = this.getTargetsForBarangay(brgy);
+      const annualTarget = yearTarget > 0 ? yearTarget : (qTarget > 0 ? qTarget * 4 : 0);
+      const effectiveFic = computeAutoFicPair(rec);
+      const effectiveRec = (effectiveFic[0] > 0 || effectiveFic[1] > 0)
+        ? { ...rec, 17: effectiveFic }
+        : rec;
+
+      const antigens = [];
+      for (const ag of NIP_ANTIGENS) {
+        const pair = effectiveRec[ag.id];
+        if (!Array.isArray(pair)) continue;
+        const mVal = Number(pair[0] || 0);
+        const fVal = Number(pair[1] || 0);
+        if (mVal === 0 && fVal === 0) continue;
+        const tVal = mVal + fVal;
+        antigens.push({
+          id: ag.id,
+          label: String(ag.label || ag.name || '').replace(/^\d+\.\s*/, ''),
+          male: mVal,
+          female: fVal,
+          total: tVal,
+          pct: annualTarget > 0 ? Number(((tVal / annualTarget) * 100).toFixed(1)) : 0
         });
-        if (injectedMale === 0 && injectedFemale === 0) {
-          injectedMale = male;
-          injectedFemale = female;
-        }
+      }
 
-        return {
-          row_index: idx + 1,
-          barangay_id: brgy.id,
-          barangay: brgy.name,
-          catchment: brgy.catchment,
-          injectedMale,
-          injectedFemale,
-          injectedCount: injectedMale + injectedFemale,
-          quarter: qKey,
-          month: mKey,
-          target,
-          male,
-          female,
-          total,
-          pct
-        };
+      if (antigens.length === 0) continue;
+      const primaryAg = antigens.find((a) => a.id === 1) || antigens[0];
+      const male = primaryAg.male;
+      const female = primaryAg.female;
+      const total = primaryAg.total;
+      const pct = primaryAg.pct;
+
+      rows.push({
+        row_index: rowIdx++,
+        barangay_id: brgy.id,
+        barangay: brgy.name,
+        catchment: brgy.catchment,
+        antigen: primaryAg.label,
+        antigens,
+        year: this.activeYear,
+        quarter: qKey,
+        assigned_quarter: this.data?.assignedQuarters?.[this.activeYear]?.[mKey]?.[brgy.id] || '',
+        month: mKey,
+        target,
+        annual_target: annualTarget,
+        male,
+        female,
+        total,
+        pct
       });
+    }
+
+    return rows;
   }
   // END - computeMonthlyRows
 
-  // START - computeQuarterlyTopRows: Computes Tab 2 (Q# TOP per-barangay rollup across 3 months)
-  computeQuarterlyTopRows() {
+  // START - computeQuarterlyTopRows: Computes Tab 2 (Q# TOP 3-month rollup) or Tab 3 (Annual Jan-Dec 12-month combined rollup)
+  computeQuarterlyTopRows(forceAnnual = false) {
     const barangays = this.data?.barangays || [];
-    const monthPairs = this.getMonthsForQuarter(this.activeQuarter);
-    const isAnnual = this.activeQuarter === 'ANNUAL';
+    const isAnnual = forceAnnual || this.activeQuarter === 'ANNUAL';
+    const monthPairs = this.getMonthsForQuarter(isAnnual ? 'ANNUAL' : this.activeQuarter);
 
     return barangays.map((brgy, idx) => {
       let male = 0;
@@ -211,7 +374,8 @@ export class BaseQuarterlyEngine {
         female += fVal;
       }
       const total = male + female;
-      const qTarget = isAnnual ? Number(brgy.year_target || 0) : Number(brgy.q_target || 0);
+      const { qTarget: resolvedQ, yearTarget } = this.getTargetsForBarangay(brgy);
+      const qTarget = isAnnual ? yearTarget : resolvedQ;
       const pct = qTarget > 0 ? Number(((total / qTarget) * 100).toFixed(1)) : 0;
       return {
         row_index: idx + 1,
@@ -220,7 +384,7 @@ export class BaseQuarterlyEngine {
         catchment: brgy.catchment,
         total_pop: brgy.total_pop,
         q_target: qTarget,
-        year_target: brgy.year_target,
+        year_target: yearTarget,
         male,
         female,
         total,
@@ -230,22 +394,24 @@ export class BaseQuarterlyEngine {
   }
   // END - computeQuarterlyTopRows
 
-  // START - computeFhsisSummaryRows: Computes Tab 3 (Q# FHSIS M1 18-antigen city-wide report)
+  // START - computeFhsisSummaryRows: Computes Tab 3 (Q# FHSIS M1 18-antigen report using Local Pop targets & catchment scope)
   computeFhsisSummaryRows() {
     const barangays = this.data?.barangays || [];
     const monthPairs = this.getMonthsForQuarter(this.activeQuarter);
     const isAnnual = this.activeQuarter === 'ANNUAL';
-
-    const eligiblePop = barangays.reduce(
-      (sum, b) => sum + (isAnnual ? Number(b.year_target || 0) : Number(b.q_target || 0)),
-      0
+    const scopedBarangays = barangays.filter(
+      (b) => this.activeCatchment === 'ALL' || b.catchment === this.activeCatchment
     );
+
+    const eligiblePop = scopedBarangays.reduce((sum, b) => {
+      const { qTarget, yearTarget } = this.getTargetsForBarangay(b);
+      return sum + (isAnnual ? yearTarget : qTarget);
+    }, 0);
 
     return NIP_ANTIGENS.map((antigen) => {
       let male = 0;
       let female = 0;
-      for (const brgy of barangays) {
-        if (this.activeCatchment !== 'ALL' && brgy.catchment !== this.activeCatchment) continue;
+      for (const brgy of scopedBarangays) {
         for (const { q, m } of monthPairs) {
           const [mVal, fVal] = this.getTallyPair(q, m, brgy.id, antigen.id);
           male += mVal;
@@ -294,7 +460,8 @@ export class BaseQuarterlyEngine {
     ];
 
     const rows = barangays.map((brgy) => {
-      const target = isAnnual ? Number(brgy.year_target || 0) : Number(brgy.q_target || 0);
+      const { qTarget, yearTarget } = this.getTargetsForBarangay(brgy);
+      const target = isAnnual ? yearTarget : qTarget;
       const metrics = {};
       for (const tr of tracers) {
         let count = 0;
@@ -355,6 +522,18 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     this.bindRowPopulationHover();
     this.bindInfiniteScroll();
     this.refreshAll();
+
+    this.hydrateSessionFromIndexedDb().then((didHydrate) => {
+      if (didHydrate) {
+        this.updateQuarterButtonLabels();
+        this.syncMonthDropdown();
+        this.refreshAll();
+      }
+    });
+
+    window.addEventListener('cho:local-population-updated', () => {
+      this.refreshAll();
+    });
   }
   // END - init
 
@@ -380,45 +559,6 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     const elU1Val = document.getElementById('cho-nip-q-stat-cov-val');
     const elU1Sub = document.getElementById('cho-nip-q-stat-card4-sub');
 
-    const normalize = (name) => String(name || '')
-      .toLowerCase()
-      .replace(/\b(proper|host|bo\.?)\b/g, '')
-      .replace(/[^a-z0-9]/g, '');
-
-    const aliases = {
-      buadiitowa: 'bitobuadiitowa',
-      buadiparba: 'bitobuadiparba',
-      bubonglumbac: 'bubonglumbac',
-      bubongpunud: 'bubongapunod',
-      bubongpagalamatan: 'bubongapagalamatan',
-      bubongcadayonan: 'bubongacadayonan',
-      sagonsonhost: 'sagonsongan',
-      sagonsonganshelter: 'sagonsonganshelter',
-      mipantao: 'gadonganmapantao',
-      mipantaogadongan: 'gadonganmapantao',
-      tongantongan: 'tongantongan',
-      oloambolong: 'olawaambolong',
-      caloocaneast: 'calocaneast',
-      calooocanwest: 'calocanwest',
-      wawalayancaloocan: 'wawalayancalocan',
-      dimalna: 'dimaluna',
-      rapasun: 'rapasunmsu',
-      luksadatu: 'moriataoloksadato',
-      bacolodchico: 'bacolodchicoproper',
-      fort: 'fort',
-      sugod: 'sugodproper',
-      beyabadamag: 'beyabadamag'
-    };
-
-    const findMatch = (rows, rawName) => {
-      const norm = normalize(rawName);
-      const targetNorm = aliases[norm] || norm;
-      return rows.find((r) => {
-        const rn = normalize(r.barangay);
-        return rn === targetNorm || rn.includes(targetNorm) || targetNorm.includes(rn);
-      });
-    };
-
     const resetCards = () => {
       if (elAllVal) elAllVal.textContent = '—';
       if (elAllSub) elAllSub.textContent = 'Hover a barangay row';
@@ -439,8 +579,8 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
 
       const allAgesData = Storage.nipPopulationCache?.get?.() || MOCK_NIP_POPULATION;
       const under1Data = Storage.nipUnderOnePopulationCache?.get?.() || MOCK_NIP_UNDER1_POPULATION;
-      const allRow = findMatch(allAgesData?.rows || [], brgyName);
-      const u1Row = findMatch(under1Data?.rows || [], brgyName);
+      const allRow = this.findPopulationMatch(allAgesData?.rows || [], brgyName);
+      const u1Row = this.findPopulationMatch(under1Data?.rows || [], brgyName);
 
       if (elAllVal) {
         elAllVal.textContent = allRow ? Number(allRow.nip_pop || 0).toLocaleString() : '—';
@@ -475,7 +615,8 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
       const qKey = btn.dataset.nipQuarterBtn;
       if (!qKey || qKey === 'ANNUAL') return;
 
-      const qTallies = this.data?.tallies?.[qKey] || {};
+      const yrTallies = this.getYearTalliesBucket(this.activeYear);
+      const qTallies = yrTallies?.[qKey] || {};
       const populatedMonths = Object.keys(qTallies).filter((m) => Object.keys(qTallies[m] || {}).length > 0);
       const fallbackMonths = QUARTER_MONTHS[qKey] || [];
       const months = populatedMonths.length ? populatedMonths : fallbackMonths;
@@ -493,10 +634,22 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
 
   // START - syncMonthDropdown: Updates Month dropdown options whenever activeQuarter changes
   syncMonthDropdown() {
+    const yearSel = document.getElementById('cho-nip-q-year-filter');
+    if (yearSel) {
+      this.activeYear = yearSel.value || this.activeYear;
+      yearSel.addEventListener('change', () => {
+        this.activeYear = yearSel.value || String(new Date().getFullYear());
+        this.updateQuarterButtonLabels();
+        this.syncMonthDropdown();
+        this.refreshAll();
+      });
+    }
+
     const monthSel = document.getElementById('cho-nip-q-month-filter');
     if (!monthSel) return;
 
-    const qTallies = this.data?.tallies?.[this.activeQuarter] || {};
+    const yrTallies = this.getYearTalliesBucket(this.activeYear);
+    const qTallies = yrTallies?.[this.activeQuarter] || {};
     const populatedMonths = this.activeQuarter !== 'ANNUAL'
       ? Object.keys(qTallies).filter((m) => Object.keys(qTallies[m] || {}).length > 0)
       : [];
@@ -538,6 +691,17 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
       });
     });
 
+    const yearSel = document.getElementById('cho-nip-q-year-filter');
+    if (yearSel) {
+      this.activeYear = yearSel.value || this.activeYear;
+      yearSel.addEventListener('change', () => {
+        this.activeYear = yearSel.value || String(new Date().getFullYear());
+        this.updateQuarterButtonLabels();
+        this.syncMonthDropdown();
+        this.refreshAll();
+      });
+    }
+
     const monthSel = document.getElementById('cho-nip-q-month-filter');
     monthSel?.addEventListener('change', () => {
       this.activeMonth = monthSel.value;
@@ -567,17 +731,66 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
       searchInput?.focus();
     });
 
-    // Delegated click handler for Edit Tally button in Monthly Tally view
+    // Delegated click handler: Edit button opens Encode drawer, Archive removes tally, clicking row opens View Antigen drawer
     this.tbodyEl.addEventListener('click', (e) => {
       const editBtn = e.target.closest('[data-q-edit-brgy]');
-      if (!editBtn) return;
-      const brgyId = Number(editBtn.dataset.qEditBrgy);
-      const qKey = editBtn.dataset.qEditQuarter || (this.activeQuarter === 'ANNUAL' ? 'Q1' : this.activeQuarter);
-      const mKey = editBtn.dataset.qEditMonth || this.activeMonth;
-      window.CHO?.Drawers?.tallyEncode?.openForBarangay?.(brgyId, qKey, mKey);
+      if (editBtn) {
+        const brgyId = Number(editBtn.dataset.qEditBrgy);
+        const qKey = editBtn.dataset.qEditQuarter || '';
+        const mKey = editBtn.dataset.qEditMonth || this.activeMonth;
+        window.CHO?.Drawers?.tallyEncode?.openForBarangay?.(brgyId, qKey, mKey, this.activeYear);
+        return;
+      }
+
+      const archiveBtn = e.target.closest('[data-q-archive-brgy]');
+      if (archiveBtn) {
+        const brgyId = Number(archiveBtn.dataset.qArchiveBrgy);
+        const qKey = archiveBtn.dataset.qArchiveQuarter || (this.activeQuarter === 'ANNUAL' ? 'Q1' : this.activeQuarter);
+        const mKey = archiveBtn.dataset.qArchiveMonth || this.activeMonth;
+        const brgyName = archiveBtn.dataset.qArchiveName || 'Barangay';
+        this.archiveBarangayTally(brgyId, qKey, mKey, brgyName);
+        return;
+      }
+
+      if (this.activeTab === 'monthly') {
+        const tr = e.target.closest('tr[data-q-brgy-id]');
+        if (!tr) return;
+        const brgyId = Number(tr.dataset.qBrgyId);
+        const matchedRow = this.filteredRows.find((item) => Number(item.barangay_id) === brgyId);
+        if (matchedRow) {
+          window.CHO?.Drawers?.tallyView?.openForRow?.(matchedRow);
+        }
+      }
     });
   }
   // END - bindControls
+
+  // START - archiveBarangayTally: Archives (removes) a Barangay's tally for the active Year/Month and updates reports
+  archiveBarangayTally(brgyId, qKey, mKey, brgyName = 'Barangay') {
+    if (!brgyId) return;
+    const yr = this.activeYear;
+    if (!window.confirm(`Archive ${brgyName} tally for ${mKey} ${yr}?`)) return;
+
+    const yrTallies = this.data?.talliesByYear?.[yr];
+    if (yrTallies?.[qKey]?.[mKey]?.[brgyId]) {
+      delete yrTallies[qKey][mKey][brgyId];
+    }
+    if (this.data?.assignedQuarters?.[yr]?.[mKey]?.[brgyId]) {
+      delete this.data.assignedQuarters[yr][mKey][brgyId];
+    }
+
+    this.persistToStorage();
+    this.refreshAll();
+
+    ActivityLogger.log({
+      action: 'Archived',
+      target: `${yr} ${mKey} Tally`,
+      where: `NIP Quarterly (${brgyName})`,
+      module: 'NIP Quarterly'
+    });
+    Notifications.success?.(`Archived ${brgyName} (${mKey} ${yr}).`);
+  }
+  // END - archiveBarangayTally
 
   // START - updateQuarterButtonsUI: Highlights active Quarter pill
   updateQuarterButtonsUI() {
@@ -618,7 +831,6 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     const elCard2Sub = document.getElementById('cho-nip-q-stat-card2-sub');
     const elFic = document.getElementById('cho-nip-q-stat-fic-val');
     const elCov = document.getElementById('cho-nip-q-stat-cov-val');
-    const elDonePill = document.getElementById('cho-nip-q-completion-pill');
 
     if (elBrgys) {
       if (this.activeTab === 'monthly') {
@@ -637,9 +849,6 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     if (elCard2Sub) {
       elCard2Sub.textContent = `Target: ${kpi.targetSum.toLocaleString()}`;
     }
-    if (elDonePill) {
-      elDonePill.textContent = `FINISHED: ${kpi.finishedCount}/${kpi.totalBarangays} (${this.activeMonth})`;
-    }
   }
   // END - updateKpiCards
 
@@ -647,7 +856,8 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
   refreshTableOnly() {
     let rawRows = [];
     if (this.activeTab === 'monthly') rawRows = this.computeMonthlyRows();
-    else if (this.activeTab === 'top') rawRows = this.computeQuarterlyTopRows();
+    else if (this.activeTab === 'top') rawRows = this.computeQuarterlyTopRows(false);
+    else if (this.activeTab === 'annual') rawRows = this.computeQuarterlyTopRows(true);
     else if (this.activeTab === 'fhsis') rawRows = this.computeFhsisSummaryRows();
     else rawRows = this.computeHighLowRows();
 
@@ -659,7 +869,8 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
       if (!q) return true;
       return (
         String(row.barangay || row.indicator || '').toLowerCase().includes(q) ||
-        String(row.catchment || '').toLowerCase().includes(q)
+        String(row.catchment || '').toLowerCase().includes(q) ||
+        String(row.antigen || '').toLowerCase().includes(q)
       );
     });
 
@@ -677,14 +888,19 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     if (this.scrollContainer) this.scrollContainer.scrollTop = 0;
 
     if (this.filteredRows.length === 0) {
-      this.tbodyEl.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-sm text-slate-500">No matching records found.</td></tr>`;
+      const emptyColspan = this.activeTab === 'monthly' ? 10 : 9;
+      const emptyMsg = this.activeTab === 'monthly' && !this.searchQuery
+        ? `No monthly tallies encoded yet for <strong>${this.escapeHtml(this.activeMonth)} ${this.escapeHtml(this.activeYear)}</strong>. Click <strong>Encode Monthly Tally</strong> to input barangay data.`
+        : 'No matching records found.';
+      this.tbodyEl.innerHTML = `<tr><td colspan="${emptyColspan}" class="px-4 py-10 text-center text-sm text-slate-500">${emptyMsg}</td></tr>`;
     } else {
       this.renderNextBatch();
     }
 
     const countEl = document.getElementById('cho-nip-q-count-status');
     if (countEl) {
-      countEl.textContent = `Showing ${this.filteredRows.length} records (${this.activeQuarter} • ${this.activeTab.toUpperCase()})`;
+      const scopeTag = this.activeTab === 'annual' ? `JAN–DEC ${this.activeYear}` : (this.activeTab === 'monthly' ? `${this.activeMonth} ${this.activeYear}` : `${this.activeQuarter} ${this.activeYear}`);
+      countEl.textContent = `Showing ${this.filteredRows.length} records (${scopeTag} • ${this.activeTab.toUpperCase()})`;
     }
   }
   // END - refreshTableOnly
@@ -697,6 +913,8 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
       cols = [
         { key: 'row_index', label: '#', align: 'left' },
         { key: 'barangay', label: 'Barangay', align: 'left' },
+        { key: 'catchment', label: 'Catchment', align: 'left' },
+        { key: 'antigen', label: 'Antigen', align: 'left' },
         { key: 'male', label: 'Male', align: 'right' },
         { key: 'female', label: 'Female', align: 'right' },
         { key: 'total', label: 'Total', align: 'right' },
@@ -704,13 +922,14 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
         { key: 'pct', label: 'Coverage %', align: 'right' },
         { key: null, label: 'Action', align: 'center' }
       ];
-    } else if (this.activeTab === 'top') {
+    } else if (this.activeTab === 'top' || this.activeTab === 'annual') {
+      const isAnn = this.activeTab === 'annual' || this.activeQuarter === 'ANNUAL';
       cols = [
         { key: 'row_index', label: '#', align: 'left' },
         { key: 'barangay', label: 'Barangay', align: 'left' },
         { key: 'catchment', label: 'Catchment', align: 'left' },
         { key: 'total_pop', label: 'Total Pop', align: 'right' },
-        { key: 'q_target', label: this.activeQuarter === 'ANNUAL' ? 'Year Target' : 'Q Target', align: 'right' },
+        { key: 'q_target', label: isAnn ? 'Annual Target' : 'Q Target', align: 'right' },
         { key: 'male', label: 'Male', align: 'right' },
         { key: 'female', label: 'Female', align: 'right' },
         { key: 'total', label: 'Total', align: 'right' },
@@ -770,12 +989,12 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
   // END - renderTableHeader
 
   // START - formatCoverageBadge: Returns color-coded Flowbite pill for coverage percentage
-  formatCoverageBadge(pct) {
+  formatCoverageBadge(pct, decimals = 1) {
     const val = Number(pct || 0);
     let cls = 'bg-rose-100 text-rose-800';
     if (val >= 95) cls = 'bg-emerald-100 text-emerald-800';
     else if (val >= 80) cls = 'bg-amber-100 text-amber-800';
-    return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ${cls}">${val.toFixed(1)}%</span>`;
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ${cls}">${val.toFixed(decimals)}%</span>`;
   }
   // END - formatCoverageBadge
 
@@ -788,28 +1007,42 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     const html = slice.map((r) => {
       if (this.activeTab === 'monthly') {
         return `
-          <tr class="bg-white border-b border-slate-100 hover:bg-blue-50/70 transition-colors" data-q-barangay="${this.escapeHtml(r.barangay)}">
+          <tr class="bg-white border-b border-slate-100 hover:bg-blue-50/70 transition-colors cursor-pointer" data-q-brgy-id="${r.barangay_id}" data-q-barangay="${this.escapeHtml(r.barangay)}" title="Click to view all antigens for ${this.escapeHtml(r.barangay)}">
             <td class="px-4 py-3 text-center font-mono text-xs text-slate-500">${r.row_index}</td>
             <td class="px-4 py-3 text-center font-bold text-slate-900 whitespace-nowrap bg-slate-50/80">${this.escapeHtml(r.barangay)}</td>
+            <td class="px-4 py-3 text-center text-xs text-slate-600 whitespace-nowrap">${this.escapeHtml(r.catchment)}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap bg-slate-50/80">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">${this.escapeHtml(r.antigen)}</span>
+            </td>
             <td class="px-4 py-3 text-center font-money text-slate-800">${r.male.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money text-slate-800 bg-slate-50/80">${r.female.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money font-bold text-cho-blue-900">${r.total.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money text-slate-700 bg-slate-50/80">${r.target.toFixed(1)}</td>
             <td class="px-4 py-3 text-center">${this.formatCoverageBadge(r.pct)}</td>
             <td class="px-4 py-3 text-center whitespace-nowrap bg-slate-50/80">
-              <button type="button" data-q-edit-brgy="${r.barangay_id}" data-q-edit-quarter="${r.quarter}" data-q-edit-month="${r.month}"
-                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg cursor-pointer transition-colors">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                </svg>
-                <span>Encode</span>
-              </button>
+              <div class="inline-flex items-center justify-center gap-1.5 flex-wrap sm:flex-nowrap">
+                <button type="button" data-q-edit-brgy="${r.barangay_id}" data-q-edit-quarter="${this.escapeHtml(r.assigned_quarter || '')}" data-q-edit-month="${r.month}"
+                        class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 border border-sky-200/80 hover:text-white hover:bg-cho-blue-900 hover:border-cho-blue-900 rounded-lg cursor-pointer transition-colors">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                  </svg>
+                  <span>Encode</span>
+                </button>
+                <button type="button" data-q-archive-brgy="${r.barangay_id}" data-q-archive-quarter="${r.quarter}" data-q-archive-month="${r.month}" data-q-archive-name="${this.escapeHtml(r.barangay)}"
+                        aria-label="Archive ${this.escapeHtml(r.barangay)} tally"
+                        class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200/80 hover:text-white hover:bg-rose-600 hover:border-rose-600 rounded-lg cursor-pointer transition-colors">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16m-1 0-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4h4M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2H3V5Z"/>
+                  </svg>
+                  <span>Archive</span>
+                </button>
+              </div>
             </td>
           </tr>
         `;
       }
 
-      if (this.activeTab === 'top') {
+      if (this.activeTab === 'top' || this.activeTab === 'annual') {
         return `
           <tr class="bg-white border-b border-slate-100 hover:bg-blue-50/70 transition-colors">
             <td class="px-4 py-3 text-center font-mono text-xs text-slate-500">${r.row_index}</td>
@@ -881,6 +1114,13 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
 // SUBCHILD CLASS 2: NipTallyEncodeDrawer
 // Slide-over drawer (#drawer-nip-tally-encode) for encoding Male/Female tallies
 // =============================================================================
+const QUARTER_OPTIONS = [
+  { value: 'Q1', label: 'Q1 (Jan–Mar)', meta: 'Quarter 1' },
+  { value: 'Q2', label: 'Q2 (Apr–Jun)', meta: 'Quarter 2' },
+  { value: 'Q3', label: 'Q3 (Jul–Sep)', meta: 'Quarter 3' },
+  { value: 'Q4', label: 'Q4 (Oct–Dec)', meta: 'Quarter 4' }
+];
+
 export class NipTallyEncodeDrawer {
   constructor(tableController) {
     this.drawerId = 'drawer-nip-tally-encode';
@@ -888,15 +1128,20 @@ export class NipTallyEncodeDrawer {
     this.backdropEl = null;
     this.tableController = tableController;
     this.isOpen = false;
+    this.isExpanded = false;
   }
 
-  // START - init: Binds drawer triggers, selects, and form submission
+  // START - init: Binds drawer triggers, searchable dropdowns, expand toggle, and form submission
   init() {
     this.drawerEl = document.getElementById(this.drawerId);
     if (!this.drawerEl) return;
 
     this.createBackdrop();
+    this.populateQuarterSelect();
+    this.populateMonthSelect();
+    this.populateCatchmentSelect();
     this.populateBarangaySelect();
+    this.bindDrawerExpand();
     this.bindEvents();
   }
   // END - init
@@ -915,41 +1160,44 @@ export class NipTallyEncodeDrawer {
   }
   // END - createBackdrop
 
-  // START - populateBarangaySelect: Binds searchable Barangay dropdown inside #drawer-nip-tally-encode
-  populateBarangaySelect() {
-    const hiddenInput = document.getElementById('nip-tally-brgy-select');
-    const searchInput = document.getElementById('nip-tally-brgy-search');
-    const toggleBtn = document.getElementById('nip-tally-brgy-toggle');
-    const dropdown = document.getElementById('nip-tally-brgy-dropdown');
+  // START - bindSearchableDropdown: Shared tcl-add-barangay dropdown-menu controller for Quarter, Month, and Barangay
+  bindSearchableDropdown({ hiddenId, searchId, toggleId, dropdownId, getItems, onSelect, onClear }) {
+    const hiddenInput = document.getElementById(hiddenId);
+    const searchInput = document.getElementById(searchId);
+    const toggleBtn = document.getElementById(toggleId);
+    const dropdown = document.getElementById(dropdownId);
     if (!hiddenInput || !searchInput || !dropdown) return;
-
-    const data = this.tableController.loadFromStorage();
-    const barangays = data.barangays || [];
 
     const renderList = (query = '') => {
       const q = query.trim().toLowerCase();
+      const items = getItems();
       const matches = q
-        ? barangays.filter((b) =>
-            b.name.toLowerCase().includes(q) || (b.catchment || '').toLowerCase().includes(q)
+        ? items.filter((item) =>
+            item.label.toLowerCase().includes(q) || (item.meta || '').toLowerCase().includes(q)
           )
-        : barangays;
+        : items;
 
       dropdown.innerHTML = matches.length
-        ? matches.map((b) => `
-            <button type="button" data-tally-brgy-id="${b.id}" data-tally-brgy-name="${this.tableController.escapeHtml(b.name)}"
+        ? matches.map((item) => `
+            <button type="button"
+                    id="${dropdownId}-opt-${this.tableController.escapeHtml(item.value)}"
+                    data-dropdown-val="${this.tableController.escapeHtml(item.value)}"
+                    data-dropdown-label="${this.tableController.escapeHtml(item.label)}"
                     class="w-full text-left px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center justify-between cursor-pointer">
-              <span>${this.tableController.escapeHtml(b.name)}</span>
-              <span class="text-xs text-slate-400">${this.tableController.escapeHtml(b.catchment || 'Marawi City')}</span>
+              <span>${this.tableController.escapeHtml(item.label)}</span>
+              <span class="text-xs text-slate-400">${this.tableController.escapeHtml(item.meta || '')}</span>
             </button>
           `).join('')
-        : `<div class="px-3.5 py-3 text-sm text-slate-400 text-center">No matching barangay found</div>`;
+        : `<div id="${dropdownId}-empty" class="px-3.5 py-3 text-sm text-slate-400 text-center">No matching option found</div>`;
 
-      dropdown.querySelectorAll('[data-tally-brgy-id]').forEach((btn) => {
+      dropdown.querySelectorAll('[data-dropdown-val]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          hiddenInput.value = btn.dataset.tallyBrgyId || '1';
-          searchInput.value = btn.dataset.tallyBrgyName || '';
+          const val = btn.dataset.dropdownVal || '';
+          const label = btn.dataset.dropdownLabel || '';
+          hiddenInput.value = val;
+          searchInput.value = label;
           dropdown.classList.add('hidden');
-          this.renderAntigenInputs();
+          onSelect?.(val, label);
         });
       });
     };
@@ -960,6 +1208,10 @@ export class NipTallyEncodeDrawer {
     });
 
     searchInput.addEventListener('input', () => {
+      if (searchInput.value.trim() === '') {
+        hiddenInput.value = '';
+        onClear?.();
+      }
       renderList(searchInput.value);
       dropdown.classList.remove('hidden');
     });
@@ -980,43 +1232,251 @@ export class NipTallyEncodeDrawer {
         dropdown.classList.add('hidden');
       }
     });
+  }
+  // END - bindSearchableDropdown
 
-    if (barangays.length > 0 && !searchInput.value) {
-      hiddenInput.value = String(barangays[0].id);
-      searchInput.value = barangays[0].name;
+  // START - resolveQuarterForMonth: Maps any month name (JANUARY-DECEMBER) to its storage quarter bucket (Q1-Q4)
+  resolveQuarterForMonth(month) {
+    const m = String(month || '').toUpperCase();
+    for (const qKey of ['Q1', 'Q2', 'Q3', 'Q4']) {
+      if ((QUARTER_MONTHS[qKey] || []).includes(m)) return qKey;
     }
+    return 'Q1';
+  }
+  // END - resolveQuarterForMonth
+
+  // START - populateQuarterSelect: Binds optional Quarter radio chips (default None = Monthly only)
+  populateQuarterSelect() {
+    const hidden = document.getElementById('nip-tally-quarter-select');
+    const hint = document.getElementById('nip-tally-quarter-selected-hint');
+    const radios = document.querySelectorAll('input[name="nip_tally_quarter_radio"]');
+    if (!radios.length) return;
+
+    const updateHint = (val) => {
+      if (!hint) return;
+      hint.textContent = val ? `Assigned: ${val}` : 'None (Monthly Only)';
+    };
+
+    radios.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        const val = radio.value || '';
+        if (hidden) hidden.value = val;
+        updateHint(val);
+        this.saveTallyDraft();
+        this.syncDrawerMonthOptions(val || 'ANNUAL');
+        this.renderAntigenInputs({ preserveDraft: true });
+      });
+    });
+
+    updateHint(hidden?.value || '');
+  }
+  // END - populateQuarterSelect
+
+  // START - populateMonthSelect: Binds searchable Month dropdown (all 12 months when Quarter is None)
+  populateMonthSelect() {
+    this.bindSearchableDropdown({
+      hiddenId: 'nip-tally-month-select',
+      searchId: 'nip-tally-month-search',
+      toggleId: 'nip-tally-month-toggle',
+      dropdownId: 'nip-tally-month-dropdown',
+      getItems: () => {
+        const q = document.getElementById('nip-tally-quarter-select')?.value || '';
+        const months = q ? (QUARTER_MONTHS[q] || QUARTER_MONTHS.Q1) : QUARTER_MONTHS.ANNUAL;
+        return months.map((m) => ({
+          value: m,
+          label: m,
+          meta: q || this.resolveQuarterForMonth(m)
+        }));
+      },
+      onSelect: () => {
+        this.saveTallyDraft();
+        this.renderAntigenInputs({ preserveDraft: true });
+      }
+    });
+  }
+  // END - populateMonthSelect
+
+  // START - populateCatchmentSelect: Populates Catchment selector inside #drawer-nip-tally-encode and filters Barangays
+  populateCatchmentSelect() {
+    const sel = document.getElementById('nip-tally-catchment-select');
+    if (!sel) return;
+
+    sel.innerHTML = `<option value="ALL">All (${NIP_CATCHMENTS.length} CHO)</option>` +
+      NIP_CATCHMENTS.map((c) => `<option value="${this.tableController.escapeHtml(c)}">${this.tableController.escapeHtml(c)}</option>`).join('');
+
+    sel.addEventListener('change', () => {
+      const selectedCatchment = sel.value || 'ALL';
+      const bSel = document.getElementById('nip-tally-brgy-select');
+      const bSearch = document.getElementById('nip-tally-brgy-search');
+
+      if (selectedCatchment !== 'ALL' && bSel?.value) {
+        const currentBrgy = (this.tableController.data?.barangays || []).find((b) => String(b.id) === String(bSel.value));
+        if (currentBrgy && currentBrgy.catchment !== selectedCatchment) {
+          bSel.value = '';
+          if (bSearch) bSearch.value = '';
+          this.updateBarangayMiniStats(null);
+        }
+      }
+
+      this.saveTallyDraft();
+      this.renderAntigenInputs({ preserveDraft: true });
+    });
+  }
+  // END - populateCatchmentSelect
+
+  // START - populateBarangaySelect: Binds searchable Barangay dropdown inside #drawer-nip-tally-encode
+  populateBarangaySelect() {
+    const data = this.tableController.loadFromStorage();
+    const barangays = data.barangays || [];
+
+    this.bindSearchableDropdown({
+      hiddenId: 'nip-tally-brgy-select',
+      searchId: 'nip-tally-brgy-search',
+      toggleId: 'nip-tally-brgy-toggle',
+      dropdownId: 'nip-tally-brgy-dropdown',
+      getItems: () => {
+        const catchment = document.getElementById('nip-tally-catchment-select')?.value || 'ALL';
+        const filtered = catchment === 'ALL'
+          ? barangays
+          : barangays.filter((b) => b.catchment === catchment);
+        return filtered.map((b) => ({
+          value: String(b.id),
+          label: b.name,
+          meta: b.catchment || 'Marawi City'
+        }));
+      },
+      onSelect: (brgyId) => {
+        const match = barangays.find((b) => String(b.id) === String(brgyId));
+        const cSel = document.getElementById('nip-tally-catchment-select');
+        if (cSel && match?.catchment) {
+          cSel.value = match.catchment;
+        }
+        this.updateBarangayMiniStats(Number(brgyId));
+        this.renderAntigenInputs();
+      },
+      onClear: () => {
+        this.updateBarangayMiniStats(null);
+        this.renderAntigenInputs();
+      }
+    });
   }
   // END - populateBarangaySelect
 
-  // START - bindEvents: Attaches open/close, selector change, and save handlers
+  // START - updateBarangayMiniStats: Reveals and populates the 3 mini stat boxes when a Barangay is selected
+  updateBarangayMiniStats(barangayId) {
+    const wrap = document.getElementById('nip-tally-brgy-mini-stats');
+    if (!wrap) return;
+
+    if (!barangayId) {
+      wrap.classList.add('hidden');
+      return;
+    }
+
+    const brgy = (this.tableController.data?.barangays || []).find((b) => String(b.id) === String(barangayId));
+    if (!brgy) {
+      wrap.classList.add('hidden');
+      return;
+    }
+
+    const allAgesData = Storage.nipPopulationCache?.get?.() || MOCK_NIP_POPULATION;
+    const allRow = this.tableController.findPopulationMatch(allAgesData?.rows || [], brgy.name);
+    const { qTarget, yearTarget } = this.tableController.getTargetsForBarangay(brgy);
+    const monthlyTarget = this.tableController.getMonthlyTargetForBarangay(brgy);
+
+    const elAllVal = document.getElementById('nip-tally-mini-stat-all-val');
+    const elAllSub = document.getElementById('nip-tally-mini-stat-all-sub');
+    const elQVal = document.getElementById('nip-tally-mini-stat-u1-val');
+    const elQSub = document.getElementById('nip-tally-mini-stat-u1-sub');
+    const elAnnualVal = document.getElementById('nip-tally-mini-stat-unknown-val');
+    const elAnnualSub = document.getElementById('nip-tally-mini-stat-unknown-sub');
+
+    if (elAllVal) {
+      elAllVal.textContent = allRow ? Number(allRow.nip_pop || 0).toLocaleString() : '—';
+    }
+    if (elAllSub) {
+      elAllSub.textContent = allRow
+        ? `${allRow.barangay}: ${Number(allRow.total_pop || 0).toLocaleString()}M / ${Number(allRow.household_pop || 0).toLocaleString()}F`
+        : `${brgy.name}: Not in Local Pop`;
+    }
+
+    if (elQVal) {
+      elQVal.textContent = qTarget > 0 ? qTarget.toLocaleString() : '—';
+    }
+    if (elQSub) {
+      elQSub.textContent = `${brgy.name}: Quarterly Target`;
+    }
+
+    if (elAnnualVal) {
+      elAnnualVal.textContent = yearTarget > 0 ? yearTarget.toLocaleString() : '—';
+    }
+    if (elAnnualSub) {
+      elAnnualSub.textContent = monthlyTarget > 0 ? `Monthly Target: ${monthlyTarget.toFixed(2)}` : 'Monthly Target: —';
+    }
+
+    wrap.classList.remove('hidden');
+  }
+  // END - updateBarangayMiniStats
+
+  // START - bindDrawerExpand: Toggles responsive drawer width between standard and expanded view
+  bindDrawerExpand() {
+    const expandBtn = document.getElementById('nip-tally-drawer-expand-btn');
+    if (!expandBtn || !this.drawerEl) return;
+
+    const standardClasses = ['sm:w-[600px]', 'md:w-[680px]', 'lg:w-[740px]'];
+    const expandedClasses = ['sm:w-[92vw]', 'md:w-[920px]', 'lg:w-[1040px]'];
+
+    expandBtn.addEventListener('click', () => {
+      this.isExpanded = !this.isExpanded;
+      if (this.isExpanded) {
+        this.drawerEl.classList.remove(...standardClasses);
+        this.drawerEl.classList.add(...expandedClasses);
+      } else {
+        this.drawerEl.classList.remove(...expandedClasses);
+        this.drawerEl.classList.add(...standardClasses);
+      }
+    });
+  }
+  // END - bindDrawerExpand
+
+  // START - bindEvents: Attaches open/close, live input recalculation, and save handlers
   bindEvents() {
     document.querySelectorAll(`[data-cho-drawer-target="${this.drawerId}"]`).forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const q = this.tableController.activeQuarter === 'ANNUAL' ? 'Q1' : this.tableController.activeQuarter;
         const m = this.tableController.activeMonth;
-        const firstId = this.tableController.data?.barangays?.[0]?.id || 1;
-        this.openForBarangay(firstId, q, m);
+        this.openForBarangay(null, q, m);
       });
     });
 
     document.querySelectorAll(`[data-cho-drawer-hide="${this.drawerId}"]`).forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
+        if (btn.id === 'nip-tally-drawer-close-btn') {
+          Storage.nipTallyDraftCache?.clear?.();
+        }
         this.hide();
       });
     });
 
-    const qSel = document.getElementById('nip-tally-quarter-select');
-    const mSel = document.getElementById('nip-tally-month-select');
-    const bSel = document.getElementById('nip-tally-brgy-select');
-
-    qSel?.addEventListener('change', () => {
-      this.syncDrawerMonthOptions(qSel.value);
-      this.renderAntigenInputs();
+    const yearSel = document.getElementById('nip-tally-year-select');
+    yearSel?.addEventListener('change', () => {
+      this.saveTallyDraft();
+      this.renderAntigenInputs({ preserveDraft: true });
     });
-    mSel?.addEventListener('change', () => this.renderAntigenInputs());
-    bSel?.addEventListener('change', () => this.renderAntigenInputs());
+
+    const antigensList = document.getElementById('nip-tally-antigens-list');
+    antigensList?.addEventListener('input', (e) => {
+      const inp = e.target.closest('input[data-tally-ag]');
+      if (!inp) return;
+      const agId = Number(inp.dataset.tallyAg);
+      this.updateAntigenRowComputed(agId);
+      if (agId !== 17) {
+        this.syncAutoFicInputs();
+      }
+      this.saveTallyDraft();
+    });
 
     const form = document.getElementById('nip-drawer-tally-form');
     form?.addEventListener('submit', (e) => {
@@ -1032,61 +1492,213 @@ export class NipTallyEncodeDrawer {
   }
   // END - bindEvents
 
-  // START - syncDrawerMonthOptions: Syncs month options inside the drawer based on selected quarter
+  // START - syncDrawerMonthOptions: Syncs month hidden value and display input based on selected quarter
   syncDrawerMonthOptions(quarter, preferredMonth = null) {
     const mSel = document.getElementById('nip-tally-month-select');
-    if (!mSel) return;
+    const mSearch = document.getElementById('nip-tally-month-search');
     const months = QUARTER_MONTHS[quarter] || QUARTER_MONTHS.Q1;
     const selected = preferredMonth && months.includes(preferredMonth) ? preferredMonth : months[0];
-    mSel.innerHTML = months.map((m) => `<option value="${m}" ${m === selected ? 'selected' : ''}>${m}</option>`).join('');
+    if (mSel) mSel.value = selected;
+    if (mSearch) mSearch.value = selected;
   }
   // END - syncDrawerMonthOptions
 
-  // START - openForBarangay: Opens the encode drawer pre-selected to a specific Barangay, Quarter, and Month
-  openForBarangay(barangayId, quarter = 'Q1', month = 'JANUARY') {
+  // START - saveTallyDraft: Persists in-progress #nip-tally-antigens-list values for 3 minutes in sessionStorage
+  saveTallyDraft() {
+    const inputs = {};
+    let hasAnyValue = false;
+    document.querySelectorAll('#nip-tally-antigens-list input[data-tally-ag]').forEach((inp) => {
+      const agId = inp.dataset.tallyAg;
+      const sex = inp.dataset.tallySex;
+      const val = Number(inp.value || 0);
+      if (!inputs[agId]) inputs[agId] = [0, 0];
+      if (sex === 'm') inputs[agId][0] = val;
+      else inputs[agId][1] = val;
+      if (val > 0) hasAnyValue = true;
+    });
+
+    if (!hasAnyValue) return;
+
+    Storage.nipTallyDraftCache?.save?.({
+      year: document.getElementById('nip-tally-year-select')?.value || this.tableController.activeYear,
+      quarter: document.getElementById('nip-tally-quarter-select')?.value || '',
+      month: document.getElementById('nip-tally-month-select')?.value || 'JANUARY',
+      catchment: document.getElementById('nip-tally-catchment-select')?.value || 'ALL',
+      barangayId: document.getElementById('nip-tally-brgy-select')?.value || '',
+      barangayName: document.getElementById('nip-tally-brgy-search')?.value || '',
+      inputs
+    });
+  }
+  // END - saveTallyDraft
+
+  // START - restoreTallyDraftToInputs: Re-applies cached 3-minute draft values into #nip-tally-antigens-list
+  restoreTallyDraftToInputs(draft = null) {
+    const activeDraft = draft || Storage.nipTallyDraftCache?.get?.();
+    if (!activeDraft?.inputs) return false;
+    Object.entries(activeDraft.inputs).forEach(([agId, pair]) => {
+      if (!Array.isArray(pair)) return;
+      const mInp = document.getElementById(`nip-tally-input-${agId}-m`);
+      const fInp = document.getElementById(`nip-tally-input-${agId}-f`);
+      if (mInp) mInp.value = String(Number(pair[0] || 0));
+      if (fInp) fInp.value = String(Number(pair[1] || 0));
+      this.updateAntigenRowComputed(Number(agId));
+    });
+    return true;
+  }
+  // END - restoreTallyDraftToInputs
+
+  // START - openForBarangay: Opens the encode drawer pre-selected to Year, Month, optional Quarter (default None), and optional Barangay (restores 3-min draft if present)
+  openForBarangay(barangayId, quarter = '', month = 'JANUARY', year = null) {
+    const ySel = document.getElementById('nip-tally-year-select');
     const qSel = document.getElementById('nip-tally-quarter-select');
+    const hint = document.getElementById('nip-tally-quarter-selected-hint');
     const bSel = document.getElementById('nip-tally-brgy-select');
     const bSearch = document.getElementById('nip-tally-brgy-search');
-    if (qSel) qSel.value = quarter;
-    this.syncDrawerMonthOptions(quarter, month);
-    if (bSel) bSel.value = String(barangayId);
-    if (bSearch) {
-      const match = (this.tableController.data?.barangays || []).find((b) => String(b.id) === String(barangayId));
-      bSearch.value = match ? match.name : '';
+
+    const draft = !barangayId ? Storage.nipTallyDraftCache?.get?.() : null;
+    const targetYear = String(draft?.year || year || this.tableController.activeYear || new Date().getFullYear());
+    if (ySel) {
+      ySel.value = targetYear;
+      ySel.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    this.renderAntigenInputs();
+
+    const assignedQ = barangayId ? (quarter || '') : (draft?.quarter || '');
+    if (qSel) qSel.value = assignedQ;
+    if (hint) hint.textContent = assignedQ ? `Assigned: ${assignedQ}` : 'None (Monthly Only)';
+    document.querySelectorAll('input[name="nip_tally_quarter_radio"]').forEach((r) => {
+      r.checked = r.value === assignedQ;
+    });
+    this.syncDrawerMonthOptions(assignedQ || 'ANNUAL', draft?.month || month);
+
+    const cSel = document.getElementById('nip-tally-catchment-select');
+    const resolvedBrgyId = barangayId || draft?.barangayId || null;
+    if (resolvedBrgyId) {
+      const match = (this.tableController.data?.barangays || []).find((b) => String(b.id) === String(resolvedBrgyId));
+      if (cSel) cSel.value = match?.catchment || draft?.catchment || 'ALL';
+      if (bSel) bSel.value = match ? String(match.id) : '';
+      if (bSearch) bSearch.value = match ? match.name : (draft?.barangayName || '');
+      this.updateBarangayMiniStats(match ? match.id : null);
+    } else {
+      if (cSel) cSel.value = draft?.catchment || (this.tableController.activeCatchment || 'ALL');
+      if (bSel) bSel.value = '';
+      if (bSearch) bSearch.value = '';
+      this.updateBarangayMiniStats(null);
+    }
+
+    this.renderAntigenInputs({ preserveDraft: Boolean(draft) });
     this.show();
   }
   // END - openForBarangay
 
-  // START - renderAntigenInputs: Renders 18 Male/Female input pairs for the selected Barangay & Month
-  renderAntigenInputs() {
+  // START - getSelectedExactQTarget: Returns Annual Target (or qTarget * 4 fallback) for % computation in #drawer-nip-tally-encode
+  getSelectedExactQTarget() {
+    const brgyId = Number(document.getElementById('nip-tally-brgy-select')?.value || 0);
+    if (!brgyId) return 0;
+    const brgy = (this.tableController.data?.barangays || []).find((b) => Number(b.id) === brgyId);
+    if (!brgy) return 0;
+    const { qTarget, yearTarget } = this.tableController.getTargetsForBarangay(brgy);
+    return yearTarget > 0 ? yearTarget : (qTarget > 0 ? qTarget * 4 : 0);
+  }
+  // END - getSelectedExactQTarget
+
+  // START - syncAutoFicInputs: Live-increments FIC (id 17) inputs when BCG (2) + PENTA (4/5/6) + (OPV (7/8/9) or MCV1 (15)) are entered
+  syncAutoFicInputs() {
+    const liveRec = {};
+    document.querySelectorAll('#nip-tally-antigens-list input[data-tally-ag]').forEach((inp) => {
+      const agId = Number(inp.dataset.tallyAg);
+      const sex = inp.dataset.tallySex;
+      if (!liveRec[agId]) liveRec[agId] = [0, 0];
+      const val = Math.max(0, Math.round(Number(inp.value || 0)));
+      if (sex === 'm') liveRec[agId][0] = val;
+      else liveRec[agId][1] = val;
+    });
+
+    const [autoM, autoF] = computeAutoFicPair(liveRec);
+    const ficMInp = document.getElementById('nip-tally-input-17-m');
+    const ficFInp = document.getElementById('nip-tally-input-17-f');
+    let changed = false;
+
+    if (ficMInp && autoM > Number(ficMInp.value || 0)) {
+      ficMInp.value = String(autoM);
+      changed = true;
+    }
+    if (ficFInp && autoF > Number(ficFInp.value || 0)) {
+      ficFInp.value = String(autoF);
+      changed = true;
+    }
+
+    if (changed) {
+      this.updateAntigenRowComputed(17);
+    }
+  }
+  // END - syncAutoFicInputs
+
+  // START - updateAntigenRowComputed: Recomputes read-only Total and rounded % for a single antigen row from Male/Female inputs
+  updateAntigenRowComputed(agId) {
+    const maleInp = document.getElementById(`nip-tally-input-${agId}-m`);
+    const femaleInp = document.getElementById(`nip-tally-input-${agId}-f`);
+    const totalEl = document.getElementById(`nip-tally-total-${agId}`);
+    const pctEl = document.getElementById(`nip-tally-pct-${agId}`);
+    if (!maleInp || !femaleInp) return;
+
+    const male = Math.max(0, Math.round(Number(maleInp.value || 0)));
+    const female = Math.max(0, Math.round(Number(femaleInp.value || 0)));
+    const total = male + female;
+    const qTargetExact = this.getSelectedExactQTarget();
+    const pct = qTargetExact > 0 ? Math.round((total / qTargetExact) * 100) : 0;
+
+    if (totalEl) totalEl.textContent = total.toLocaleString();
+    if (pctEl) pctEl.innerHTML = this.tableController.formatCoverageBadge(pct, 0);
+  }
+  // END - updateAntigenRowComputed
+
+  // START - renderAntigenInputs: Renders 18 Male/Female input pairs + auto-calculated Total and rounded % columns (preserves 3-min draft if requested)
+  renderAntigenInputs(options = {}) {
     const container = document.getElementById('nip-tally-antigens-list');
+    const ySel = document.getElementById('nip-tally-year-select');
     const qSel = document.getElementById('nip-tally-quarter-select');
     const mSel = document.getElementById('nip-tally-month-select');
     const bSel = document.getElementById('nip-tally-brgy-select');
     if (!container || !qSel || !mSel || !bSel) return;
 
-    const q = qSel.value;
-    const m = mSel.value;
-    const brgyId = Number(bSel.value);
+    const yr = ySel?.value || this.tableController.activeYear || String(new Date().getFullYear());
+    const m = mSel.value || 'JANUARY';
+    const q = qSel.value || this.resolveQuarterForMonth(m);
+    const brgyId = Number(bSel.value || 0);
+    const qTargetExact = this.getSelectedExactQTarget();
+    const draft = options.preserveDraft ? Storage.nipTallyDraftCache?.get?.() : null;
 
     container.innerHTML = NIP_ANTIGENS.map((ag) => {
-      const [male, female] = this.tableController.getTallyPair(q, m, brgyId, ag.id);
+      const storedPair = brgyId ? this.tableController.getTallyPair(q, m, brgyId, ag.id, yr) : [0, 0];
+      const draftPair = draft?.inputs?.[ag.id];
+      const [male, female] = Array.isArray(draftPair) ? draftPair : storedPair;
+      const total = Number(male) + Number(female);
+      const pct = qTargetExact > 0 ? Math.round((total / qTargetExact) * 100) : 0;
       return `
-        <div class="grid grid-cols-12 items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-          <div class="col-span-6 text-xs font-semibold text-slate-800 truncate" title="${this.tableController.escapeHtml(ag.label)}">
+        <div id="nip-tally-antigen-row-${ag.id}" class="grid grid-cols-12 items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div id="nip-tally-antigen-label-${ag.id}" class="col-span-4 text-xs font-semibold text-slate-800 truncate" title="${this.tableController.escapeHtml(ag.label)}">
             ${this.tableController.escapeHtml(ag.label)}
           </div>
-          <div class="col-span-3">
-            <input type="number" min="0" data-tally-ag="${ag.id}" data-tally-sex="m" value="${male}"
+          <div id="nip-tally-male-wrap-${ag.id}" class="col-span-2">
+            <input type="number" min="0" id="nip-tally-input-${ag.id}-m" data-tally-ag="${ag.id}" data-tally-sex="m" value="${male}"
                    class="w-full px-2 py-1.5 text-xs font-mono text-right bg-white border border-slate-300 rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600"
                    aria-label="${this.tableController.escapeHtml(ag.name)} Male" />
           </div>
-          <div class="col-span-3">
-            <input type="number" min="0" data-tally-ag="${ag.id}" data-tally-sex="f" value="${female}"
+          <div id="nip-tally-female-wrap-${ag.id}" class="col-span-2">
+            <input type="number" min="0" id="nip-tally-input-${ag.id}-f" data-tally-ag="${ag.id}" data-tally-sex="f" value="${female}"
                    class="w-full px-2 py-1.5 text-xs font-mono text-right bg-white border border-slate-300 rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600"
                    aria-label="${this.tableController.escapeHtml(ag.name)} Female" />
+          </div>
+          <div id="nip-tally-total-wrap-${ag.id}" class="col-span-2 text-right">
+            <span id="nip-tally-total-${ag.id}" data-tally-total="${ag.id}"
+                  class="inline-block px-2 py-1 text-xs font-mono font-bold text-slate-800 bg-slate-100 border border-slate-200 rounded-lg select-none">
+              ${total.toLocaleString()}
+            </span>
+          </div>
+          <div id="nip-tally-pct-wrap-${ag.id}" class="col-span-2 text-right">
+            <span id="nip-tally-pct-${ag.id}" data-tally-pct="${ag.id}" class="select-none">
+              ${this.tableController.formatCoverageBadge(pct, 0)}
+            </span>
           </div>
         </div>
       `;
@@ -1094,15 +1706,25 @@ export class NipTallyEncodeDrawer {
   }
   // END - renderAntigenInputs
 
-  // START - saveTallies: Saves Male/Female tallies to Storage.nipQuarterlyCache and recalculates all reports
+  // START - saveTallies: Saves Male/Female tallies by Year/Quarter/Month to Storage.nipQuarterlyCache and recalculates all reports
   saveTallies() {
-    const q = document.getElementById('nip-tally-quarter-select')?.value || 'Q1';
+    const yr = document.getElementById('nip-tally-year-select')?.value || this.tableController.activeYear || String(new Date().getFullYear());
     const m = document.getElementById('nip-tally-month-select')?.value || 'JANUARY';
-    const brgyId = Number(document.getElementById('nip-tally-brgy-select')?.value || 1);
+    const rawQ = document.getElementById('nip-tally-quarter-select')?.value || '';
+    const q = rawQ || this.resolveQuarterForMonth(m);
+    const brgyId = Number(document.getElementById('nip-tally-brgy-select')?.value || 0);
+
+    if (!brgyId) {
+      Notifications.warning?.('Please select a Barangay first.');
+      document.getElementById('nip-tally-brgy-search')?.focus();
+      return;
+    }
 
     const data = this.tableController.data;
-    if (!data.tallies[q]) data.tallies[q] = {};
-    if (!data.tallies[q][m]) data.tallies[q][m] = {};
+    if (!data.talliesByYear) data.talliesByYear = {};
+    if (!data.talliesByYear[yr]) data.talliesByYear[yr] = {};
+    if (!data.talliesByYear[yr][q]) data.talliesByYear[yr][q] = {};
+    if (!data.talliesByYear[yr][q][m]) data.talliesByYear[yr][q][m] = {};
     const record = {};
 
     document.querySelectorAll('#nip-tally-antigens-list input[data-tally-ag]').forEach((inp) => {
@@ -1114,18 +1736,52 @@ export class NipTallyEncodeDrawer {
       else record[agId][1] = val;
     });
 
+    const [ficM, ficF] = computeAutoFicPair(record);
+    if (ficM > 0 || ficF > 0) {
+      record[17] = [ficM, ficF];
+    }
+
     const cleaned = {};
     Object.entries(record).forEach(([agId, [male, female]]) => {
       if (male > 0 || female > 0) cleaned[agId] = [male, female];
     });
-    data.tallies[q][m][brgyId] = cleaned;
+    data.talliesByYear[yr][q][m][brgyId] = cleaned;
+    if (!data.assignedQuarters) data.assignedQuarters = {};
+    if (!data.assignedQuarters[yr]) data.assignedQuarters[yr] = {};
+    if (!data.assignedQuarters[yr][m]) data.assignedQuarters[yr][m] = {};
+    if (rawQ) {
+      data.assignedQuarters[yr][m][brgyId] = rawQ;
+    } else {
+      delete data.assignedQuarters[yr][m][brgyId];
+    }
 
+    this.tableController.activeYear = yr;
+    this.tableController.activeQuarter = q;
+    this.tableController.activeMonth = m;
     this.tableController.persistToStorage();
+    const yearFilterEl = document.getElementById('cho-nip-q-year-filter');
+    if (yearFilterEl) {
+      yearFilterEl.value = yr;
+      yearFilterEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    this.tableController.updateQuarterButtonsUI();
+    this.tableController.updateQuarterButtonLabels();
+    this.tableController.syncMonthDropdown();
     this.tableController.refreshAll();
+    Storage.nipTallyDraftCache?.clear?.();
     this.hide();
 
     const brgyName = data.barangays.find((b) => b.id === brgyId)?.name || 'Barangay';
-    Notifications.success?.(`Saved ${m} (${q}) tallies for ${brgyName}. All quarterly reports recalculated.`);
+    const encodedCount = Object.keys(cleaned).length;
+    const totalDoses = Object.values(cleaned).reduce((sum, [mVal, fVal]) => sum + mVal + fVal, 0);
+    ActivityLogger.log({
+      action: 'Edited',
+      target: `${yr} ${q} ${m} Tallies (${encodedCount} antigens, ${totalDoses} total doses)`,
+      where: `NIP Quarterly (${brgyName})`,
+      module: 'NIP Quarterly'
+    });
+    Notifications.success?.(`Saved ${m} ${yr} (${q}) tallies for ${brgyName}. All quarterly reports recalculated.`);
   }
   // END - saveTallies
 

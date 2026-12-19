@@ -12,6 +12,7 @@ import { Api } from './api.js';
 import { Storage } from './storage.js';
 import { Notifications } from './notifications.js';
 import { AppAnimations } from './animations.js';
+import { ActivityLogger } from './logger.js';
 
 export const Auth = {
   loginFormId: 'cho-login-form',
@@ -92,6 +93,15 @@ export const Auth = {
 
       try {
         Storage.credentials.save(username, password, remember);
+        ActivityLogger.log({
+          userId: 'SUPERADMIN',
+          fullName: '',
+          role: 'superadmin',
+          action: 'Login',
+          target: `Successful login for username "${username}"`,
+          where: 'Login Portal',
+          module: 'Authentication'
+        });
         Notifications.playSound('success');
         await AppAnimations.button.toSuccessCheck(submitBtn, {
           duration: 600,
@@ -125,6 +135,12 @@ export const Auth = {
       if (res.success) {
         // Save or clear credentials in cookie based on 'remember' checkbox
         Storage.credentials.save(username, password, remember);
+        ActivityLogger.log({
+          action: 'Login',
+          target: `Successful login for username "${username}"`,
+          where: 'Login Portal',
+          module: 'Authentication'
+        });
 
         Notifications.playSound('success');
 
@@ -144,6 +160,17 @@ export const Auth = {
       } else {
         Notifications.playSound('error');
         this.setLoading(false);
+
+        const msgLower = String(res.message || '').toLowerCase();
+        const isUnknownUser = res.status === 404 || msgLower.includes('not found') || msgLower.includes('does not exist');
+        if (!isUnknownUser) {
+          ActivityLogger.log({
+            action: 'Login',
+            target: `Attempted login with incorrect password for username "${username}"`,
+            where: 'Login Portal',
+            module: 'Authentication'
+          });
+        }
 
         // Handle Rate Limiting (429)
         if (res.status === 429 && res.retryAfter) {
@@ -222,6 +249,9 @@ export const Auth = {
         if (Storage.nipDashboardCache) Storage.nipDashboardCache.clear();
         if (Storage.nipPopulationCache) Storage.nipPopulationCache.clear();
         if (Storage.nipResyncState) Storage.nipResyncState.clear();
+        if (Storage.offlineSync?.clearSessionData) {
+          await Storage.offlineSync.clearSessionData().catch(() => {});
+        }
       }
 
       try {

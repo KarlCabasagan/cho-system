@@ -348,16 +348,76 @@ export const Charts = {
   },
   // END - initNipDashboardCharts
 
+  // START - hydrateNewbornsTclRecords: Syncs Newborns TCL records from IndexedDB + localStorage so Dashboard antigens mirror NIP/newborns
+  async hydrateNewbornsTclRecords() {
+    let localList = [];
+    try {
+      const raw = localStorage.getItem('cho_nip2_tcl_records');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) localList = parsed;
+    } catch {}
+
+    let idbList = [];
+    try {
+      if (Storage.offlineSync?.getAllTclRecords) {
+        const saved = await Storage.offlineSync.getAllTclRecords();
+        if (Array.isArray(saved)) idbList = saved;
+      }
+    } catch {}
+
+    if (idbList.length > 0) {
+      const byId = new Map();
+      localList.forEach((r) => byId.set(String(r.id), r));
+      idbList.forEach((r) => byId.set(String(r.id), r));
+      const merged = [...byId.values()];
+      this.cachedTclRecords = merged;
+      try {
+        localStorage.setItem('cho_nip2_tcl_records', JSON.stringify(merged));
+      } catch {}
+      return merged;
+    }
+
+    this.cachedTclRecords = localList;
+    return localList;
+  },
+  // END - hydrateNewbornsTclRecords
+
+  // START - getNewbornsTclRecords: Returns live Newborns TCL records with fallback to default Newborns samples
+  getNewbornsTclRecords() {
+    if (Array.isArray(this.cachedTclRecords) && this.cachedTclRecords.length > 0) {
+      return this.cachedTclRecords;
+    }
+    try {
+      const raw = localStorage.getItem('cho_nip2_tcl_records');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return typeof this.getDefaultTclMockRecords === 'function' ? this.getDefaultTclMockRecords() : [];
+  },
+  // END - getNewbornsTclRecords
+
   // START - initNip2DashboardCharts: Database-driven NIP2 charts & expandable stats grid
   async initNip2DashboardCharts() {
     const chartsContainer = document.getElementById('cho-nip-charts-container2') || document.getElementById('cho-nip-charts-container');
     const antigensEl = document.getElementById('cho-nip-antigens-chart2') || document.getElementById('cho-nip-antigens-chart');
     if (!chartsContainer && !antigensEl) return;
 
+    await this.hydrateNewbornsTclRecords();
+
     this.bindNip2SeeMoreToggle();
     this.bindNip2PeriodFilter();
     this.bindNipSlidebarExpandResize();
     this.initNip2BarangayCalculator();
+
+    if (!this._localPopBound) {
+      this._localPopBound = true;
+      window.addEventListener('cho:local-population-updated', () => {
+        this.applyNip2ChartPeriod?.();
+        this.refreshNip2BarangayCalculator?.();
+      });
+    }
 
     const defaultDataset = this.getNip2DatabaseFallback();
     let activeData = defaultDataset;
@@ -530,17 +590,7 @@ export const Charts = {
 
   // START - buildNip2DatasetFromTcl: Computes live antigens & catchment charts directly from NIP2/newborns TCL records
   buildNip2DatasetFromTcl(year = 'all', month = 'all') {
-    let records = [];
-    try {
-      const raw = localStorage.getItem('cho_nip2_tcl_records');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) records = parsed;
-      }
-    } catch {}
-    if (!records.length && typeof this.getDefaultTclMockRecords === 'function') {
-      records = this.getDefaultTclMockRecords();
-    }
+    const records = this.getNewbornsTclRecords();
 
     const matchesPeriod = (iso = '') => {
       if (year === 'all' && month === 'all') return true;
@@ -666,16 +716,7 @@ export const Charts = {
     const dropdownEl = document.getElementById('cho-nip2-brgy-dropdown');
     if (!searchEl) return;
 
-    const loadRecords = () => {
-      try {
-        const raw = localStorage.getItem('cho_nip2_tcl_records');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch {}
-      return this.getDefaultTclMockRecords();
-    };
+    const loadRecords = () => this.getNewbornsTclRecords();
 
     const matchesPeriod = (iso = '') => {
       const { year, month } = this.nip2Period || { year: 'all', month: 'all' };

@@ -376,6 +376,7 @@ export const MOCK_NIP_POPULATION = {
       "household_pop": 306,
       "households": 87,
       "nip_pop": 589,
+      "q_target": 2,
       "nip_target": 9
     },
     {
@@ -1258,6 +1259,7 @@ export const MOCK_NIP_UNDER1_POPULATION = {
       "male": 5,
       "female": 4,
       "total": 9,
+      "q_target": 2,
       "annual_target": 9
     },
     {
@@ -1817,12 +1819,12 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
   "source_file": "MySQL Database (REGIONAL POP 2024)",
   "sheet_name": "REGIONAL MARAWI POP - 2026",
   "meta": {
-    "updatedAt": "2026-12-17T11:10:00.000Z",
+    "updatedAt": "2026-12-19T15:30:00.000Z",
     "totalRows": 102
   },
   "citySummary": {
     "totalPop": 204194,
-    "householdPop": 5057,
+    "householdPop": 0,
     "households": 204194
   },
   "rows": [
@@ -1834,7 +1836,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 672,
       "households": 0,
       "nip_pop": 1297,
-      "nip_target": 15
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 2,
@@ -1844,7 +1847,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 494,
       "households": 0,
       "nip_pop": 937,
-      "nip_target": 10
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 3,
@@ -1854,7 +1858,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 591,
       "households": 0,
       "nip_pop": 1199,
-      "nip_target": 21
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 4,
@@ -1864,7 +1869,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1059,
       "households": 0,
       "nip_pop": 2218,
-      "nip_target": 133
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 5,
@@ -1874,7 +1880,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1495,
       "households": 0,
       "nip_pop": 2920,
-      "nip_target": 50
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 6,
@@ -1884,7 +1891,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1172,
       "households": 0,
       "nip_pop": 2260,
-      "nip_target": 65
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 7,
@@ -1894,7 +1902,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1226,
       "households": 0,
       "nip_pop": 2531,
-      "nip_target": 39
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 8,
@@ -1904,7 +1913,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 463,
       "households": 0,
       "nip_pop": 949,
-      "nip_target": 29
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 9,
@@ -1914,7 +1924,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 776,
       "households": 0,
       "nip_pop": 1556,
-      "nip_target": 35
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 10,
@@ -1924,7 +1935,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 260,
       "households": 0,
       "nip_pop": 503,
-      "nip_target": 7
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 11,
@@ -1934,7 +1946,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1517,
       "households": 0,
       "nip_pop": 2948,
-      "nip_target": 99
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 12,
@@ -1944,7 +1957,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 395,
       "households": 0,
       "nip_pop": 770,
-      "nip_target": 21
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 13,
@@ -1954,7 +1968,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 548,
       "households": 0,
       "nip_pop": 1151,
-      "nip_target": 37
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 14,
@@ -1964,7 +1979,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 654,
       "households": 0,
       "nip_pop": 1265,
-      "nip_target": 4
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 15,
@@ -1974,7 +1990,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 306,
       "households": 0,
       "nip_pop": 589,
-      "nip_target": 9
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 16,
@@ -1984,7 +2001,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 991,
       "households": 0,
       "nip_pop": 1968,
-      "nip_target": 58
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 17,
@@ -1994,7 +2012,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 345,
       "households": 0,
       "nip_pop": 693,
-      "nip_target": 23
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 18,
@@ -2004,7 +2023,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1623,
       "households": 0,
       "nip_pop": 3269,
-      "nip_target": 44
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 19,
@@ -2014,7 +2034,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2258,
       "households": 0,
       "nip_pop": 4448,
-      "nip_target": 171
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 20,
@@ -2024,7 +2045,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1576,
       "households": 0,
       "nip_pop": 3205,
-      "nip_target": 125
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 21,
@@ -2034,7 +2056,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 739,
       "households": 0,
       "nip_pop": 1338,
-      "nip_target": 6
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 22,
@@ -2044,7 +2067,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1199,
       "households": 0,
       "nip_pop": 2313,
-      "nip_target": 41
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 23,
@@ -2054,7 +2078,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 461,
       "households": 0,
       "nip_pop": 942,
-      "nip_target": 45
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 24,
@@ -2064,7 +2089,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 659,
       "households": 0,
       "nip_pop": 1268,
-      "nip_target": 30
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 25,
@@ -2074,7 +2100,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2515,
       "households": 0,
       "nip_pop": 5015,
-      "nip_target": 62
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 26,
@@ -2084,7 +2111,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1105,
       "households": 0,
       "nip_pop": 2260,
-      "nip_target": 29
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 27,
@@ -2094,7 +2122,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1395,
       "households": 0,
       "nip_pop": 2881,
-      "nip_target": 58
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 28,
@@ -2104,7 +2133,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 383,
       "households": 0,
       "nip_pop": 796,
-      "nip_target": 19
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 29,
@@ -2114,7 +2144,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 3018,
       "households": 0,
       "nip_pop": 5948,
-      "nip_target": 178
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 30,
@@ -2124,7 +2155,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 508,
       "households": 0,
       "nip_pop": 1010,
-      "nip_target": 29
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 31,
@@ -2134,7 +2166,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 406,
       "households": 0,
       "nip_pop": 809,
-      "nip_target": 34
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 32,
@@ -2144,7 +2177,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1153,
       "households": 0,
       "nip_pop": 2288,
-      "nip_target": 46
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 33,
@@ -2154,7 +2188,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1460,
       "households": 0,
       "nip_pop": 3004,
-      "nip_target": 77
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 34,
@@ -2164,7 +2199,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 873,
       "households": 0,
       "nip_pop": 1721,
-      "nip_target": 38
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 35,
@@ -2174,7 +2210,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 757,
       "households": 0,
       "nip_pop": 1567,
-      "nip_target": 49
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 36,
@@ -2184,7 +2221,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1455,
       "households": 0,
       "nip_pop": 2765,
-      "nip_target": 79
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 37,
@@ -2194,7 +2232,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1115,
       "households": 0,
       "nip_pop": 2220,
-      "nip_target": 80
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 38,
@@ -2204,7 +2243,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 994,
       "households": 0,
       "nip_pop": 2030,
-      "nip_target": 55
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 39,
@@ -2214,7 +2254,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 232,
       "households": 0,
       "nip_pop": 478,
-      "nip_target": 7
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 40,
@@ -2224,7 +2265,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1184,
       "households": 0,
       "nip_pop": 2386,
-      "nip_target": 90
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 41,
@@ -2234,7 +2276,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1733,
       "households": 0,
       "nip_pop": 3411,
-      "nip_target": 104
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 42,
@@ -2244,7 +2287,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2122,
       "households": 0,
       "nip_pop": 4431,
-      "nip_target": 51
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 43,
@@ -2254,7 +2298,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1009,
       "households": 0,
       "nip_pop": 1949,
-      "nip_target": 27
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 44,
@@ -2264,7 +2309,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 523,
       "households": 0,
       "nip_pop": 1057,
-      "nip_target": 21
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 45,
@@ -2274,7 +2320,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 283,
       "households": 0,
       "nip_pop": 559,
-      "nip_target": 10
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 46,
@@ -2284,7 +2331,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1172,
       "households": 0,
       "nip_pop": 2415,
-      "nip_target": 32
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 47,
@@ -2294,7 +2342,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2389,
       "households": 0,
       "nip_pop": 4746,
-      "nip_target": 108
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 48,
@@ -2304,7 +2353,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 611,
       "households": 0,
       "nip_pop": 1214,
-      "nip_target": 31
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 49,
@@ -2314,7 +2364,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1097,
       "households": 0,
       "nip_pop": 2251,
-      "nip_target": 91
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 50,
@@ -2324,7 +2375,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 501,
       "households": 0,
       "nip_pop": 1017,
-      "nip_target": 25
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 51,
@@ -2334,7 +2386,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 797,
       "households": 0,
       "nip_pop": 1657,
-      "nip_target": 40
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 52,
@@ -2344,7 +2397,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2026,
       "households": 0,
       "nip_pop": 3992,
-      "nip_target": 108
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 53,
@@ -2354,7 +2408,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 260,
       "households": 0,
       "nip_pop": 515,
-      "nip_target": 23
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 54,
@@ -2364,7 +2419,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1008,
       "households": 0,
       "nip_pop": 1984,
-      "nip_target": 33
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 55,
@@ -2374,7 +2430,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1606,
       "households": 0,
       "nip_pop": 3090,
-      "nip_target": 94
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 56,
@@ -2384,7 +2441,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2393,
       "households": 0,
       "nip_pop": 4567,
-      "nip_target": 33
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 57,
@@ -2394,7 +2452,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1117,
       "households": 0,
       "nip_pop": 2221,
-      "nip_target": 41
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 58,
@@ -2404,7 +2463,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 775,
       "households": 0,
       "nip_pop": 1508,
-      "nip_target": 60
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 59,
@@ -2414,7 +2474,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2160,
       "households": 0,
       "nip_pop": 4125,
-      "nip_target": 75
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 60,
@@ -2424,7 +2485,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 333,
       "households": 0,
       "nip_pop": 676,
-      "nip_target": 22
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 61,
@@ -2434,7 +2496,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 592,
       "households": 0,
       "nip_pop": 1156,
-      "nip_target": 33
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 62,
@@ -2444,7 +2507,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 511,
       "households": 0,
       "nip_pop": 1057,
-      "nip_target": 39
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 63,
@@ -2454,7 +2518,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1777,
       "households": 0,
       "nip_pop": 3563,
-      "nip_target": 95
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 64,
@@ -2464,7 +2529,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1732,
       "households": 0,
       "nip_pop": 3206,
-      "nip_target": 35
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 65,
@@ -2474,7 +2540,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 404,
       "households": 0,
       "nip_pop": 767,
-      "nip_target": 30
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 66,
@@ -2484,7 +2551,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 554,
       "households": 0,
       "nip_pop": 1096,
-      "nip_target": 30
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 67,
@@ -2494,7 +2562,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 517,
       "households": 0,
       "nip_pop": 1000,
-      "nip_target": 28
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 68,
@@ -2504,7 +2573,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 798,
       "households": 0,
       "nip_pop": 1570,
-      "nip_target": 55
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 69,
@@ -2514,7 +2584,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 618,
       "households": 0,
       "nip_pop": 1161,
-      "nip_target": 16
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 70,
@@ -2524,7 +2595,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2608,
       "households": 0,
       "nip_pop": 5102,
-      "nip_target": 120
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 71,
@@ -2534,7 +2606,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1070,
       "households": 0,
       "nip_pop": 2241,
-      "nip_target": 74
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 72,
@@ -2544,7 +2617,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 606,
       "households": 0,
       "nip_pop": 1155,
-      "nip_target": 19
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 73,
@@ -2554,7 +2628,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1241,
       "households": 0,
       "nip_pop": 2518,
-      "nip_target": 56
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 74,
@@ -2564,7 +2639,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2516,
       "households": 0,
       "nip_pop": 5144,
-      "nip_target": 174
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 75,
@@ -2574,7 +2650,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 740,
       "households": 0,
       "nip_pop": 1464,
-      "nip_target": 37
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 76,
@@ -2584,7 +2661,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1038,
       "households": 0,
       "nip_pop": 2080,
-      "nip_target": 65
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 77,
@@ -2594,7 +2672,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 354,
       "households": 0,
       "nip_pop": 728,
-      "nip_target": 19
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 78,
@@ -2604,7 +2683,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 920,
       "households": 0,
       "nip_pop": 1827,
-      "nip_target": 44
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 79,
@@ -2614,7 +2694,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 194,
       "households": 0,
       "nip_pop": 390,
-      "nip_target": 15
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 80,
@@ -2624,7 +2705,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 649,
       "households": 0,
       "nip_pop": 1357,
-      "nip_target": 36
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 81,
@@ -2634,7 +2716,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 346,
       "households": 0,
       "nip_pop": 623,
-      "nip_target": 24
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 82,
@@ -2644,7 +2727,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 435,
       "households": 0,
       "nip_pop": 858,
-      "nip_target": 7
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 83,
@@ -2654,7 +2738,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1331,
       "households": 0,
       "nip_pop": 2740,
-      "nip_target": 67
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 84,
@@ -2664,7 +2749,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1113,
       "households": 0,
       "nip_pop": 2187,
-      "nip_target": 59
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 85,
@@ -2674,7 +2760,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 796,
       "households": 0,
       "nip_pop": 1620,
-      "nip_target": 34
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 86,
@@ -2684,7 +2771,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 873,
       "households": 0,
       "nip_pop": 1749,
-      "nip_target": 47
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 87,
@@ -2694,7 +2782,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1074,
       "households": 0,
       "nip_pop": 2278,
-      "nip_target": 58
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 88,
@@ -2704,7 +2793,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 772,
       "households": 0,
       "nip_pop": 1529,
-      "nip_target": 50
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 89,
@@ -2714,7 +2804,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 687,
       "households": 0,
       "nip_pop": 1371,
-      "nip_target": 48
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 90,
@@ -2724,7 +2815,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 598,
       "households": 0,
       "nip_pop": 1142,
-      "nip_target": 40
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 91,
@@ -2734,7 +2826,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 349,
       "households": 0,
       "nip_pop": 639,
-      "nip_target": 16
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 92,
@@ -2744,7 +2837,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1316,
       "households": 0,
       "nip_pop": 2525,
-      "nip_target": 60
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 93,
@@ -2754,7 +2848,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 801,
       "households": 0,
       "nip_pop": 1949,
-      "nip_target": 42
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 94,
@@ -2764,7 +2859,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 2786,
       "households": 0,
       "nip_pop": 5425,
-      "nip_target": 156
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 95,
@@ -2774,7 +2870,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1406,
       "households": 0,
       "nip_pop": 2852,
-      "nip_target": 81
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 96,
@@ -2784,7 +2881,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1287,
       "households": 0,
       "nip_pop": 2522,
-      "nip_target": 33
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 97,
@@ -2794,7 +2892,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 451,
       "households": 0,
       "nip_pop": 878,
-      "nip_target": 23
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 98,
@@ -2804,7 +2903,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 281,
       "households": 0,
       "nip_pop": 554,
-      "nip_target": 21
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 99,
@@ -2814,7 +2914,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 391,
       "households": 0,
       "nip_pop": 779,
-      "nip_target": 21
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 100,
@@ -2824,7 +2925,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 453,
       "households": 0,
       "nip_pop": 905,
-      "nip_target": 26
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 101,
@@ -2834,7 +2936,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 341,
       "households": 0,
       "nip_pop": 709,
-      "nip_target": 9
+      "nip_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 102,
@@ -2844,7 +2947,8 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
       "household_pop": 1366,
       "households": 0,
       "nip_pop": 2678,
-      "nip_target": 55
+      "nip_target": 0,
+      "q_target": 0
     }
   ]
 };
@@ -2853,7 +2957,7 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
   "source_file": "MySQL Database (REGIONAL POP 2024)",
   "sheet_name": "REGIONAL MARAWI UNDER 1 - 2026",
   "meta": {
-    "updatedAt": "2026-12-17T11:10:00.000Z",
+    "updatedAt": "2026-12-19T15:30:00.000Z",
     "totalRows": 102
   },
   "citySummary": {
@@ -2869,7 +2973,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 6,
       "female": 9,
       "total": 15,
-      "annual_target": 15
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 2,
@@ -2878,7 +2983,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 4,
       "female": 6,
       "total": 10,
-      "annual_target": 10
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 3,
@@ -2887,7 +2993,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 11,
       "female": 10,
       "total": 21,
-      "annual_target": 21
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 4,
@@ -2896,7 +3003,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 77,
       "female": 56,
       "total": 133,
-      "annual_target": 133
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 5,
@@ -2905,7 +3013,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 24,
       "female": 26,
       "total": 50,
-      "annual_target": 50
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 6,
@@ -2914,7 +3023,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 39,
       "female": 26,
       "total": 65,
-      "annual_target": 65
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 7,
@@ -2923,7 +3033,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 20,
       "female": 19,
       "total": 39,
-      "annual_target": 39
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 8,
@@ -2932,7 +3043,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 21,
       "female": 8,
       "total": 29,
-      "annual_target": 29
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 9,
@@ -2941,7 +3053,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 19,
       "female": 16,
       "total": 35,
-      "annual_target": 35
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 10,
@@ -2950,7 +3063,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 3,
       "female": 4,
       "total": 7,
-      "annual_target": 7
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 11,
@@ -2959,7 +3073,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 49,
       "female": 50,
       "total": 99,
-      "annual_target": 99
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 12,
@@ -2968,7 +3083,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 12,
       "female": 9,
       "total": 21,
-      "annual_target": 21
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 13,
@@ -2977,7 +3093,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 24,
       "female": 13,
       "total": 37,
-      "annual_target": 37
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 14,
@@ -2986,7 +3103,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 2,
       "female": 2,
       "total": 4,
-      "annual_target": 4
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 15,
@@ -2995,7 +3113,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 5,
       "female": 4,
       "total": 9,
-      "annual_target": 9
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 16,
@@ -3004,7 +3123,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 25,
       "female": 33,
       "total": 58,
-      "annual_target": 58
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 17,
@@ -3013,7 +3133,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 10,
       "female": 13,
       "total": 23,
-      "annual_target": 23
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 18,
@@ -3022,7 +3143,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 20,
       "female": 24,
       "total": 44,
-      "annual_target": 44
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 19,
@@ -3031,7 +3153,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 94,
       "female": 77,
       "total": 171,
-      "annual_target": 171
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 20,
@@ -3040,7 +3163,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 61,
       "female": 64,
       "total": 125,
-      "annual_target": 125
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 21,
@@ -3049,7 +3173,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 3,
       "female": 3,
       "total": 6,
-      "annual_target": 6
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 22,
@@ -3058,7 +3183,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 17,
       "female": 24,
       "total": 41,
-      "annual_target": 41
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 23,
@@ -3067,7 +3193,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 22,
       "female": 23,
       "total": 45,
-      "annual_target": 45
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 24,
@@ -3076,7 +3203,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 11,
       "female": 19,
       "total": 30,
-      "annual_target": 30
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 25,
@@ -3085,7 +3213,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 23,
       "female": 39,
       "total": 62,
-      "annual_target": 62
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 26,
@@ -3094,7 +3223,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 19,
       "female": 10,
       "total": 29,
-      "annual_target": 29
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 27,
@@ -3103,7 +3233,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 35,
       "female": 23,
       "total": 58,
-      "annual_target": 58
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 28,
@@ -3112,7 +3243,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 12,
       "female": 7,
       "total": 19,
-      "annual_target": 49
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 29,
@@ -3121,7 +3253,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 82,
       "female": 96,
       "total": 178,
-      "annual_target": 178
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 30,
@@ -3130,7 +3263,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 15,
       "female": 14,
       "total": 29,
-      "annual_target": 29
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 31,
@@ -3139,7 +3273,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 19,
       "female": 15,
       "total": 34,
-      "annual_target": 34
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 32,
@@ -3148,7 +3283,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 26,
       "female": 20,
       "total": 46,
-      "annual_target": 46
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 33,
@@ -3157,7 +3293,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 46,
       "female": 31,
       "total": 77,
-      "annual_target": 77
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 34,
@@ -3166,7 +3303,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 21,
       "female": 17,
       "total": 38,
-      "annual_target": 38
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 35,
@@ -3175,7 +3313,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 31,
       "female": 18,
       "total": 49,
-      "annual_target": 49
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 36,
@@ -3184,7 +3323,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 46,
       "female": 33,
       "total": 79,
-      "annual_target": 79
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 37,
@@ -3193,7 +3333,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 37,
       "female": 43,
       "total": 80,
-      "annual_target": 80
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 38,
@@ -3202,7 +3343,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 30,
       "female": 25,
       "total": 55,
-      "annual_target": 55
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 39,
@@ -3211,7 +3353,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 4,
       "female": 3,
       "total": 7,
-      "annual_target": 7
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 40,
@@ -3220,7 +3363,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 54,
       "female": 36,
       "total": 90,
-      "annual_target": 90
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 41,
@@ -3229,7 +3373,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 61,
       "female": 43,
       "total": 104,
-      "annual_target": 104
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 42,
@@ -3238,7 +3383,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 27,
       "female": 24,
       "total": 51,
-      "annual_target": 51
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 43,
@@ -3247,7 +3393,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 16,
       "female": 11,
       "total": 27,
-      "annual_target": 27
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 44,
@@ -3256,7 +3403,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 11,
       "female": 10,
       "total": 21,
-      "annual_target": 21
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 45,
@@ -3265,7 +3413,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 5,
       "female": 5,
       "total": 10,
-      "annual_target": 10
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 46,
@@ -3274,7 +3423,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 19,
       "female": 13,
       "total": 32,
-      "annual_target": 32
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 47,
@@ -3283,7 +3433,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 76,
       "female": 32,
       "total": 108,
-      "annual_target": 108
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 48,
@@ -3292,7 +3443,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 14,
       "female": 17,
       "total": 31,
-      "annual_target": 31
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 49,
@@ -3301,7 +3453,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 58,
       "female": 33,
       "total": 91,
-      "annual_target": 91
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 50,
@@ -3310,7 +3463,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 10,
       "female": 15,
       "total": 25,
-      "annual_target": 25
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 51,
@@ -3319,7 +3473,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 20,
       "female": 20,
       "total": 40,
-      "annual_target": 40
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 52,
@@ -3328,7 +3483,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 61,
       "female": 47,
       "total": 108,
-      "annual_target": 108
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 53,
@@ -3337,7 +3493,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 17,
       "female": 6,
       "total": 23,
-      "annual_target": 23
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 54,
@@ -3346,7 +3503,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 12,
       "female": 21,
       "total": 33,
-      "annual_target": 33
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 55,
@@ -3355,7 +3513,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 51,
       "female": 43,
       "total": 94,
-      "annual_target": 94
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 56,
@@ -3364,7 +3523,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 18,
       "female": 15,
       "total": 33,
-      "annual_target": 33
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 57,
@@ -3373,7 +3533,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 26,
       "female": 15,
       "total": 41,
-      "annual_target": 41
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 58,
@@ -3382,7 +3543,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 35,
       "female": 25,
       "total": 60,
-      "annual_target": 60
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 59,
@@ -3391,7 +3553,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 33,
       "female": 42,
       "total": 75,
-      "annual_target": 75
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 60,
@@ -3400,7 +3563,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 8,
       "female": 14,
       "total": 22,
-      "annual_target": 22
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 61,
@@ -3409,7 +3573,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 17,
       "female": 16,
       "total": 33,
-      "annual_target": 33
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 62,
@@ -3418,7 +3583,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 21,
       "female": 18,
       "total": 39,
-      "annual_target": 39
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 63,
@@ -3427,7 +3593,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 46,
       "female": 49,
       "total": 95,
-      "annual_target": 95
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 64,
@@ -3436,7 +3603,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 16,
       "female": 19,
       "total": 35,
-      "annual_target": 35
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 65,
@@ -3445,7 +3613,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 17,
       "female": 13,
       "total": 30,
-      "annual_target": 30
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 66,
@@ -3454,7 +3623,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 14,
       "female": 16,
       "total": 30,
-      "annual_target": 30
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 67,
@@ -3463,7 +3633,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 12,
       "female": 16,
       "total": 28,
-      "annual_target": 28
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 68,
@@ -3472,7 +3643,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 28,
       "female": 27,
       "total": 55,
-      "annual_target": 55
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 69,
@@ -3481,7 +3653,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 11,
       "female": 5,
       "total": 16,
-      "annual_target": 16
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 70,
@@ -3490,7 +3663,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 73,
       "female": 47,
       "total": 120,
-      "annual_target": 120
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 71,
@@ -3499,7 +3673,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 33,
       "female": 41,
       "total": 74,
-      "annual_target": 74
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 72,
@@ -3508,7 +3683,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 6,
       "female": 13,
       "total": 19,
-      "annual_target": 19
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 73,
@@ -3517,7 +3693,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 31,
       "female": 25,
       "total": 56,
-      "annual_target": 56
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 74,
@@ -3526,7 +3703,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 101,
       "female": 73,
       "total": 174,
-      "annual_target": 174
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 75,
@@ -3535,7 +3713,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 15,
       "female": 22,
       "total": 37,
-      "annual_target": 37
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 76,
@@ -3544,7 +3723,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 39,
       "female": 26,
       "total": 65,
-      "annual_target": 65
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 77,
@@ -3553,7 +3733,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 8,
       "female": 11,
       "total": 19,
-      "annual_target": 19
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 78,
@@ -3562,7 +3743,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 22,
       "female": 22,
       "total": 44,
-      "annual_target": 44
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 79,
@@ -3571,7 +3753,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 9,
       "female": 6,
       "total": 15,
-      "annual_target": 15
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 80,
@@ -3580,7 +3763,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 18,
       "female": 18,
       "total": 36,
-      "annual_target": 36
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 81,
@@ -3589,7 +3773,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 9,
       "female": 15,
       "total": 24,
-      "annual_target": 24
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 82,
@@ -3598,7 +3783,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 6,
       "female": 1,
       "total": 7,
-      "annual_target": 7
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 83,
@@ -3607,7 +3793,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 32,
       "female": 35,
       "total": 67,
-      "annual_target": 67
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 84,
@@ -3616,7 +3803,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 29,
       "female": 30,
       "total": 59,
-      "annual_target": 59
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 85,
@@ -3625,7 +3813,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 15,
       "female": 19,
       "total": 34,
-      "annual_target": 34
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 86,
@@ -3634,7 +3823,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 27,
       "female": 20,
       "total": 47,
-      "annual_target": 47
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 87,
@@ -3643,7 +3833,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 29,
       "female": 29,
       "total": 58,
-      "annual_target": 58
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 88,
@@ -3652,7 +3843,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 25,
       "female": 25,
       "total": 50,
-      "annual_target": 50
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 89,
@@ -3661,7 +3853,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 32,
       "female": 16,
       "total": 48,
-      "annual_target": 48
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 90,
@@ -3670,7 +3863,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 22,
       "female": 18,
       "total": 40,
-      "annual_target": 40
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 91,
@@ -3679,7 +3873,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 8,
       "female": 8,
       "total": 16,
-      "annual_target": 16
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 92,
@@ -3688,7 +3883,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 32,
       "female": 28,
       "total": 60,
-      "annual_target": 60
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 93,
@@ -3697,7 +3893,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 27,
       "female": 15,
       "total": 42,
-      "annual_target": 42
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 94,
@@ -3706,7 +3903,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 84,
       "female": 72,
       "total": 156,
-      "annual_target": 156
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 95,
@@ -3715,7 +3913,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 40,
       "female": 41,
       "total": 81,
-      "annual_target": 81
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 96,
@@ -3724,7 +3923,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 14,
       "female": 19,
       "total": 33,
-      "annual_target": 33
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 97,
@@ -3733,7 +3933,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 14,
       "female": 9,
       "total": 23,
-      "annual_target": 23
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 98,
@@ -3742,7 +3943,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 13,
       "female": 8,
       "total": 21,
-      "annual_target": 21
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 99,
@@ -3751,7 +3953,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 10,
       "female": 11,
       "total": 21,
-      "annual_target": 21
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 100,
@@ -3760,7 +3963,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 13,
       "female": 13,
       "total": 26,
-      "annual_target": 26
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 101,
@@ -3769,7 +3973,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 5,
       "female": 4,
       "total": 9,
-      "annual_target": 9
+      "annual_target": 0,
+      "q_target": 0
     },
     {
       "row_index": 102,
@@ -3778,7 +3983,8 @@ export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
       "male": 26,
       "female": 29,
       "total": 55,
-      "annual_target": 55
+      "annual_target": 0,
+      "q_target": 0
     }
   ]
 };

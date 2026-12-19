@@ -95,9 +95,36 @@ class ActiveRouteDetector {
 
     const currentPath = window.location.pathname.toLowerCase().replace(/\/index\.php$/, '').replace(/\/$/, '');
     const isNipPage = currentPath.includes('/nip/dashboard');
+    const isLoggerPage = currentPath.includes('/logger');
+    const isExportsPage = currentPath.includes('/exports');
 
     const homeLink = document.getElementById('cho-sidebar-link-dashboard');
     const nipLink = document.getElementById('cho-sidebar-link-nip-dash');
+    const loggerLink = document.getElementById('cho-sidebar-link-logger');
+    const exportsLink = document.getElementById('cho-sidebar-link-exports');
+    const exportsOutlineIcon = document.getElementById('cho-sidebar-icon-exports-outline');
+    const exportsSolidIcon = document.getElementById('cho-sidebar-icon-exports-solid');
+
+    if (isLoggerPage && loggerLink) {
+      if (homeLink) {
+        homeLink.classList.remove('bg-neutral-tertiary', 'text-fg-brand', 'font-bold', 'shadow-xs');
+        homeLink.removeAttribute('aria-current');
+      }
+      loggerLink.classList.add('bg-white/15', 'text-white', 'font-bold', 'shadow-xs');
+      loggerLink.setAttribute('aria-current', 'page');
+    }
+
+    if (isExportsPage && exportsLink) {
+      if (homeLink) {
+        homeLink.classList.remove('bg-neutral-tertiary', 'text-fg-brand', 'font-bold', 'shadow-xs');
+        homeLink.removeAttribute('aria-current');
+      }
+      exportsLink.classList.add('bg-white/15', 'text-white', 'font-bold', 'shadow-xs');
+      exportsLink.setAttribute('aria-current', 'page');
+      exportsOutlineIcon?.classList.add('hidden');
+      exportsSolidIcon?.classList.remove('hidden');
+      exportsSolidIcon?.classList.add('text-white');
+    }
 
     if (isNipPage) {
       // Deactivate Homepage link

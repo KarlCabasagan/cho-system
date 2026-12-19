@@ -67,5 +67,208 @@ export const Components = {
     if (!container) return false;
     container.insertAdjacentHTML(position, html);
     return true;
+  },
+
+  // START - initDropdowns: Upgrades all visible <select> elements to Flowbite Dropdown Menus
+  initDropdowns(root = document) {
+    if (!this._dropdownEnhancer) {
+      this._dropdownEnhancer = new FlowbiteSelectDropdown();
+      this._dropdownEnhancer.bindGlobalClose();
+    }
+    this._dropdownEnhancer.enhanceAll(root);
   }
+  // END - initDropdowns
 };
+
+// =============================================================================
+// SUBCHILD CLASS: FlowbiteSelectDropdown
+// Converts generic <select> elements into Flowbite Dropdown Menus while keeping
+// the underlying <select> ID, .value, and change events intact.
+// =============================================================================
+export class FlowbiteSelectDropdown {
+  constructor() {
+    this.instances = new Map();
+    this.globalBound = false;
+  }
+
+  // START - bindGlobalClose: Closes any open Flowbite dropdown menu on outside click or Escape
+  bindGlobalClose() {
+    if (this.globalBound) return;
+    this.globalBound = true;
+
+    document.addEventListener('click', (e) => {
+      this.instances.forEach(({ wrapper, menu, button }) => {
+        if (!wrapper.contains(e.target)) {
+          menu.classList.add('hidden');
+          button.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        this.closeAll();
+      }
+    });
+  }
+  // END - bindGlobalClose
+
+  // START - closeAll: Collapses all open Flowbite dropdown menus
+  closeAll(exceptMenu = null) {
+    this.instances.forEach(({ menu, button }) => {
+      if (menu !== exceptMenu) {
+        menu.classList.add('hidden');
+        button.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  // END - closeAll
+
+  // START - enhanceAll: Scans root for visible <select> elements and upgrades each once
+  enhanceAll(root = document) {
+    root.querySelectorAll('select').forEach((selectEl) => {
+      if (selectEl.dataset.choDropdownEnhanced === '1') return;
+      if (selectEl.classList.contains('hidden') || selectEl.classList.contains('sr-only')) return;
+      if (selectEl.hasAttribute('data-no-flowbite-dropdown')) return;
+      this.enhanceSelect(selectEl);
+    });
+  }
+  // END - enhanceAll
+
+  // START - enhanceSelect: Builds Flowbite trigger button + dropdown menu and syncs with <select>
+  enhanceSelect(selectEl) {
+    selectEl.dataset.choDropdownEnhanced = '1';
+    const baseId = selectEl.id || `cho-select-${this.instances.size + 1}`;
+    const btnId = `${baseId}-dropdown-btn`;
+    const menuId = `${baseId}-dropdown-menu`;
+    const labelId = `${baseId}-dropdown-label`;
+    const listId = `${baseId}-dropdown-list`;
+
+    const wrapper = document.createElement('div');
+    wrapper.id = `${baseId}-dropdown-wrap`;
+    wrapper.className = 'relative inline-block w-full sm:w-auto';
+
+    // Preserve full-width layout if the original <select> had w-full
+    if (selectEl.classList.contains('w-full')) {
+      wrapper.classList.remove('sm:w-auto');
+      wrapper.classList.add('w-full');
+    }
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = btnId;
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    button.className = 'w-full inline-flex items-center justify-between gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg focus:ring-2 focus:ring-cho-blue-600 focus:border-cho-blue-600 px-3 py-2.5 cursor-pointer transition-colors';
+    button.innerHTML = `
+      <span id="${labelId}" class="truncate text-left"></span>
+      <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
+      </svg>
+    `;
+
+    const menu = document.createElement('div');
+    menu.id = menuId;
+    menu.className = 'z-50 hidden absolute left-0 mt-1.5 min-w-full w-max max-w-[280px] bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden';
+
+    const ul = document.createElement('ul');
+    ul.id = listId;
+    ul.className = 'p-1.5 text-xs sm:text-sm text-slate-700 font-medium max-h-60 overflow-y-auto space-y-0.5';
+    ul.setAttribute('aria-labelledby', btnId);
+    menu.appendChild(ul);
+
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+    wrapper.appendChild(button);
+    wrapper.appendChild(menu);
+
+    // Keep native <select> accessible to form submission/validation & JS, but visually hidden
+    selectEl.classList.add('sr-only');
+    selectEl.tabIndex = -1;
+    selectEl.setAttribute('aria-hidden', 'true');
+
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const syncMenu = () => {
+      const options = Array.from(selectEl.options);
+      const selectedOpt = selectEl.selectedOptions[0] || options[0];
+      const labelEl = button.querySelector(`#${CSS.escape(labelId)}`);
+      if (labelEl) {
+        labelEl.textContent = selectedOpt ? selectedOpt.textContent.trim() : 'Select...';
+      }
+
+      ul.innerHTML = options.map((opt, idx) => {
+        const isSelected = opt.value === selectEl.value;
+        const optId = `${baseId}-opt-${idx}`;
+        return `
+          <li>
+            <button type="button"
+                    id="${escapeHtml(optId)}"
+                    data-select-opt-val="${escapeHtml(opt.value)}"
+                    class="w-full inline-flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${isSelected ? 'bg-cho-blue-50 text-cho-blue-900 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-cho-blue-800'}">
+              <span class="truncate">${escapeHtml(opt.textContent)}</span>
+              ${isSelected ? '<svg class="w-3.5 h-3.5 text-cho-blue-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </button>
+          </li>
+        `;
+      }).join('');
+
+      ul.querySelectorAll('[data-select-opt-val]').forEach((optBtn) => {
+        optBtn.addEventListener('click', () => {
+          const newVal = optBtn.dataset.selectOptVal ?? '';
+          const changed = selectEl.value !== newVal;
+          selectEl.value = newVal;
+          menu.classList.add('hidden');
+          button.setAttribute('aria-expanded', 'false');
+          syncMenu();
+          if (changed) {
+            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      });
+    };
+
+    // Intercept programmatic selectEl.value = '...' assignments
+    const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    if (protoDesc && protoDesc.get && protoDesc.set) {
+      Object.defineProperty(selectEl, 'value', {
+        configurable: true,
+        get() {
+          return protoDesc.get.call(this);
+        },
+        set(val) {
+          protoDesc.set.call(this, val);
+          syncMenu();
+        }
+      });
+    }
+
+    // Observe dynamic <option> changes (e.g., innerHTML replacement)
+    const mo = new MutationObserver(() => syncMenu());
+    mo.observe(selectEl, { childList: true, subtree: true, attributes: true });
+
+    selectEl.addEventListener('change', () => syncMenu());
+
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = menu.classList.contains('hidden');
+      this.closeAll(menu);
+      if (isHidden) {
+        syncMenu();
+        menu.classList.remove('hidden');
+        button.setAttribute('aria-expanded', 'true');
+      } else {
+        menu.classList.add('hidden');
+        button.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    this.instances.set(baseId, { wrapper, button, menu, selectEl, syncMenu });
+    syncMenu();
+  }
+  // END - enhanceSelect
+}

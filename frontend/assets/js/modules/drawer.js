@@ -18,6 +18,7 @@ import { Notifications } from './notifications.js';
 import { Charts } from './charts.js';
 import { Storage } from './storage.js';
 import { AppAnimations } from './animations.js';
+import { ActivityLogger } from './logger.js';
 import {
   MOCK_NIP_DASHBOARD,
   MOCK_NIP_POPULATION,
@@ -571,7 +572,8 @@ export class NipLoadDrawer extends BaseDrawerController {
         .map((r, idx) => ({
           ...r,
           row_index: idx + 1,
-          annual_target: under1Mode === 'mf_only' ? 0 : (r.annual_target || r.total || 0)
+          q_target: Number(r.q_target ?? 0),
+          annual_target: under1Mode === 'mf_only' ? 0 : Number(r.annual_target ?? r.annual_pop ?? 0)
         }));
 
       const sumMale = filteredU1.reduce((acc, r) => acc + Number(r.male || 0), 0);
@@ -589,6 +591,27 @@ export class NipLoadDrawer extends BaseDrawerController {
 
     window.CHO?.Tables?.marawiPopulation?.loadFromStorage?.();
     window.CHO?.Tables?.marawiUnderOne?.loadFromStorage?.();
+    window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
+    Drawers.emitLocalPopulationUpdated?.('regional_clone');
+
+    const unselectedNames = allAgesRows
+      .filter((r) => !selectedPsgcSet.has(r.psgc10))
+      .map((r) => r.barangay);
+    let brgySummary = 'ALL BARANGAY';
+    let tooltipText = '';
+    if (unselectedNames.length > 0 && unselectedNames.length <= 3) {
+      brgySummary = `ALL except for ${unselectedNames.join(', ')}`;
+    } else if (unselectedNames.length > 3) {
+      brgySummary = `ALL except for ${unselectedNames.length} barangays`;
+      tooltipText = `Excluded: ${unselectedNames.join(', ')}`;
+    }
+    ActivityLogger.log({
+      action: 'Synced',
+      target: `Regional Fetch (${confirmLabel}, Under 1 mode: ${under1Mode}) — ${brgySummary}`,
+      where: 'NIP Dashboard (#drawer-nip-load)',
+      module: 'NIP Regional',
+      tooltipText
+    });
 
     if (typeof Notifications.success === 'function') {
       Notifications.success(`Successfully fetched and imported ${confirmLabel} into Local Population.`);
@@ -1951,8 +1974,14 @@ export class NipPopAddDrawer extends BaseDrawerController {
       household_pop: Number(document.getElementById('nip-pop-add-household-pop')?.value || 0),
       households: Number(document.getElementById('nip-pop-add-households')?.value || 0),
       nip_pop: Number(document.getElementById('nip-pop-add-nip-pop')?.value || 0),
+      q_target: Number(document.getElementById('nip-pop-add-q-target')?.value || 0),
       nip_target: Number(document.getElementById('nip-pop-add-annual-target')?.value || 0)
     };
+    if (payload.q_target <= 0 && payload.nip_target > 0) {
+      payload.q_target = Math.round(payload.nip_target / 4);
+    } else {
+      payload.q_target = Math.round(payload.q_target);
+    }
 
     if (isUnderOne) {
       const currentU1 = u1CacheApi?.get?.() || {
@@ -1972,6 +2001,7 @@ export class NipPopAddDrawer extends BaseDrawerController {
         male,
         female,
         total,
+        q_target: payload.q_target,
         annual_target: payload.nip_target
       });
       currentU1.meta = { ...(currentU1.meta || {}), totalRows: currentU1.rows.length };
@@ -1982,6 +2012,12 @@ export class NipPopAddDrawer extends BaseDrawerController {
       };
       u1CacheApi?.save?.(currentU1);
       window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
+      ActivityLogger.log({
+        action: 'Added',
+        target: `${payload.barangay} (PSGC10: ${payload.psgc10 || '-'}, Year: ${payload.year}, Male: ${male}, Female: ${female}, Total: ${total}, Q Target: ${payload.q_target}, Annual Target: ${payload.nip_target})`,
+        where: isRegional ? 'NIP Regional (Under 1)' : 'NIP Population (Local — Under 1)',
+        module: isRegional ? 'NIP Regional' : 'NIP Population'
+      });
       if (typeof Notifications.success === 'function') {
         Notifications.success(`Added "${payload.barangay}" to Under 1 (Babies) registry.`);
       }
@@ -2046,6 +2082,12 @@ export class NipPopAddDrawer extends BaseDrawerController {
       if (typeof Notifications.success === 'function') {
         Notifications.success(`Added "${payload.barangay}" to ${sourceFile}.`);
       }
+      ActivityLogger.log({
+        action: 'Added',
+        target: `${payload.barangay} (PSGC10: ${payload.psgc10 || '-'}, Year: ${payload.year}, Male: ${payload.total_pop}, Female: ${payload.household_pop}, All Ages: ${payload.nip_pop}, Q Target: ${payload.q_target}, Annual Target: ${payload.nip_target})`,
+        where: isRegional ? 'NIP Regional (All Ages)' : 'NIP Population (Local — All Ages)',
+        module: isRegional ? 'NIP Regional' : 'NIP Population'
+      });
 
       document.getElementById('nip-pop-add-form')?.reset();
       this.syncSubmitState();
@@ -2083,7 +2125,7 @@ export class NipPopAddDrawer extends BaseDrawerController {
         Storage.nipPopulationCache?.save(current);
         window.CHO?.Tables?.marawiPopulation?.loadFromStorage();
         document.getElementById('nip-pop-add-form')?.reset();
-      this.syncSubmitState();
+        this.syncSubmitState();
         this.hide();
         Drawers.offline.showOfflineToast(`"${payload.barangay}" saved locally in IndexedDB and queued for auto-sync.`);
         return;
@@ -2187,7 +2229,7 @@ export class NipPopViewDrawer extends BaseDrawerController {
       if (Array.isArray(parsed)) {
         records = parsed.filter((r) => String(r?.barangay || '').trim().toLowerCase() === targetName);
       }
-    } catch {}
+    } catch { }
 
     if (records.length > 0) {
       let completed = 0;
@@ -2336,6 +2378,8 @@ export class NipPopEditDrawer extends BaseDrawerController {
     document.getElementById('nip-pop-edit-nip-pop').value = row.nip_pop ?? 0;
     const editAnnualEl = document.getElementById('nip-pop-edit-annual-target');
     if (editAnnualEl) editAnnualEl.value = row.nip_target ?? 0;
+    const editQEl = document.getElementById('nip-pop-edit-q-target');
+    if (editQEl) editQEl.value = row.q_target ?? (Number(row.nip_target || 0) > 0 ? Math.round(Number(row.nip_target) / 4) : 0);
 
     const rowBadge = document.getElementById('nip-pop-edit-row-badge');
     if (rowBadge) rowBadge.textContent = `Row ${excelRow}`;
@@ -2365,6 +2409,11 @@ export class NipPopEditDrawer extends BaseDrawerController {
     document.getElementById('nip-pop-edit-nip-pop').value = row.total ?? 0;
     const editAnnualEl = document.getElementById('nip-pop-edit-annual-target');
     if (editAnnualEl) editAnnualEl.value = row.annual_target ?? row.annual_pop ?? 0;
+    const editQEl = document.getElementById('nip-pop-edit-q-target');
+    if (editQEl) {
+      const ann = Number(row.annual_target ?? row.annual_pop ?? 0);
+      editQEl.value = row.q_target ?? (ann > 0 ? Math.round(ann / 4) : 0);
+    }
 
     const rowBadge = document.getElementById('nip-pop-edit-row-badge');
     if (rowBadge) rowBadge.textContent = `Under 1 #${row.row_index}`;
@@ -2376,9 +2425,11 @@ export class NipPopEditDrawer extends BaseDrawerController {
   }
   // END - openForUnderOneRow
 
-  // START - handleEdit: Sends updated cell values to backend openpyxl mutator and updates Storage + Table
+  // START - handleEdit: Sends updated cell values to backend openpyxl mutator and updates Regional/Local Storage + Table
   async handleEdit() {
-    const cachedPop = Storage.nipPopulationCache?.get?.();
+    const isRegional = document.getElementById('cho-nip-population-main-container')?.dataset?.popScope === 'regional';
+    const popCacheApi = isRegional ? Storage.nipRegionalPopulationCache : Storage.nipPopulationCache;
+    const cachedPop = popCacheApi?.get?.();
     const sourceFile = cachedPop?.source_file || Storage.nipWorkbooks?.getActiveWorkbook?.() || 'MARAWI NIP DATA - UPGRADED.xlsx';
     const feedbackBox = document.getElementById('nip-pop-edit-feedback');
     const btnSubmit = document.getElementById('nip-btn-submit-pop-edit');
@@ -2400,11 +2451,11 @@ export class NipPopEditDrawer extends BaseDrawerController {
       household_pop: Number(document.getElementById('nip-pop-edit-household-pop')?.value || 0),
       households: Number(document.getElementById('nip-pop-edit-households')?.value || 0),
       nip_pop: Number(document.getElementById('nip-pop-edit-nip-pop')?.value || 0),
+      q_target: Number(document.getElementById('nip-pop-edit-q-target')?.value || 0),
       nip_target: Number(document.getElementById('nip-pop-edit-annual-target')?.value || 0)
     };
 
     if (this.targetScope === 'under1') {
-      const isRegional = document.getElementById('cho-nip-population-main-container')?.dataset?.popScope === 'regional';
       const u1CacheApi = isRegional ? Storage.nipRegionalUnderOneCache : Storage.nipUnderOnePopulationCache;
       const currentU1 = u1CacheApi?.get?.();
       if (currentU1 && Array.isArray(currentU1.rows)) {
@@ -2415,6 +2466,7 @@ export class NipPopEditDrawer extends BaseDrawerController {
           target.male = payload.total_pop;
           target.female = payload.household_pop;
           target.total = payload.nip_pop > 0 ? payload.nip_pop : (payload.total_pop + payload.household_pop);
+          target.q_target = payload.q_target;
           target.annual_target = payload.nip_target;
         }
         currentU1.citySummary = {
@@ -2424,9 +2476,10 @@ export class NipPopEditDrawer extends BaseDrawerController {
         };
         u1CacheApi?.save?.(currentU1);
         window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
+        if (!isRegional) Drawers.emitLocalPopulationUpdated?.('local_under1_edit');
       }
       if (typeof Notifications.success === 'function') {
-        Notifications.success(`Updated "${payload.barangay}" in Under 1 (Babies) registry.`);
+        Notifications.success(`Updated "${payload.barangay}" in ${isRegional ? 'Regional' : 'Local'} Under 1 registry.`);
       }
       Drawers.drafts?.clearFormDraft('nip-pop-edit-form');
       this.hide();
@@ -2434,7 +2487,7 @@ export class NipPopEditDrawer extends BaseDrawerController {
     }
 
     const applyCachedRowUpdate = (data = {}) => {
-      const latestCache = Storage.nipPopulationCache?.get?.() || cachedPop;
+      const latestCache = popCacheApi?.get?.() || cachedPop;
       if (!latestCache || !Array.isArray(latestCache.rows)) return;
       const target = latestCache.rows.find((r) => r.row_index === rowIndex || r.excel_row === excelRow);
       if (target) {
@@ -2446,10 +2499,17 @@ export class NipPopEditDrawer extends BaseDrawerController {
         target.household_pop = payload.household_pop;
         target.households = payload.households;
         target.nip_pop = payload.nip_pop;
-        target.nip_target = data.nip_target ?? (payload.nip_target > 0 ? payload.nip_target : (payload.nip_pop > 0 ? Number((payload.nip_pop * 0.02056).toFixed(1)) : 0));
+        target.q_target = payload.q_target;
+        target.nip_target = data.nip_target ?? (payload.nip_target >= 0 ? payload.nip_target : 0);
       }
-      Storage.nipPopulationCache?.save(latestCache);
+      latestCache.citySummary = {
+        totalPop: latestCache.rows.reduce((sum, r) => sum + Number(r.nip_pop || r.total_pop || 0), 0),
+        householdPop: latestCache.rows.reduce((sum, r) => sum + Number(r.nip_target || 0), 0),
+        households: latestCache.rows.reduce((sum, r) => sum + Number(r.nip_pop || r.total_pop || 0), 0)
+      };
+      popCacheApi?.save?.(latestCache);
       window.CHO?.Tables?.marawiPopulation?.loadFromStorage();
+      if (!isRegional) Drawers.emitLocalPopulationUpdated?.('local_all_ages_edit');
     };
 
     if (!Drawers.offline?.isOnline) {
@@ -2505,6 +2565,12 @@ export class NipPopEditDrawer extends BaseDrawerController {
         if (typeof Notifications.success === 'function') {
           Notifications.success(`Updated "${payload.barangay}" in ${sourceFile}.`);
         }
+        ActivityLogger.log({
+          action: 'Edited',
+          target: `${payload.barangay} (PSGC10: ${payload.psgc10 || '-'}, Year: ${payload.year}, Male: ${payload.total_pop}, Female: ${payload.household_pop}, All Ages: ${payload.nip_pop}, Annual Target: ${payload.nip_target})`,
+          where: 'NIP Population (Local — All Ages)',
+          module: 'NIP Population'
+        });
         Drawers.showResyncToast(sourceFile);
       } catch (err) {
         if (Drawers.offline?.isNetworkError(err)) {
@@ -2641,8 +2707,14 @@ export class NipPopDeleteModal {
         window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
       }
       if (typeof Notifications.success === 'function') {
-        Notifications.success(`Deleted "${barangayName}" from Under 1 (Babies) registry.`);
+        Notifications.success(`Archived "${barangayName}" from Under 1 (Babies) registry.`);
       }
+      ActivityLogger.log({
+        action: 'Archived',
+        target: `${barangayName} (Row #${rowIndex})`,
+        where: isRegional ? 'NIP Regional (Under 1)' : 'NIP Population (Local — Under 1)',
+        module: isRegional ? 'NIP Regional' : 'NIP Population'
+      });
       return;
     }
 
@@ -2686,8 +2758,14 @@ export class NipPopDeleteModal {
       }
 
       if (typeof Notifications.success === 'function') {
-        Notifications.success(`Deleted "${barangayName}" data from ${sourceFile}.`);
+        Notifications.success(`Archived "${barangayName}" data from ${sourceFile}.`);
       }
+      ActivityLogger.log({
+        action: 'Archived',
+        target: `${barangayName} (Excel Row ${excelRow})`,
+        where: 'NIP Population (Local — All Ages)',
+        module: 'NIP Population'
+      });
 
       Storage.nipResyncState?.setPending(sourceFile);
       Drawers.drafts?.clearFormDraft('nip-pop-edit-form');
@@ -3017,7 +3095,7 @@ function bindSexDropdown(btnId, dropdownId, displayId, hiddenId) {
   const dropdown = document.getElementById(dropdownId);
   const display = document.getElementById(displayId);
   const hiddenInput = document.getElementById(hiddenId);
-  if (!btn || !dropdown || !display || !hiddenInput) return () => {};
+  if (!btn || !dropdown || !display || !hiddenInput) return () => { };
 
   const getSexMarkup = (sex) => {
     if (String(sex).toLowerCase() === 'female') {
@@ -3232,10 +3310,10 @@ function renderTclRowCells(tr, record) {
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
         </button>
         <div id="tcl-edit-tooltip-${id}-2" role="tooltip" class="absolute z-30 invisible inline-block px-2.5 py-1 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-sm opacity-0 tooltip">Edit Record<div class="tooltip-arrow" data-popper-arrow></div></div>
-        <button type="button" id="tcl-btn-delete-${id}-2" data-tooltip-target="tcl-delete-tooltip-${id}-2" data-tooltip-placement="top" aria-label="Delete record" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        <button type="button" id="tcl-btn-delete-${id}-2" data-tooltip-target="tcl-delete-tooltip-${id}-2" data-tooltip-placement="top" aria-label="Archive record" class="p-1.5 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
         </button>
-        <div id="tcl-delete-tooltip-${id}-2" role="tooltip" class="absolute z-30 invisible inline-block px-2.5 py-1 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-sm opacity-0 tooltip">Delete Record<div class="tooltip-arrow" data-popper-arrow></div></div>
+        <div id="tcl-delete-tooltip-${id}-2" role="tooltip" class="absolute z-30 invisible inline-block px-2.5 py-1 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-sm opacity-0 tooltip">Archive Record<div class="tooltip-arrow" data-popper-arrow></div></div>
       </div>
     </td>
   `;
@@ -3245,7 +3323,7 @@ export class NipPopAddDrawer2 extends BaseDrawerController {
   // START - constructor
   constructor() {
     super('drawer-nip-pop-add2');
-    this.resetSexDropdown = () => {};
+    this.resetSexDropdown = () => { };
   }
   // END - constructor
 
@@ -3309,14 +3387,20 @@ export class NipPopAddDrawer2 extends BaseDrawerController {
     window.CHO_TCL_REFRESH_TABLE2?.();
     initTooltips();
 
-    await Storage.offlineSync?.saveTclRecord(record).catch(() => {});
+    await Storage.offlineSync?.saveTclRecord(record).catch(() => { });
+    ActivityLogger.log({
+      action: 'Added',
+      target: `Child: ${record.child} | Brgy: ${record.barangay} | Reg: ${record.reg_date} | DOB: ${record.dob} | Sex: ${record.sex} | BCG: ${record.imm1?.bcg?.status || 'NOT YET'}`,
+      where: `NIP Newborns (${record.barangay})`,
+      module: 'NIP Newborns'
+    });
     if (!Drawers.offline?.isOnline) {
       await Storage.offlineSync?.enqueue({
         endpoint: '/api/v1/nip2/tcl/add',
         method: 'POST',
         payload: record,
         label: `Add "${record.child}"`
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     document.getElementById('nip-pop-add-form2')?.reset();
@@ -3340,7 +3424,7 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
   constructor() {
     super('drawer-nip-pop-edit2');
     this.activeRowEl = null;
-    this.setSexDropdown = () => {};
+    this.setSexDropdown = () => { };
   }
   // END - constructor
 
@@ -3371,7 +3455,14 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
             const rowId = parsed.id || tr.dataset.rowId;
             tr.remove();
             window.CHO_TCL_REFRESH_TABLE2?.();
-            Storage.offlineSync?.deleteTclRecord(rowId).catch(() => {});
+            Storage.offlineSync?.deleteTclRecord(rowId).catch(() => { });
+            ActivityLogger.log({
+              action: 'Archived',
+              target: `Newborn Record #${rowId} (${parsed.child || 'Child'})`,
+              where: `NIP Newborns (${parsed.barangay || 'TCL'})`,
+              module: 'NIP Newborns'
+            });
+            Notifications.success?.(`Archived "${parsed.child || 'Newborn record'}".`);
           }
         }
       });
@@ -3464,6 +3555,11 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
     document.getElementById('nip-pop-edit-nip-pop').value = row.total ?? 0;
     const editAnnualEl = document.getElementById('nip-pop-edit-annual-target');
     if (editAnnualEl) editAnnualEl.value = row.annual_target ?? row.annual_pop ?? 0;
+    const editQEl = document.getElementById('nip-pop-edit-q-target');
+    if (editQEl) {
+      const ann = Number(row.annual_target ?? row.annual_pop ?? 0);
+      editQEl.value = row.q_target ?? (ann > 0 ? Math.round(ann / 4) : 0);
+    }
 
     const rowBadge = document.getElementById('nip-pop-edit-row-badge');
     if (rowBadge) rowBadge.textContent = `Under 1 #${row.row_index}`;
@@ -3490,14 +3586,20 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
     window.CHO_TCL_REFRESH_TABLE2?.();
     initTooltips();
 
-    await Storage.offlineSync?.saveTclRecord(updated).catch(() => {});
+    await Storage.offlineSync?.saveTclRecord(updated).catch(() => { });
+    ActivityLogger.log({
+      action: 'Edited',
+      target: `Child: ${updated.child} | Brgy: ${updated.barangay} | Reg: ${updated.reg_date} | DOB: ${updated.dob} | Sex: ${updated.sex} | BCG: ${updated.imm1?.bcg?.status || 'NOT YET'}`,
+      where: `NIP Newborns (${updated.barangay})`,
+      module: 'NIP Newborns'
+    });
     if (!Drawers.offline?.isOnline) {
       await Storage.offlineSync?.enqueue({
         endpoint: '/api/v1/nip2/tcl/edit',
         method: 'POST',
         payload: updated,
         label: `Edit "${updated.child}"`
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     this.hide();
@@ -3814,7 +3916,7 @@ export class DrawerDraftCache {
     if (!formId) return;
     try {
       sessionStorage.removeItem(`${this.PREFIX}${formId}`);
-    } catch {}
+    } catch { }
   }
   // END - clearFormDraft
 
@@ -3832,6 +3934,708 @@ export class DrawerDraftCache {
   }
   // END - clearAllDrafts
 }
+
+// =============================================================================
+// SUBCHILD CLASS: LoggerEditDrawer
+// Handles Superadmin editing and archiving of activity log entries (#drawer-logger-edit)
+// =============================================================================
+export class LoggerEditDrawer extends BaseDrawerController {
+  // START - constructor
+  constructor() {
+    super('drawer-logger-edit');
+    this.activeLogId = null;
+  }
+  // END - constructor
+
+  // START - init: Binds #logger-edit-form submit and archive button inside #drawer-logger-edit
+  init() {
+    super.init();
+    const form = document.getElementById('logger-edit-form');
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleSave();
+    });
+
+    const archiveBtn = document.getElementById('logger-edit-archive-btn');
+    archiveBtn?.addEventListener('click', () => {
+      if (!this.activeLogId || !window.CHO?.Logger) return;
+      const updated = window.CHO.Logger.feed.toggleArchive(this.activeLogId);
+      if (updated) {
+        Notifications.success?.(updated.archived ? `Archived ${updated.id}.` : `Restored ${updated.id}.`);
+        window.CHO.Logger.refresh();
+        this.hide();
+      }
+    });
+  }
+  // END - init
+
+  // START - openForLog: Populates #drawer-logger-edit with the selected log entry (Superadmin only)
+  openForLog(logId) {
+    const logger = window.CHO?.Logger?.feed;
+    if (!logger || !logger.isSuperadmin()) {
+      Notifications.warning?.('Only Superadmin can edit or archive activity logs.');
+      return;
+    }
+
+    const entry = logger.logs.find((l) => l.id === logId);
+    if (!entry) return;
+    this.activeLogId = entry.id;
+
+    const idBadge = document.getElementById('logger-edit-id-badge');
+    const actionEl = document.getElementById('logger-edit-action');
+    const targetEl = document.getElementById('logger-edit-target');
+    const whereEl = document.getElementById('logger-edit-where');
+    const notesEl = document.getElementById('logger-edit-notes');
+    const archiveBtn = document.getElementById('logger-edit-archive-btn');
+
+    if (idBadge) idBadge.textContent = entry.id;
+    if (actionEl) actionEl.value = entry.action || 'Edited';
+    if (targetEl) targetEl.value = entry.target || '';
+    if (whereEl) whereEl.value = entry.where || '';
+    if (notesEl) notesEl.value = entry.notes || '';
+    if (archiveBtn) archiveBtn.textContent = entry.archived ? 'Restore Log' : 'Archive Log';
+
+    this.show();
+  }
+  // END - openForLog
+
+  // START - handleSave: Persists edited log fields via ActivityLogger and refreshes the feed
+  handleSave() {
+    const logger = window.CHO?.Logger?.feed;
+    if (!this.activeLogId || !logger || !logger.isSuperadmin()) return;
+
+    const action = document.getElementById('logger-edit-action')?.value || 'Edited';
+    const target = document.getElementById('logger-edit-target')?.value.trim() || '';
+    const where = document.getElementById('logger-edit-where')?.value.trim() || '';
+    const notes = document.getElementById('logger-edit-notes')?.value.trim() || '';
+
+    const updated = logger.updateLog(this.activeLogId, { action, target, where, notes });
+    if (updated) {
+      Notifications.success?.(`Updated ${updated.id} successfully.`);
+      window.CHO.Logger.refresh();
+      this.hide();
+    }
+  }
+  // END - handleSave
+}
+
+// =============================================================================
+// SUBCHILD CLASS: ExportsConfigDrawer
+// Manages #drawer-exports-config right drawer (single-category selector defaulting to Regional)
+// =============================================================================
+// START - ExportsConfigDrawer
+export class ExportsConfigDrawer extends BaseDrawerController {
+  constructor() {
+    super('drawer-exports-config');
+    this.defaultCategory = 'regional';
+  }
+
+  // START - init: Binds category radios, dynamic option panels, quarter/month sync, chart day clear & submit
+  init() {
+    super.init();
+    if (!this.drawerEl) return;
+
+    const form = document.getElementById('exports-config-form');
+    const resetBtn = document.getElementById('exports-config-reset-btn');
+    const quarterSel = document.getElementById('exports-cfg-q-quarter');
+    const dayClearBtn = document.getElementById('exports-cfg-charts-day-clear');
+
+    this.drawerEl.querySelectorAll('input[name="export_category"]').forEach((radio) => {
+      radio.addEventListener('change', () => this.syncPanels());
+    });
+
+    quarterSel?.addEventListener('change', () => this.syncQuarterMonths());
+    dayClearBtn?.addEventListener('click', () => {
+      const dayEl = document.getElementById('exports-cfg-charts-day');
+      if (dayEl) dayEl.value = '';
+    });
+    resetBtn?.addEventListener('click', () => this.resetDefaults());
+
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleApply();
+    });
+
+    this.syncQuarterMonths();
+    this.syncPanels();
+  }
+  // END - init
+
+  // START - getSelectedCategory: Reads currently selected radio category value
+  getSelectedCategory() {
+    return this.drawerEl?.querySelector('input[name="export_category"]:checked')?.value || this.defaultCategory;
+  }
+  // END - getSelectedCategory
+
+  // START - syncPanels: Shows only the option panel matching the selected export category
+  syncPanels() {
+    const cat = this.getSelectedCategory();
+    const popPanel = document.getElementById('exports-cfg-panel-pop');
+    const chartsPanel = document.getElementById('exports-cfg-panel-charts');
+    const qPanel = document.getElementById('exports-cfg-panel-quarterly');
+    const nbPanel = document.getElementById('exports-cfg-panel-newborns');
+
+    popPanel?.classList.toggle('hidden', !(cat === 'regional' || cat === 'population'));
+    chartsPanel?.classList.toggle('hidden', cat !== 'charts');
+    qPanel?.classList.toggle('hidden', cat !== 'quarterly');
+    nbPanel?.classList.toggle('hidden', cat !== 'newborns');
+  }
+  // END - syncPanels
+
+  // START - syncQuarterMonths: Populates Month dropdown according to the selected Quarter
+  syncQuarterMonths() {
+    const q = document.getElementById('exports-cfg-q-quarter')?.value || 'Q1';
+    const mSel = document.getElementById('exports-cfg-q-month');
+    if (!mSel) return;
+
+    const map = {
+      Q1: ['JANUARY', 'FEBRUARY', 'MARCH'],
+      Q2: ['APRIL', 'MAY', 'JUNE'],
+      Q3: ['JULY', 'AUGUST', 'SEPTEMBER'],
+      Q4: ['OCTOBER', 'NOVEMBER', 'DECEMBER']
+    };
+    const months = map[q] || map.Q1;
+    const prev = mSel.value;
+
+    mSel.innerHTML = months.map((m) => `<option value="${m}">${m}</option>`).join('');
+    mSel.value = months.includes(prev) ? prev : months[0];
+  }
+  // END - syncQuarterMonths
+
+  // START - resetDefaults: Restores Regional Population default category & lightweight 15-row preview
+  resetDefaults() {
+    const defRadio = this.drawerEl?.querySelector(`input[name="export_category"][value="${this.defaultCategory}"]`);
+    if (defRadio) defRadio.checked = true;
+
+    const popScope = document.getElementById('exports-cfg-pop-scope');
+    const popSex = document.getElementById('exports-cfg-pop-sex');
+    const chartsDay = document.getElementById('exports-cfg-charts-day');
+    const qYear = document.getElementById('exports-cfg-q-year');
+    const qQuarter = document.getElementById('exports-cfg-q-quarter');
+    const qCatchment = document.getElementById('exports-cfg-q-catchment');
+    const qFormat = document.getElementById('exports-cfg-q-format');
+    const nbSex = document.getElementById('exports-cfg-nb-sex');
+    const nbAge = document.getElementById('exports-cfg-nb-age');
+    const nbYear = document.getElementById('exports-cfg-nb-year');
+    const nbFrom = document.getElementById('exports-cfg-nb-from');
+    const nbTo = document.getElementById('exports-cfg-nb-to');
+    const limitSel = document.getElementById('exports-config-preview-limit');
+
+    if (popScope) popScope.value = 'both';
+    if (popSex) popSex.value = 'both';
+    if (chartsDay) chartsDay.value = '';
+    if (qYear) qYear.value = String(new Date().getFullYear());
+    if (qQuarter) qQuarter.value = 'Q1';
+    if (qCatchment) qCatchment.value = 'ALL';
+    if (qFormat) qFormat.value = 'both';
+    if (nbSex) nbSex.value = 'ALL';
+    if (nbAge) nbAge.value = 'ALL';
+    if (nbYear) nbYear.value = 'ALL';
+    if (nbFrom) nbFrom.value = '';
+    if (nbTo) nbTo.value = '';
+    if (limitSel) limitSel.value = '15';
+
+    this.drawerEl?.querySelectorAll('input[name="export_charts"]').forEach((cb) => {
+      cb.checked = true;
+    });
+    this.drawerEl?.querySelectorAll('input[name="export_q_periods"]').forEach((cb) => {
+      cb.checked = cb.value === 'quarterly';
+    });
+
+    this.syncQuarterMonths();
+    this.syncPanels();
+    this.handleApply();
+  }
+  // END - resetDefaults
+
+  // START - getConfig: Builds the full single-category export configuration object
+  getConfig() {
+    const category = this.getSelectedCategory();
+    const charts = [...(this.drawerEl?.querySelectorAll('input[name="export_charts"]:checked') || [])]
+      .map((cb) => cb.value);
+    const qPeriods = [...(this.drawerEl?.querySelectorAll('input[name="export_q_periods"]:checked') || [])]
+      .map((cb) => cb.value);
+
+    return {
+      category,
+      popScope: document.getElementById('exports-cfg-pop-scope')?.value || 'both',
+      popSex: document.getElementById('exports-cfg-pop-sex')?.value || 'both',
+      charts: charts.length > 0 ? charts : ['outpatient', 'barangay', 'services', 'antigens'],
+      chartsDay: document.getElementById('exports-cfg-charts-day')?.value || '',
+      qPeriods: qPeriods.length > 0 ? qPeriods : ['quarterly'],
+      qYear: document.getElementById('exports-cfg-q-year')?.value || String(new Date().getFullYear()),
+      quarter: document.getElementById('exports-cfg-q-quarter')?.value || 'Q1',
+      month: document.getElementById('exports-cfg-q-month')?.value || 'JANUARY',
+      catchment: document.getElementById('exports-cfg-q-catchment')?.value || 'ALL',
+      qFormat: document.getElementById('exports-cfg-q-format')?.value || 'both',
+      nbSex: document.getElementById('exports-cfg-nb-sex')?.value || 'ALL',
+      nbAge: document.getElementById('exports-cfg-nb-age')?.value || 'ALL',
+      nbYear: document.getElementById('exports-cfg-nb-year')?.value || 'ALL',
+      nbFrom: document.getElementById('exports-cfg-nb-from')?.value || '',
+      nbTo: document.getElementById('exports-cfg-nb-to')?.value || '',
+      previewLimit: document.getElementById('exports-config-preview-limit')?.value || '15'
+    };
+  }
+  // END - getConfig
+
+  // START - handleApply: Applies active category configuration to ExportsDataModule and closes drawer
+  handleApply() {
+    const config = this.getConfig();
+    window.CHO?.Exports?.applyConfig?.(config);
+    Notifications.success?.('Export preview updated.');
+    this.hide();
+  }
+  // END - handleApply
+}
+// END - ExportsConfigDrawer
+
+// =============================================================================
+// SUBCHILD CLASS: NipTallyLocalPopComparator
+// Manages collapsible Local Population comparison cards inside #drawer-nip-tally-view
+// =============================================================================
+// START - NipTallyLocalPopComparator
+export class NipTallyLocalPopComparator {
+  constructor() {
+    this.isExpanded = false;
+  }
+
+  // START - init: Binds toggle button #nip-tally-view-compare-btn
+  init() {
+    const btn = document.getElementById('nip-tally-view-compare-btn');
+    if (!btn || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', () => this.toggle());
+  }
+  // END - init
+
+  // START - toggle: Expands or collapses the Local Population comparison panel
+  toggle(forceState = null) {
+    this.isExpanded = forceState === null ? !this.isExpanded : Boolean(forceState);
+    const panel = document.getElementById('nip-tally-view-compare-panel');
+    const badge = document.getElementById('nip-tally-view-compare-badge');
+    const btn = document.getElementById('nip-tally-view-compare-btn');
+    const btnText = document.getElementById('nip-tally-view-compare-btn-text');
+
+    panel?.classList.toggle('hidden', !this.isExpanded);
+    badge?.classList.toggle('hidden', !this.isExpanded);
+    btn?.setAttribute('aria-expanded', String(this.isExpanded));
+    if (btnText) {
+      btnText.textContent = this.isExpanded ? 'Hide Local Comparison' : 'Compare with Local Population';
+    }
+  }
+  // END - toggle
+
+  // START - findMatch: Normalizes barangay names to match Quarterly rows with Local Population cache
+  findMatch(rows, rawName) {
+    const norm = (s) => String(s || '').toLowerCase().replace(/\b(proper|host|bo\.?)\b/g, '').replace(/[^a-z0-9]/g, '');
+    const key = norm(rawName);
+    if (!key) return null;
+    return (rows || []).find((r) => {
+      const rn = norm(r.barangay);
+      return rn && (rn === key || rn.includes(key) || key.includes(rn));
+    }) || null;
+  }
+  // END - findMatch
+
+  // START - render: Populates Local Population comparison cards & delta vs current drawer total
+  render(row, drawerTotalDoses = 0) {
+    const popData = Storage.nipPopulationCache?.get?.() || MOCK_NIP_POPULATION;
+    const u1Data = Storage.nipUnderOnePopulationCache?.get?.() || MOCK_NIP_UNDER1_POPULATION;
+    const popRow = this.findMatch(popData?.rows || [], row?.barangay);
+    const u1Row = this.findMatch(u1Data?.rows || [], row?.barangay);
+
+    const maleEl = document.getElementById('nip-tally-cmp-male');
+    const femaleEl = document.getElementById('nip-tally-cmp-female');
+    const allEl = document.getElementById('nip-tally-cmp-all');
+    const tgtEl = document.getElementById('nip-tally-cmp-target');
+    const deltaEl = document.getElementById('nip-tally-cmp-delta');
+
+    const annualTgt = Math.round(Number(u1Row?.annual_target ?? popRow?.nip_target ?? 0));
+    const qTgt = Math.round(Number(u1Row?.q_target ?? popRow?.q_target ?? (annualTgt > 0 ? annualTgt / 4 : 0)));
+
+    const allPop = popRow ? Number(popRow.nip_pop || 0) : 0;
+    if (maleEl) maleEl.textContent = popRow ? Number(popRow.total_pop || 0).toLocaleString() : '—';
+    if (femaleEl) femaleEl.textContent = popRow ? Number(popRow.household_pop || 0).toLocaleString() : '—';
+    if (allEl) allEl.textContent = popRow ? allPop.toLocaleString() : '—';
+    if (tgtEl) tgtEl.textContent = (annualTgt > 0 || qTgt > 0) ? `${annualTgt} / ${qTgt}` : '—';
+
+    const barEl = document.getElementById('nip-tally-cmp-progress-bar');
+    const pctEl = document.getElementById('nip-tally-cmp-pct');
+    const remEl = document.getElementById('nip-tally-cmp-remaining');
+
+    if (allPop > 0) {
+      const rawPct = (drawerTotalDoses / allPop) * 100;
+      const clampedWidth = Math.min(100, Math.max(0, rawPct));
+      const remaining = Math.max(0, allPop - drawerTotalDoses);
+      if (deltaEl) deltaEl.textContent = `${drawerTotalDoses.toLocaleString()} FIC / ${allPop.toLocaleString()}`;
+      if (barEl) barEl.style.width = `${clampedWidth.toFixed(1)}%`;
+      if (pctEl) pctEl.textContent = `${rawPct.toFixed(1)}% FIC of local population`;
+      if (remEl) remEl.textContent = remaining > 0 ? `${remaining.toLocaleString()} pending` : 'Target reached';
+    } else {
+      if (deltaEl) deltaEl.textContent = `${drawerTotalDoses.toLocaleString()} FIC / —`;
+      if (barEl) barEl.style.width = '0%';
+      if (pctEl) pctEl.textContent = 'No local population match';
+      if (remEl) remEl.textContent = '— pending';
+    }
+  }
+  // END - render
+}
+// END - NipTallyLocalPopComparator
+
+// =============================================================================
+// SUBCHILD CLASS: NipTallyAntigenCarousel
+// Flowbite-style overlapping horizontal carousel for per-antigen totals inside #drawer-nip-tally-view
+// =============================================================================
+// START - NipTallyAntigenCarousel
+export class NipTallyAntigenCarousel {
+  constructor(onSelectAntigen = null) {
+    this.trackEl = null;
+    this.prevBtn = null;
+    this.nextBtn = null;
+    this.metaEl = null;
+    this.antigens = [];
+    this.localPopTotal = 0;
+    this.activeIndex = 0;
+    this.onSelectAntigen = onSelectAntigen;
+    this.isDragging = false;
+    this.hasDragged = false;
+    this.dragStartX = 0;
+    this.dragStartScrollLeft = 0;
+    this.palette = [
+      'bg-cho-blue-900 border-cho-blue-950',
+      'bg-sky-600 border-sky-700',
+      'bg-emerald-600 border-emerald-700',
+      'bg-indigo-600 border-indigo-700',
+      'bg-teal-600 border-teal-700',
+      'bg-pink-600 border-pink-700'
+    ];
+  }
+
+  // START - init: Binds drag, wheel, prev/next controls, and scroll indicator sync
+  init() {
+    this.trackEl = document.getElementById('nip-tally-view-carousel-track');
+    this.prevBtn = document.getElementById('nip-tally-view-carousel-prev');
+    this.nextBtn = document.getElementById('nip-tally-view-carousel-next');
+    this.metaEl = document.getElementById('nip-tally-view-carousel-meta');
+    if (!this.trackEl) return;
+
+    this.trackEl.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        this.trackEl.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
+    this.trackEl.addEventListener('mousedown', (e) => {
+      this.isDragging = true;
+      this.hasDragged = false;
+      this.dragStartX = e.pageX - this.trackEl.offsetLeft;
+      this.dragStartScrollLeft = this.trackEl.scrollLeft;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this.isDragging || !this.trackEl) return;
+      const x = e.pageX - this.trackEl.offsetLeft;
+      const walk = x - this.dragStartX;
+      if (Math.abs(walk) > 5) this.hasDragged = true;
+      this.trackEl.scrollLeft = this.dragStartScrollLeft - walk;
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.isDragging = false;
+    });
+
+    this.trackEl.addEventListener('scroll', () => {
+      this.syncControls();
+    }, { passive: true });
+
+    this.prevBtn?.addEventListener('click', () => this.scrollByCard(-1));
+    this.nextBtn?.addEventListener('click', () => this.scrollByCard(1));
+  }
+  // END - init
+
+  // START - escapeHtml: Safely escapes antigen labels for HTML templates
+  escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  // END - escapeHtml
+
+  // START - scrollByCard: Smoothly scrolls carousel left or right by one overlapping card width
+  scrollByCard(direction = 1) {
+    if (!this.trackEl) return;
+    const card = this.trackEl.querySelector('.nip-tally-antigen-slide');
+    const step = (card?.offsetWidth || 180) + 12;
+    this.trackEl.scrollBy({ left: step * direction, behavior: 'smooth' });
+  }
+  // END - scrollByCard
+
+  // START - scrollToIndex: Scrolls to and selects the specified antigen slide
+  scrollToIndex(index) {
+    if (!this.trackEl || !this.antigens.length) return;
+    const clamped = Math.max(0, Math.min(this.antigens.length - 1, index));
+    this.setActive(clamped, true);
+    const slide = this.trackEl.querySelector(`[data-slide-idx="${clamped}"]`);
+    slide?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+  }
+  // END - scrollToIndex
+
+  // START - setActive: Updates active slide subtle highlight and fires antigen callback
+  setActive(index, notify = true) {
+    if (!this.antigens.length) return;
+    this.activeIndex = Math.max(0, Math.min(this.antigens.length - 1, index));
+
+    this.trackEl?.querySelectorAll('.nip-tally-antigen-slide').forEach((btn) => {
+      const idx = Number(btn.dataset.slideIdx);
+      const isActive = idx === this.activeIndex;
+      btn.classList.toggle('ring-2', isActive);
+      btn.classList.toggle('ring-inset', isActive);
+      btn.classList.toggle('ring-white/60', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+
+    const active = this.antigens[this.activeIndex];
+    if (notify && active) {
+      this.onSelectAntigen?.(active, this.activeIndex);
+    }
+  }
+  // END - setActive
+
+  // START - syncControls: Enables/disables Flowbite prev/next buttons based on scroll bounds
+  syncControls() {
+    if (!this.trackEl) return;
+    const maxScroll = Math.max(0, this.trackEl.scrollWidth - this.trackEl.clientWidth - 2);
+    if (this.prevBtn) this.prevBtn.disabled = this.trackEl.scrollLeft <= 2;
+    if (this.nextBtn) this.nextBtn.disabled = this.trackEl.scrollLeft >= maxScroll;
+  }
+  // END - syncControls
+
+  // START - render: Renders per-antigen carousel slides showing Total (M+F), Coverage %, and pending vs Local Population (M+F)
+  render(antigens = [], localPopTotal = 0, monthLabel = '') {
+    this.antigens = Array.isArray(antigens) ? antigens : [];
+    this.localPopTotal = Number(localPopTotal || 0);
+    this.activeIndex = 0;
+    if (!this.trackEl) return;
+
+    const updateOverallBadge = () => {
+      if (!this.metaEl) return;
+      const prefix = monthLabel ? `${String(monthLabel).toUpperCase()} Overall` : 'Monthly Overall';
+      if (!this.antigens.length) {
+        this.metaEl.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
+        this.metaEl.textContent = `${prefix}: 0.0%`;
+        return;
+      }
+      const avgPct = this.antigens.reduce((sum, ag) => sum + Number(ag.pct || 0), 0) / this.antigens.length;
+      let cls = 'bg-rose-100 text-rose-800';
+      if (avgPct >= 95) cls = 'bg-emerald-100 text-emerald-800';
+      else if (avgPct >= 80) cls = 'bg-amber-100 text-amber-800';
+      this.metaEl.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold ${cls}`;
+      this.metaEl.textContent = `${prefix}: ${avgPct.toFixed(1)}%`;
+    };
+
+    updateOverallBadge();
+
+    if (!this.antigens.length) {
+      this.trackEl.innerHTML = `
+        <div class="w-full py-5 px-4 text-center text-xs font-medium text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+          No antigens encoded for this barangay yet.
+        </div>
+      `;
+      this.syncControls();
+      return;
+    }
+
+    this.trackEl.innerHTML = this.antigens.map((ag, idx) => {
+      const colorCls = this.palette[idx % this.palette.length];
+      const male = Number(ag.male || 0);
+      const female = Number(ag.female || 0);
+      const total = Number(ag.total ?? (male + female));
+      const pct = Number(ag.pct || 0);
+      const label = ag.label || `Antigen ${idx + 1}`;
+      let leftText = `${total.toLocaleString()} added`;
+      if (this.localPopTotal > 0) {
+        const pending = Math.max(0, this.localPopTotal - total);
+        leftText = pending > 0
+          ? `${total.toLocaleString()} / ${this.localPopTotal.toLocaleString()} (${pending.toLocaleString()} left)`
+          : `${total.toLocaleString()} / ${this.localPopTotal.toLocaleString()} (Complete)`;
+      }
+
+      return `
+        <button type="button"
+                data-slide-idx="${idx}"
+                aria-pressed="${idx === 0 ? 'true' : 'false'}"
+                class="nip-tally-antigen-slide shrink-0 snap-start w-[178px] sm:w-[192px] text-left relative overflow-hidden p-3 rounded-xl border text-white shadow-xs cursor-pointer transition-all ${colorCls} ${idx === 0 ? 'ring-2 ring-inset ring-white/60' : ''}">
+          <svg class="absolute -right-2 -bottom-2 w-14 h-14 text-[#e5e5e0]/30 pointer-events-none transform -rotate-6" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M13 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM14 15a4 4 0 0 0-8 0v3h8v-3ZM6 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM16 18v-3a5.972 5.972 0 0 0-.75-2.906A3.005 3.005 0 0 1 19 15v3h-3ZM4.75 12.094A5.973 5.973 0 0 0 4 15v3H1v-3a3 3 0 0 1 3.75-2.906Z"/>
+          </svg>
+          <div class="relative z-10 space-y-1.5">
+            <div class="flex items-start justify-between gap-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-white/90 line-clamp-1">${this.escapeHtml(label)}</span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/20 text-white">${pct.toFixed(1)}%</span>
+            </div>
+            <div class="nip-tally-slide-total font-money text-xl font-black text-white leading-none">${total.toLocaleString()}</div>
+            <div class="text-[10px] font-semibold text-white/85 pt-0.5 truncate">${this.escapeHtml(leftText)}</div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    this.trackEl.querySelectorAll('.nip-tally-antigen-slide').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (this.hasDragged) {
+          this.hasDragged = false;
+          return;
+        }
+        this.setActive(Number(btn.dataset.slideIdx), true);
+      });
+    });
+
+    this.trackEl.scrollLeft = 0;
+    this.setActive(0, true);
+    requestAnimationFrame(() => this.syncControls());
+  }
+  // END - render
+}
+// END - NipTallyAntigenCarousel
+
+// =============================================================================
+// SUBCHILD CLASS: NipTallyViewDrawer
+// Read-only right drawer (#drawer-nip-tally-view) displaying all encoded antigens for a Barangay
+// =============================================================================
+// START - NipTallyViewDrawer
+export class NipTallyViewDrawer extends BaseDrawerController {
+  constructor() {
+    super('drawer-nip-tally-view');
+    this.activeContext = null;
+    this.activeRow = null;
+    this.comparator = new NipTallyLocalPopComparator();
+    this.antigenCarousel = new NipTallyAntigenCarousel((antigen) => {
+      this.handleActiveAntigenChange(antigen);
+    });
+  }
+
+  // START - init: Binds the Edit / Encode jump button, Antigen Carousel & Local Population comparator inside #drawer-nip-tally-view
+  init() {
+    super.init();
+    if (!this.drawerEl) return;
+
+    this.comparator.init();
+    this.antigenCarousel.init();
+
+    const encodeBtn = document.getElementById('nip-tally-view-encode-btn');
+    encodeBtn?.addEventListener('click', () => {
+      if (!this.activeContext) return;
+      const { barangayId, quarter, month, year } = this.activeContext;
+      this.hide();
+      window.CHO?.Drawers?.tallyEncode?.openForBarangay?.(barangayId, quarter, month, year);
+    });
+  }
+  // END - init
+
+  // START - handleActiveAntigenChange: Highlights matching table row for the selected antigen slide (comparator stays pinned to FIC Total)
+  handleActiveAntigenChange(antigen) {
+    if (!antigen) return;
+    const tbodyEl = document.getElementById('nip-tally-view-tbody');
+    tbodyEl?.querySelectorAll('tr[data-antigen-label]').forEach((tr) => {
+      const match = tr.dataset.antigenLabel === antigen.label;
+      tr.classList.toggle('bg-sky-50', match);
+      tr.classList.toggle('ring-1', match);
+      tr.classList.toggle('ring-inset', match);
+      tr.classList.toggle('ring-sky-300', match);
+    });
+  }
+  // END - handleActiveAntigenChange
+
+  // START - escapeHtml: Safely escapes dynamic text before innerHTML rendering
+  escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  // END - escapeHtml
+
+  // START - openForRow: Populates #drawer-nip-tally-view with a Barangay's per-antigen carousel and table
+  openForRow(row) {
+    if (!row || !this.drawerEl) return;
+    this.activeRow = row;
+    this.activeContext = {
+      barangayId: row.barangay_id,
+      quarter: row.assigned_quarter || '',
+      month: row.month,
+      year: row.year
+    };
+
+    const titleEl = document.getElementById('drawer-nip-tally-view-label');
+    const catchEl = document.getElementById('nip-tally-view-catchment');
+    const quarterEl = document.getElementById('nip-tally-view-quarter');
+    const periodEl = document.getElementById('nip-tally-view-period');
+    const countEl = document.getElementById('nip-tally-view-antigen-count');
+    const tbodyEl = document.getElementById('nip-tally-view-tbody');
+
+    const antigens = Array.isArray(row.antigens) ? row.antigens : [];
+
+    if (titleEl) titleEl.textContent = row.barangay || 'Barangay';
+    if (periodEl) periodEl.textContent = `${row.month} ${row.year}`;
+    if (quarterEl) {
+      const assignedQ = String(row.assigned_quarter || '').trim();
+      if (assignedQ) {
+        quarterEl.textContent = assignedQ;
+        quarterEl.classList.remove('hidden');
+      } else {
+        quarterEl.textContent = '';
+        quarterEl.classList.add('hidden');
+      }
+    }
+    if (catchEl) catchEl.textContent = row.catchment || 'Marawi City';
+    if (countEl) countEl.textContent = `${antigens.length} ${antigens.length === 1 ? 'antigen' : 'antigens'}`;
+
+    if (tbodyEl) {
+      if (antigens.length === 0) {
+        tbodyEl.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No antigens encoded for this barangay yet.</td></tr>';
+      } else {
+        tbodyEl.innerHTML = antigens.map((ag) => {
+          const pct = Number(ag.pct || 0);
+          let badgeCls = 'bg-rose-100 text-rose-800';
+          if (pct >= 95) badgeCls = 'bg-emerald-100 text-emerald-800';
+          else if (pct >= 80) badgeCls = 'bg-amber-100 text-amber-800';
+          return `
+            <tr data-antigen-label="${this.escapeHtml(ag.label)}" class="hover:bg-sky-50/60 cursor-pointer">
+              <td class="px-3 py-2 text-left font-semibold text-slate-800 whitespace-nowrap">${this.escapeHtml(ag.label)}</td>
+              <td class="px-2 py-2 font-money text-slate-700">${Number(ag.male || 0).toLocaleString()}</td>
+              <td class="px-2 py-2 font-money text-slate-700">${Number(ag.female || 0).toLocaleString()}</td>
+              <td class="px-2 py-2 font-money font-bold text-cho-blue-900">${Number(ag.total || 0).toLocaleString()}</td>
+              <td class="px-2 py-2"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold ${badgeCls}">${pct.toFixed(1)}%</span></td>
+            </tr>
+          `;
+        }).join('');
+
+        tbodyEl.querySelectorAll('tr[data-antigen-label]').forEach((tr, idx) => {
+          tr.addEventListener('click', () => this.antigenCarousel.scrollToIndex(idx));
+        });
+      }
+    }
+
+    const ficAg = antigens.find((ag) => Number(ag.id) === 17 || /^fic\b/i.test(String(ag.label || '')));
+    const ficTotal = ficAg ? Number(ficAg.total ?? (Number(ficAg.male || 0) + Number(ficAg.female || 0))) : 0;
+    this.comparator.render(row, ficTotal);
+
+    const popData = Storage.nipPopulationCache?.get?.() || MOCK_NIP_POPULATION;
+    const popRow = this.comparator.findMatch(popData?.rows || [], row?.barangay);
+    const localPopTotal = popRow
+      ? Number(popRow.nip_pop || (Number(popRow.total_pop || 0) + Number(popRow.household_pop || 0)))
+      : 0;
+    this.antigenCarousel.render(antigens, localPopTotal, row?.month || '');
+
+    this.show();
+  }
+  // END - openForRow
+}
+// END - NipTallyViewDrawer
 
 // =============================================================================
 // UNIFIED DRAWER MANAGER
@@ -3853,6 +4657,9 @@ export const Drawers = {
   popResolver: new NipPopWorksheetResolver(),
   offline: new OfflineSyncMonitor(),
   drafts: new DrawerDraftCache(),
+  loggerEdit: new LoggerEditDrawer(),
+  exportsConfig: new ExportsConfigDrawer(),
+  tallyView: new NipTallyViewDrawer(),
 
   init() {
     this.offline.init();
@@ -3869,6 +4676,9 @@ export const Drawers = {
     this.drafts.init();
     this.popDelete.init();
     this.tclInfant.init();
+    this.loggerEdit.init();
+    this.exportsConfig.init();
+    this.tallyView.init();
 
     // Show global NIP resync banner & enforce download card disabled-state if resync is pending
     const isNipPage = window.location.pathname.toLowerCase().includes('/nip/');
@@ -3878,6 +4688,14 @@ export const Drawers = {
     }
     this.syncDownloadCardState();
   },
+
+  // START - emitLocalPopulationUpdated: Broadcasts Local Population cache updates so Dashboard, Quarterly & Exports auto-refresh
+  emitLocalPopulationUpdated(source = 'local_edit') {
+    window.dispatchEvent(new CustomEvent('cho:local-population-updated', {
+      detail: { source, updatedAt: Date.now() }
+    }));
+  },
+  // END - emitLocalPopulationUpdated
 
   // START - syncDownloadCardState: Disables #cho-nip-action-download-card while a resync is pending
   syncDownloadCardState() {

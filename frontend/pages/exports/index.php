@@ -1,0 +1,120 @@
+<?php
+/**
+ * CHO MARAWI PORTAL - EXPORTS DATA & PREVIEW CENTER
+ * Location: frontend/pages/exports/index.php
+ */
+
+declare(strict_types=1);
+
+require dirname(dirname(dirname(__DIR__))) . '/backend/bootstrap.php';
+
+$pageTitle = 'Exports Data | City Health Office - Marawi City';
+
+require BASE_PATH . '/frontend/layouts/head.php';
+require BASE_PATH . '/frontend/layouts/sidebar.php';
+?>
+
+<div id="cho-exports-main-container" class="p-4 sm:ml-72 transition-all space-y-5 print:m-0 print:p-0">
+
+    <!-- TOP HEADER + ACTION BUTTONS (Top-Right) -->
+    <div id="cho-exports-header" class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 print:hidden">
+        <div id="cho-exports-title-wrap">
+            <h1 id="cho-exports-title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900">
+                Exports Data
+            </h1>
+            <p id="cho-exports-subtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+                Preview &amp; export consolidated portal reports &bull; <span id="cho-exports-scope-pill" class="font-bold text-cho-blue-800">All Datasets (Overall)</span>
+            </p>
+        </div>
+
+        <!-- Top-Right Action Buttons (Mobile 2x2 grid -> Desktop inline) -->
+        <div id="cho-exports-actions" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
+            <button type="button"
+                    id="cho-exports-btn-config"
+                    data-cho-drawer-target="drawer-exports-config"
+                    data-drawer-placement="right"
+                    aria-controls="drawer-exports-config"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl shadow-xs transition-all cursor-pointer">
+                <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 1 0 0 4m0-4a2 2 0 1 1 0 4m-6 8a2 2 0 1 0 0-4m0 4a2 2 0 1 1 0-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 1 0 0-4m0 4a2 2 0 1 1 0-4m0 4v2m0-6V4"/>
+                </svg>
+                <span>Configure</span>
+            </button>
+
+            <button type="button"
+                    id="cho-exports-btn-print"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 rounded-xl shadow-xs transition-all cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linejoin="round" stroke-width="2" d="M16.444 18H19a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2.556M17 11V5a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v6h10ZM7 15h10v4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-4Z"/>
+                </svg>
+                <span>Direct Print</span>
+            </button>
+
+            <button type="button"
+                    id="cho-exports-btn-excel"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition-all cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span>Export as Excel</span>
+            </button>
+
+            <button type="button"
+                    id="cho-exports-btn-csv"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl shadow-xs transition-all cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z"/>
+                </svg>
+                <span>Export as CSV</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- PREVIEW MODE SWITCHER (Matches Logger clean open feel) -->
+    <div id="cho-exports-toolbar" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
+        <div id="cho-exports-mode-tabs" role="tablist" aria-label="Export preview formats" class="inline-flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button type="button"
+                    id="cho-exports-tab-print"
+                    data-export-tab="print"
+                    role="tab"
+                    aria-selected="true"
+                    class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg bg-cho-blue-900 text-white shadow-xs transition-all cursor-pointer">
+                Print Layout Preview
+            </button>
+            <button type="button"
+                    id="cho-exports-tab-excel"
+                    data-export-tab="excel"
+                    role="tab"
+                    aria-selected="false"
+                    class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-cho-blue-900 hover:bg-white transition-all cursor-pointer">
+                Excel Preview
+            </button>
+            <button type="button"
+                    id="cho-exports-tab-csv"
+                    data-export-tab="csv"
+                    role="tab"
+                    aria-selected="false"
+                    class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-cho-blue-900 hover:bg-white transition-all cursor-pointer">
+                CSV Preview
+            </button>
+        </div>
+
+        <span id="cho-exports-status-text" class="text-xs font-medium text-slate-500">
+            Loading portal data snapshot...
+        </span>
+    </div>
+
+    <!-- MODULAR EXPORT PREVIEW LAYOUTS -->
+    <div id="cho-exports-preview-stage" class="space-y-4">
+        <?php require BASE_PATH . '/frontend/layouts/exports/print_preview.php'; ?>
+        <?php require BASE_PATH . '/frontend/layouts/exports/excel_preview.php'; ?>
+        <?php require BASE_PATH . '/frontend/layouts/exports/csv_preview.php'; ?>
+    </div>
+
+</div>
+
+<!-- EXPORTS CONFIGURATION RIGHT DRAWER -->
+<?php require BASE_PATH . '/frontend/layouts/exports/config_drawer.php'; ?>
+
+<?php
+require BASE_PATH . '/frontend/layouts/footer.php';

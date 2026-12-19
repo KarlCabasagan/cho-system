@@ -445,6 +445,15 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <?= $sortSvg ?>
                             </div>
                         </th>
+                        <th scope="col" data-sort-key="q_target" data-col-key="q_target" class="group px-4 py-3.5 font-bold cursor-pointer select-none whitespace-nowrap text-center hover:bg-cho-blue-800/70 transition-colors">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4 text-sky-300 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-3a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" clip-rule="evenodd"/>
+                                </svg>
+                                <span>Q TARGET</span>
+                                <?= $sortSvg ?>
+                            </div>
+                        </th>
                         <th scope="col" data-sort-key="nip_target" data-col-key="nip_target" data-tooltip-target="cho-nip-pop-annual-target-tooltip" data-tooltip-placement="top" class="group px-4 py-3.5 font-bold cursor-pointer select-none whitespace-nowrap text-center hover:bg-cho-blue-800/70 transition-colors">
                             <div class="flex items-center justify-center gap-1.5">
                                 <svg class="w-4 h-4 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -468,6 +477,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         <td data-col-key="total_pop" class="px-4 py-3.5 bg-slate-50/80"><div class="h-3 bg-slate-200 rounded-full w-16 ms-auto"></div></td>
                         <td data-col-key="household_pop" class="px-4 py-3.5"><div class="h-3 bg-slate-200 rounded-full w-16 ms-auto"></div></td>
                         <td data-col-key="nip_pop" class="px-4 py-3.5 bg-slate-50/80"><div class="h-3 bg-slate-200 rounded-full w-16 ms-auto"></div></td>
+                        <td data-col-key="q_target" class="px-4 py-3.5"><div class="h-3 bg-slate-200 rounded-full w-14 ms-auto"></div></td>
                         <td data-col-key="nip_target" class="px-4 py-3.5"><div class="h-3 bg-slate-200 rounded-full w-14 ms-auto"></div></td>
                         <td data-col-key="actions" class="px-4 py-3.5">
                             <div class="inline-flex items-center justify-center gap-1.5">
@@ -542,6 +552,15 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                     <path d="M16 14l1 3" />
                                 </svg>
                                 <span>UNDER 1 - TOTAL POP</span>
+                                <?= $sortSvg ?>
+                            </div>
+                        </th>
+                        <th scope="col" data-sort-key="q_target" data-col-key="q_target" class="group px-4 py-3.5 font-bold cursor-pointer select-none whitespace-nowrap text-center hover:bg-cho-blue-800/70 transition-colors">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4 text-sky-300 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-3a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" clip-rule="evenodd"/>
+                                </svg>
+                                <span>Q TARGET</span>
                                 <?= $sortSvg ?>
                             </div>
                         </th>
@@ -926,15 +945,20 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </div>
             </div>
             <input type="hidden" id="nip-pop-add-households" value="0" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label id="nip-pop-add-nip-pop-label" for="nip-pop-add-nip-pop" class="block mb-1.5 text-sm font-semibold text-slate-700">All Ages - Total Pop (Optional)</label>
                     <input type="number" min="0" id="nip-pop-add-nip-pop" value="0"
                            class="bg-slate-50 border border-slate-300 text-slate-900 text-base rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5" />
                 </div>
                 <div>
+                    <label id="nip-pop-add-q-target-label" for="nip-pop-add-q-target" class="block mb-1.5 text-sm font-semibold text-slate-700">Q Target (Optional)</label>
+                    <input type="number" min="0" step="1" id="nip-pop-add-q-target" value="0" placeholder="e.g. 2"
+                           class="bg-slate-50 border border-slate-300 text-slate-900 text-base rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5" />
+                </div>
+                <div>
                     <label id="nip-pop-add-annual-target-label" for="nip-pop-add-annual-target" class="block mb-1.5 text-sm font-semibold text-slate-700">Annual Target (Optional)</label>
-                    <input type="number" min="0" step="any" id="nip-pop-add-annual-target" value="0" placeholder="e.g. 15"
+                    <input type="number" min="0" step="any" id="nip-pop-add-annual-target" value="0" placeholder="e.g. 9"
                            class="bg-slate-50 border border-slate-300 text-slate-900 text-base rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5" />
                 </div>
             </div>
@@ -1036,10 +1060,15 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </div>
             </div>
             <input type="hidden" id="nip-pop-edit-households" value="0" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label id="nip-pop-edit-nip-pop-label" for="nip-pop-edit-nip-pop" class="block mb-1.5 text-sm font-semibold text-slate-700">All Ages - Total Pop</label>
                     <input type="number" min="0" id="nip-pop-edit-nip-pop"
+                           class="bg-slate-50 border border-slate-300 text-slate-900 text-base rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5" />
+                </div>
+                <div>
+                    <label id="nip-pop-edit-q-target-label" for="nip-pop-edit-q-target" class="block mb-1.5 text-sm font-semibold text-slate-700">Q Target</label>
+                    <input type="number" min="0" step="1" id="nip-pop-edit-q-target" placeholder="e.g. 2"
                            class="bg-slate-50 border border-slate-300 text-slate-900 text-base rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5" />
                 </div>
                 <div>

@@ -9,6 +9,7 @@
 
 import { Storage } from './storage.js';
 import { Notifications } from './notifications.js';
+import { ActivityLogger } from './logger.js';
 
 // =============================================================================
 // SUBCHILD CLASS: NipPopulationReplacer
@@ -465,6 +466,12 @@ export class NipPopulationReplacer {
     }
 
     Notifications.success?.(`Updated Marawi Population (${this.pendingData.rows.length} barangays).`);
+    ActivityLogger.log({
+      action: 'Synced',
+      target: `Replaced Population Workbook (Year: ${year}, File: ${this.pendingData.fileName}, ${this.pendingData.rows.length} barangays)`,
+      where: 'NIP Dashboard (#drawer-nip-generate)',
+      module: 'NIP Population'
+    });
     this.resetPreview();
     const fileInput = document.getElementById(this.fileInputId);
     if (fileInput) fileInput.value = '';

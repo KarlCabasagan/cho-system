@@ -20,7 +20,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
     <div id="cho-nip-population-header" class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <h1 id="cho-nip-population-title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900">
+                <h1 id="cho-nip-population-title" data-i18n="nip.population.title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900">
                     Marawi Population
                 </h1>
                 <button type="button"
@@ -33,10 +33,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     <svg id="cho-nip-pop-age-badge-icon" class="w-4 h-4 text-emerald-100 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                         <path d="M13 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM14 15a4 4 0 0 0-8 0v3h8v-3ZM6 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM16 18v-3a5.972 5.972 0 0 0-.75-2.906A3.005 3.005 0 0 1 19 15v3h-3ZM4.75 12.094A5.973 5.973 0 0 0 4 15v3H1v-3a3 3 0 0 1 3.75-2.906Z"/>
                     </svg>
-                    <span id="cho-nip-pop-age-badge-text">ALL AGES</span>
+                    <span id="cho-nip-pop-age-badge-text" data-i18n="nip.population.allAges">ALL AGES</span>
                 </button>
                 <div id="cho-nip-pop-age-badge-tooltip" role="tooltip" class="pointer-events-none absolute z-50 invisible inline-block px-3 py-1.5 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-lg opacity-0 tooltip whitespace-nowrap">
-                    <span id="cho-nip-pop-age-badge-tooltip-text">Click to switch to UNDER 1 (Babies) population</span>
+                    <span id="cho-nip-pop-age-badge-tooltip-text" data-i18n="nip.population.ageTooltip">Click to switch to UNDER 1 (Babies) population</span>
                     <div class="tooltip-arrow" data-popper-arrow></div>
                 </div>
             </div>
@@ -54,7 +54,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                <span>Add Barangay Entry</span>
+                <span data-i18n="buttons.addBarangay">Add Barangay Entry</span>
             </button>
         </div>
     </div>
@@ -190,10 +190,12 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </div>
                 <input type="text"
                        id="cho-nip-pop-search"
+                       data-i18n-placeholder="nip.population.searchPlaceholder"
                        class="block w-full ps-10 pe-9 py-2.5 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 placeholder-slate-400"
                        placeholder="Search barangay name, PSGC10 code, or population count..." />
                 <button type="button"
                         id="cho-nip-pop-search-clear"
+                        data-i18n-title="nip.common.clearSearch"
                         class="hidden absolute inset-y-0 end-0 flex items-center pe-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                         title="Clear search">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -250,7 +252,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             <svg class="hidden w-4 h-4 text-cho-blue-800 group-hover:block group-aria-expanded:block shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M5.05 3C3.291 3 2.352 5.024 3.51 6.317l5.422 6.059v4.874c0 .472.227.917.613 1.2l3.069 2.25c1.01.742 2.454.036 2.454-1.2v-7.124l5.422-6.059C21.647 5.024 20.708 3 18.95 3H5.05Z"/>
                             </svg>
-                            <span id="cho-nip-pop-filter-label" class="truncate">Filter</span>
+                            <span id="cho-nip-pop-filter-label" data-i18n="buttons.filter" class="truncate">Filter</span>
                         </span>
                         <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-cho-blue-700 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
@@ -312,7 +314,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             <svg class="w-4 h-4 text-slate-600 group-hover:text-cho-blue-800 group-aria-expanded:text-cho-blue-800 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                                 <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.50" d="M10 14H2m6-4H2m4-4H2m10 12H2m17 2V4m0 16l3-3m-3 3l-3-3m3-13l3 3m-3-3l-3 3"/>
                             </svg>
-                            <span id="cho-nip-pop-sort-label" class="truncate">Sort</span>
+                            <span id="cho-nip-pop-sort-label" data-i18n="buttons.sort" class="truncate">Sort</span>
                         </span>
                         <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-cho-blue-700 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
@@ -348,7 +350,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             <svg class="w-4 h-4 text-slate-600 group-hover:text-cho-blue-800 group-aria-expanded:text-cho-blue-800 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M5 13.17a3.001 3.001 0 0 0 0 5.66V20a1 1 0 1 0 2 0v-1.17a3.001 3.001 0 0 0 0-5.66V4a1 1 0 0 0-2 0v9.17ZM11 20v-9.17a3.001 3.001 0 0 1 0-5.66V4a1 1 0 1 1 2 0v1.17a3.001 3.001 0 0 1 0 5.66V20a1 1 0 1 1-2 0Zm6-1.17V20a1 1 0 1 0 2 0v-1.17a3.001 3.001 0 0 0 0-5.66V4a1 1 0 1 0-2 0v9.17a3.001 3.001 0 0 0 0 5.66Z"/>
                             </svg>
-                            <span id="cho-nip-pop-options-label" class="truncate">Options</span>
+                            <span id="cho-nip-pop-options-label" data-i18n="buttons.options" class="truncate">Options</span>
                         </span>
                         <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-cho-blue-700 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
@@ -363,7 +365,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                     <svg class="w-4 h-4 text-cho-blue-700" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                         <path d="M13.586 3.586a2 2 0 1 1 2.828 2.828l-.793.793-2.828-2.828.793-.793ZM11.379 5.793 3 14.172V17h2.828l8.38-8.379-2.83-2.828Z"/>
                                     </svg>
-                                    <span id="cho-nip-pop-edit-cols-text">Edit Table Columns</span>
+                                    <span id="cho-nip-pop-edit-cols-text" data-i18n="nip.common.editTableColumns">Edit Table Columns</span>
                                 </span>
                                 <span id="cho-nip-pop-edit-cols-badge" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Off</span>
                             </button>
@@ -373,6 +375,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             <ul id="cho-nip-pop-col-list" class="space-y-0.5 text-xs text-slate-700 font-medium max-h-56 overflow-y-auto"></ul>
                             <div class="pt-1 border-t border-slate-100">
                                 <button type="button" id="cho-nip-pop-reset-cols"
+                                        data-i18n="nip.common.showAllColumns"
                                         class="inline-flex items-center justify-center w-full p-2 text-xs font-semibold text-slate-600 hover:text-cho-blue-900 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors">
                                     Show All Columns
                                 </button>
@@ -813,7 +816,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <svg class="w-5 h-5 text-cho-blue-900 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                <span>Add Barangay Entry</span>
+                <span data-i18n="buttons.addBarangay">Add Barangay Entry</span>
                 <span id="nip-pop-add-scope-badge" class="inline-flex items-center px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-600 text-white">ALL AGES</span>
             </h5>
             <button type="button"
@@ -829,7 +832,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
         <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
             <p class="text-xs text-slate-600 leading-relaxed">
-                Add a barangay census entry or attach a <code class="px-1 py-0.5 bg-white border border-slate-200 rounded text-slate-700 font-mono">.csv</code> file to auto-fill.
+                <span data-i18n="nip.popDrawer.addGuidePrefix">Add a barangay census entry or attach a</span> <code class="px-1 py-0.5 bg-white border border-slate-200 rounded text-slate-700 font-mono">.csv</code> <span data-i18n="nip.popDrawer.addGuideSuffix">file to auto-fill.</span>
             </p>
             <div class="shrink-0">
                 <input type="file" id="nip-pop-add-csv-input" accept=".csv,text/csv" class="hidden" />

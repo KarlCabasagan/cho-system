@@ -31,10 +31,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
     <div id="cho-nip-dashboard-header2" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 id="cho-nip-dashboard-title2" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900 dark:text-cho-blue-400">
+            <h1 id="cho-nip-dashboard-title2" data-i18n="nip.dashboard.title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900 dark:text-cho-blue-400">
                 NIP Dashboard
             </h1>
-            <p id="cho-nip-dashboard-subtitle2" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            <p id="cho-nip-dashboard-subtitle2" data-i18n="nip.dashboard.subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 18 Antigen Indicators &amp; 74 Barangays Monitoring
             </p>
         </div>
@@ -50,7 +50,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     <svg class="w-4 h-4 text-cho-blue-800 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
-                    <span id="cho-nip2-period-label">All Years (Overall)</span>
+                    <span id="cho-nip2-period-label" data-i18n="nip.common.allYearsOverall">All Years (Overall)</span>
                 </span>
                 <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
@@ -62,11 +62,11 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <button type="button"
                         id="cho-nip2-period-overall"
                         class="w-full inline-flex items-center justify-between px-3 py-2 text-xs font-bold text-cho-blue-900 bg-cho-blue-50 hover:bg-cho-blue-100 rounded-lg cursor-pointer transition-colors">
-                    <span>All Years (Overall)</span>
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-cho-blue-700">Default</span>
+                    <span data-i18n="nip.common.allYearsOverall">All Years (Overall)</span>
+                    <span data-i18n="nip.common.default" class="text-[10px] font-semibold uppercase tracking-wider text-cho-blue-700">Default</span>
                 </button>
                 <div>
-                    <label for="cho-nip2-period-year" class="block mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Year (Annually)</label>
+                    <label for="cho-nip2-period-year" data-i18n="nip.common.yearAnnually" class="block mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Year (Annually)</label>
                     <select id="cho-nip2-period-year"
                             class="bg-slate-50 border border-slate-300 text-slate-900 text-xs sm:text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-2.5 py-2">
                         <option value="all" selected>All Years (2024 &ndash; 2026)</option>
@@ -76,7 +76,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     </select>
                 </div>
                 <div>
-                    <label for="cho-nip2-period-month" class="block mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Month (Monthly)</label>
+                    <label for="cho-nip2-period-month" data-i18n="nip.common.monthMonthly" class="block mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Month (Monthly)</label>
                     <select id="cho-nip2-period-month"
                             class="bg-slate-50 border border-slate-300 text-slate-900 text-xs sm:text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-2.5 py-2">
                         <option value="all" selected>All Months (Entire Year)</option>
@@ -97,11 +97,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <div class="flex items-center gap-2 pt-1">
                     <button type="button"
                             id="cho-nip2-period-apply"
+                            data-i18n="nip.common.applyFilter"
                             class="flex-1 inline-flex items-center justify-center text-white bg-cho-blue-900 hover:bg-cho-blue-950 font-semibold rounded-lg text-xs px-3 py-2 cursor-pointer transition-colors">
                         Apply Filter
                     </button>
                     <button type="button"
                             id="cho-nip2-period-reset"
+                            data-i18n="nip.common.reset"
                             class="inline-flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-slate-200 font-semibold rounded-lg text-xs px-3 py-2 cursor-pointer transition-colors">
                         Reset
                     </button>
@@ -123,12 +125,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
         <button type="button"
                 id="cho-stat-toggle-coverage2"
                 aria-label="Switch between Fully Injected and Not Yet Completed"
+                data-i18n-title="nip.dashboard.switchNotCompleted"
                 title="Switch to Not Yet Completed"
                 class="absolute right-0 -top-8 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
             </svg>
-            <span id="cho-stat-toggle-coverage2-text">Switch to Not Yet Completed</span>
+            <span id="cho-stat-toggle-coverage2-text" data-i18n="nip.dashboard.switchNotCompleted">Switch to Not Yet Completed</span>
         </button>
 
         <!-- Card 1: Barangays Population (Blue Theme with Integrated Background Photo) -->
@@ -151,7 +154,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <div id="cho-stat-content-barangays2" class="relative z-10">
                 <!-- Top Row: Label & Index -->
                 <div id="cho-stat-header-barangays2" class="flex items-center justify-between">
-                    <span id="cho-stat-label-barangays2" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
+                    <span id="cho-stat-label-barangays2" data-i18n="nip.dashboard.cityTotalPop" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
                         City Total Pop
                     </span>
                     <span id="cho-stat-idx-barangays2" class="text-xs font-black tracking-widest text-white/60">
@@ -172,7 +175,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
                 <!-- Bottom Row: Subtitle & Status Badge -->
                 <div id="cho-stat-footer-barangays2" class="flex items-center justify-between text-xs text-white/90">
-                    <span id="cho-stat-sub-barangays2" class="text-[11px] font-medium text-white/80">
+                    <span id="cho-stat-sub-barangays2" data-i18n="nip.dashboard.localCensusPop" class="text-[11px] font-medium text-white/80">
                         Local Census Pop
                     </span>
                     <span id="cho-stat-pill-barangays2" class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">
@@ -202,7 +205,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <div id="cho-stat-content-infants2" class="relative z-10">
                 <!-- Top Row: Label & Index -->
                 <div id="cho-stat-header-infants2" class="flex items-center justify-between">
-                    <span id="cho-stat-label-infants2" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
+                    <span id="cho-stat-label-infants2" data-i18n="nip.dashboard.barangayRecords" class="text-[11px] font-bold uppercase tracking-wider text-white/90">
                         Barangay Records
                     </span>
                     <span id="cho-stat-idx-infants2" class="text-xs font-black tracking-widest text-white/60">
@@ -223,11 +226,11 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
                 <!-- Bottom Row: Subtitle & Status Badge -->
                 <div id="cho-stat-footer-infants2" class="flex items-center justify-between text-xs text-white/90">
-                    <span id="cho-stat-sub-infants2" class="text-[11px] font-medium text-white/80">
+                    <span id="cho-stat-sub-infants2" data-i18n="nip.dashboard.marawiCityCensus" class="text-[11px] font-medium text-white/80">
                         Marawi City Census
                     </span>
                     <span id="cho-stat-pill-infants2" class="inline-flex items-center gap-1 text-[11px] font-semibold text-white">
-                        <span>↑</span> Active Registry
+                        <span>↑</span> <span data-i18n="nip.dashboard.activeRegistry">Active Registry</span>
                     </span>
                 </div>
             </div>
@@ -1014,10 +1017,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     <!-- Chart 1 Header -->
                     <div id="chart-1-antigens-header" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
                         <div id="chart-1-antigens-title-wrap" class="min-w-0">
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800">
+                            <h3 data-i18n="nip.charts.antigensTitle" class="text-sm sm:text-base font-bold text-slate-800">
                                 18 Antigens Routine Immunization Performance
                             </h3>
-                            <p class="text-xs text-slate-500 mt-0.5">
+                            <p data-i18n="nip.charts.antigensSubtitle" class="text-xs text-slate-500 mt-0.5">
                                 Grouped Bar Chart &bull; Yearly Antigen Comparison (2025 vs 2026)
                             </p>
                         </div>
@@ -1065,10 +1068,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     <!-- Chart 2 Header -->
                     <div id="chart-2-catchments-header" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
                         <div id="chart-2-catchments-title-wrap" class="min-w-0">
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800">
+                            <h3 data-i18n="nip.charts.catchmentsTitle" class="text-sm sm:text-base font-bold text-slate-800">
                                 Barangay FIC Distribution
                             </h3>
-                            <p class="text-xs text-slate-500 mt-0.5">
+                            <p data-i18n="nip.charts.catchmentsSubtitle" class="text-xs text-slate-500 mt-0.5">
                                 Cluster Bar Graph &bull; Children Count &amp; Auto-Sync FIC
                             </p>
                         </div>
@@ -1147,10 +1150,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <div id="chart-4-catchment-share-table-card" class="lg:col-span-8 min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
                     <div id="chart-4-catchment-share-table-header" class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-3 border-b border-slate-100">
                         <div id="chart-4-catchment-share-table-title-wrap">
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800">
+                            <h3 data-i18n="nip.charts.shareTitle" class="text-sm sm:text-base font-bold text-slate-800">
                                 Catchment Immunization Share
                             </h3>
-                            <p class="text-xs text-slate-500 mt-0.5">
+                            <p data-i18n="nip.charts.shareSubtitle" class="text-xs text-slate-500 mt-0.5">
                                 Table Chart &bull; Per-Column Conditional Heatmap &amp; Share % Bars
                             </p>
                         </div>
@@ -1175,10 +1178,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <div id="chart-3-fic-status-card" class="lg:col-span-4 min-w-0 overflow-hidden bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
                     <div id="chart-3-fic-status-header" class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
                         <div id="chart-3-fic-status-title-wrap">
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800">
+                            <h3 data-i18n="nip.charts.ficStatusTitle" class="text-sm sm:text-base font-bold text-slate-800">
                                 FIC Completion Status
                             </h3>
-                            <p class="text-xs text-slate-500 mt-0.5">
+                            <p data-i18n="nip.charts.ficStatusSubtitle" class="text-xs text-slate-500 mt-0.5">
                                 FIC (Completed) vs Not Yet
                             </p>
                         </div>

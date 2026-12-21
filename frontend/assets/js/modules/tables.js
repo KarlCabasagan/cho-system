@@ -25,6 +25,12 @@ function isRegionalPopScope() {
 }
 // END - isRegionalPopScope
 
+// START - getRowYear: Resolves a population row's census year with dataset fallback (defaults to 2026)
+function getRowYear(row, datasetYear = '2026') {
+  return String(row?.year ?? datasetYear ?? '2026').trim();
+}
+// END - getRowYear
+
 // =============================================================================
 // PARENT CLASS: BaseExcelTable
 // Provides shared ExcelJS cell parsing, sorting, escaping, and infinite scroll
@@ -133,6 +139,8 @@ export class MarawiPopulationTable extends BaseExcelTable {
     this.searchQuery = '';
     this.filterMode = 'all';
     this.barangayFilter = '';
+    this.activeYear = String(new Date().getFullYear());
+    this.dataYear = '2026';
     this.activeWorkbook = 'MARAWI NIP DATA - UPGRADED.xlsx';
     this.citySummary = { totalPop: 0, households: 0, nipTarget: 0 };
     this.isEditingColumns = false;
@@ -234,6 +242,7 @@ export class MarawiPopulationTable extends BaseExcelTable {
         const yearBtn = e.target.closest('[data-pop-year]');
         if (!yearBtn) return;
         const yr = yearBtn.dataset.popYear || String(new Date().getFullYear());
+        this.activeYear = yr;
         const displayYear = yr === 'all' ? 'All Years' : yr;
         if (yearLabel) {
           yearLabel.textContent = displayYear;
@@ -242,8 +251,17 @@ export class MarawiPopulationTable extends BaseExcelTable {
         if (subtitleYear) {
           subtitleYear.textContent = displayYear;
         }
+        yearDropdown.querySelectorAll('[data-pop-year]').forEach((btn) => {
+          const isSelected = btn.dataset.popYear === yr;
+          btn.classList.toggle('font-semibold', isSelected);
+          btn.classList.toggle('text-cho-blue-900', isSelected);
+          btn.classList.toggle('bg-cho-blue-50', isSelected);
+        });
         yearDropdown.classList.add('hidden');
         document.getElementById('cho-nip-pop-year-btn')?.setAttribute('aria-expanded', 'false');
+        if (!Tables.marawiUnderOnePopulation?.isActive) {
+          this.updateSummaryCards();
+        }
         this.applyFilterAndSort();
       });
     }
@@ -551,6 +569,7 @@ export class MarawiPopulationTable extends BaseExcelTable {
     }
 
     this.activeWorkbook = cachedPop.source_file || 'Uploaded Workbook';
+    this.dataYear = String(cachedPop.year || mockData.year || '2026');
     this.citySummary = cachedPop.citySummary || { totalPop: 0, householdPop: 0, households: 0 };
     this.rows = cachedPop.rows;
 
@@ -598,6 +617,13 @@ export class MarawiPopulationTable extends BaseExcelTable {
   }
   // END - renderBarangayFilterList
 
+  // START - getYearScopedRows: Returns rows matching the active census year (all rows when 'all')
+  getYearScopedRows() {
+    if (this.activeYear === 'all') return this.rows;
+    return this.rows.filter((row) => getRowYear(row, this.dataYear) === this.activeYear);
+  }
+  // END - getYearScopedRows
+
   // START - updateSummaryCards: Updates top 4 summary cards (Cards 1-2 active scope, Cards 3-4 counterpart scope reference)
   updateSummaryCards() {
     const elRecords = document.getElementById('cho-nip-pop-stat-records-val');
@@ -606,24 +632,37 @@ export class MarawiPopulationTable extends BaseExcelTable {
     const elRefTotal = document.getElementById('cho-nip-pop-stat-regional-total-val');
 
     const isRegional = isRegionalPopScope();
-    const refMock = isRegional ? MOCK_NIP_POPULATION : MOCK_NIP_REGIONAL_POPULATION;
-    const refRecords = refMock.rows.length;
-    const refTotal = refMock.citySummary.totalPop;
+    const scopedRows = this.getYearScopedRows();
+    const isFullDataset = scopedRows.length === this.rows.length;
+    const activeTotal = isFullDataset
+      ? Number(this.citySummary.totalPop || 0)
+      : scopedRows.reduce((sum, r) => sum + Number(r.nip_pop || (Number(r.total_pop || 0) + Number(r.household_pop || 0))), 0);
 
-    if (elRecords) AppAnimations.counter.rollTo(elRecords, this.rows.length, { duration: 650 });
-    if (elTotal) AppAnimations.counter.rollTo(elTotal, this.citySummary.totalPop, { duration: 850 });
+    const refMock = isRegional ? MOCK_NIP_POPULATION : MOCK_NIP_REGIONAL_POPULATION;
+    const refYear = String(refMock.year || '2026');
+    const refRows = this.activeYear === 'all'
+      ? refMock.rows
+      : refMock.rows.filter((row) => getRowYear(row, refYear) === this.activeYear);
+    const refRecords = refRows.length;
+    const refTotal = refRows.length === refMock.rows.length
+      ? Number(refMock.citySummary.totalPop || 0)
+      : refRows.reduce((sum, r) => sum + Number(r.nip_pop || (Number(r.total_pop || 0) + Number(r.household_pop || 0))), 0);
+
+    if (elRecords) AppAnimations.counter.rollTo(elRecords, scopedRows.length, { duration: 650 });
+    if (elTotal) AppAnimations.counter.rollTo(elTotal, activeTotal, { duration: 850 });
     if (elRefRecords) AppAnimations.counter.rollTo(elRefRecords, refRecords, { duration: 750 });
     if (elRefTotal) AppAnimations.counter.rollTo(elRefTotal, refTotal, { duration: 850 });
   }
   // END - updateSummaryCards
 
-  // START - applyFilterAndSort: Filters rows by search/dropdown, sorts, and renders first batch
+  // START - applyFilterAndSort: Filters rows by year/search/dropdown, sorts, and renders first batch
   applyFilterAndSort() {
     if (!this.tbodyEl) return;
     const q = this.searchQuery;
     const mode = this.filterMode;
+    const yearRows = this.getYearScopedRows();
 
-    const filtered = this.rows.filter((row) => {
+    const filtered = yearRows.filter((row) => {
       if (this.barangayFilter && row.barangay !== this.barangayFilter) return false;
       if (mode === 'nip_only' && row.nip_pop <= 0) return false;
       if (mode === 'pop_high' && row.total_pop < 1500) return false;
@@ -651,10 +690,13 @@ export class MarawiPopulationTable extends BaseExcelTable {
     this.updateSortHeaders(this.tableEl, this.sortKey, this.sortDir);
 
     if (this.filteredRows.length === 0) {
+      const emptyMsg = this.activeYear !== 'all' && yearRows.length === 0 && !q
+        ? `No barangay records available for <strong>${this.escapeHtml(this.activeYear)}</strong>.`
+        : 'No matching barangay records found.';
       this.tbodyEl.innerHTML = `
         <tr>
           <td colspan="9" class="px-4 py-10 text-center text-slate-400 text-xs font-medium">
-            No matching barangay records found.
+            ${emptyMsg}
           </td>
         </tr>
       `;
@@ -742,7 +784,11 @@ export class MarawiPopulationTable extends BaseExcelTable {
   updateCountStatus() {
     const statusEl = document.getElementById('cho-nip-pop-count-status');
     if (!statusEl) return;
-    statusEl.textContent = `Showing ${this.renderedCount} of ${this.filteredRows.length} records (${this.rows.length} total in sheet)`;
+    const yearTotal = this.getYearScopedRows().length;
+    const scopeSuffix = this.activeYear === 'all'
+      ? `${this.rows.length} total in sheet`
+      : `${yearTotal} total for ${this.activeYear}`;
+    statusEl.textContent = `Showing ${this.renderedCount} of ${this.filteredRows.length} records (${scopeSuffix})`;
   }
   // END - updateCountStatus
 }
@@ -759,6 +805,8 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     this.isActive = false;
     this.searchQuery = '';
     this.barangayFilter = '';
+    this.activeYear = String(new Date().getFullYear());
+    this.dataYear = String(MOCK_NIP_UNDER1_POPULATION.year || '2026');
     this.rows = MOCK_NIP_UNDER1_POPULATION.rows || [];
     this.citySummary = MOCK_NIP_UNDER1_POPULATION.citySummary || { male: 0, female: 0, total: 0 };
   }
@@ -794,6 +842,7 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
       cacheApi?.save?.(mockData);
     }
 
+    this.dataYear = String(cached.year || mockData.year || '2026');
     this.rows = cached.rows || [];
     this.citySummary = cached.citySummary || { male: 0, female: 0, total: 0 };
     if (this.isActive) this.updateSummaryCards();
@@ -878,6 +927,7 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     const searchInput = document.getElementById('cho-nip-pop-search');
     const searchClear = document.getElementById('cho-nip-pop-search-clear');
     const filterDropdown = document.getElementById('cho-nip-pop-filter-dropdown');
+    const yearDropdown = document.getElementById('cho-nip-pop-year-dropdown');
 
     if (searchInput) {
       searchInput.addEventListener('input', () => {
@@ -890,6 +940,18 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
       searchClear.addEventListener('click', () => {
         this.searchQuery = '';
         if (this.isActive) this.applyFilterAndSort();
+      });
+    }
+
+    if (yearDropdown) {
+      yearDropdown.addEventListener('click', (e) => {
+        const yearBtn = e.target.closest('[data-pop-year]');
+        if (!yearBtn) return;
+        this.activeYear = yearBtn.dataset.popYear || String(new Date().getFullYear());
+        if (this.isActive) {
+          this.updateSummaryCards();
+          this.applyFilterAndSort();
+        }
       });
     }
 
@@ -973,6 +1035,13 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
   }
   // END - bindControls
 
+  // START - getYearScopedRows: Returns Under 1 rows matching the active census year (all rows when 'all')
+  getYearScopedRows() {
+    if (this.activeYear === 'all') return this.rows;
+    return this.rows.filter((row) => getRowYear(row, this.dataYear) === this.activeYear);
+  }
+  // END - getYearScopedRows
+
   // START - updateSummaryCards: Updates top 4 summary cards with UNDER 1 totals (Cards 3-4 counterpart scope reference)
   updateSummaryCards() {
     const elRecords = document.getElementById('cho-nip-pop-stat-records-val');
@@ -981,23 +1050,36 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     const elRefTotal = document.getElementById('cho-nip-pop-stat-regional-total-val');
 
     const isRegional = isRegionalPopScope();
-    const refU1Mock = isRegional ? MOCK_NIP_UNDER1_POPULATION : MOCK_NIP_REGIONAL_UNDER1_POPULATION;
-    const refRecords = refU1Mock.rows.length;
-    const refTotal = refU1Mock.citySummary.total;
+    const scopedRows = this.getYearScopedRows();
+    const isFullDataset = scopedRows.length === this.rows.length;
+    const activeTotal = isFullDataset
+      ? Number(this.citySummary.total || 0)
+      : scopedRows.reduce((sum, r) => sum + Number(r.total || 0), 0);
 
-    if (elRecords) AppAnimations.counter.rollTo(elRecords, this.rows.length, { duration: 650 });
-    if (elTotal) AppAnimations.counter.rollTo(elTotal, this.citySummary.total, { duration: 850 });
+    const refU1Mock = isRegional ? MOCK_NIP_UNDER1_POPULATION : MOCK_NIP_REGIONAL_UNDER1_POPULATION;
+    const refYear = String(refU1Mock.year || '2026');
+    const refRows = this.activeYear === 'all'
+      ? refU1Mock.rows
+      : refU1Mock.rows.filter((row) => getRowYear(row, refYear) === this.activeYear);
+    const refRecords = refRows.length;
+    const refTotal = refRows.length === refU1Mock.rows.length
+      ? Number(refU1Mock.citySummary.total || 0)
+      : refRows.reduce((sum, r) => sum + Number(r.total || 0), 0);
+
+    if (elRecords) AppAnimations.counter.rollTo(elRecords, scopedRows.length, { duration: 650 });
+    if (elTotal) AppAnimations.counter.rollTo(elTotal, activeTotal, { duration: 850 });
     if (elRefRecords) AppAnimations.counter.rollTo(elRefRecords, refRecords, { duration: 750 });
     if (elRefTotal) AppAnimations.counter.rollTo(elRefTotal, refTotal, { duration: 850 });
   }
   // END - updateSummaryCards
 
-  // START - applyFilterAndSort: Filters Under 1 rows, sorts, and renders initial batch
+  // START - applyFilterAndSort: Filters Under 1 rows by year/search/barangay, sorts, and renders initial batch
   applyFilterAndSort() {
     if (!this.tbodyEl) return;
     const q = this.searchQuery;
+    const yearRows = this.getYearScopedRows();
 
-    const filtered = this.rows.filter((row) => {
+    const filtered = yearRows.filter((row) => {
       if (this.barangayFilter && row.barangay !== this.barangayFilter) return false;
       if (!q) return true;
       return (
@@ -1021,10 +1103,13 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     this.updateSortHeaders(this.tableEl, this.sortKey, this.sortDir);
 
     if (this.filteredRows.length === 0) {
+      const emptyMsg = this.activeYear !== 'all' && yearRows.length === 0 && !q
+        ? `No Under 1 barangay records available for <strong>${this.escapeHtml(this.activeYear)}</strong>.`
+        : 'No matching Under 1 barangay records found.';
       this.tbodyEl.innerHTML = `
         <tr>
           <td colspan="9" class="px-4 py-10 text-center text-slate-400 text-xs font-medium">
-            No matching Under 1 barangay records found.
+            ${emptyMsg}
           </td>
         </tr>
       `;
@@ -1109,7 +1194,11 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
   updateCountStatus() {
     const statusEl = document.getElementById('cho-nip-pop-count-status');
     if (!statusEl) return;
-    statusEl.textContent = `Showing ${this.renderedCount} of ${this.filteredRows.length} Under 1 records (${this.rows.length} total)`;
+    const yearTotal = this.getYearScopedRows().length;
+    const scopeSuffix = this.activeYear === 'all'
+      ? `${this.rows.length} total`
+      : `${yearTotal} total for ${this.activeYear}`;
+    statusEl.textContent = `Showing ${this.renderedCount} of ${this.filteredRows.length} Under 1 records (${scopeSuffix})`;
   }
   // END - updateCountStatus
 }

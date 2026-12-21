@@ -18,10 +18,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
     <!-- TOP HEADER -->
     <div id="cho-logger-header">
-        <h1 id="cho-logger-title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900">
+        <h1 id="cho-logger-title" data-i18n="logger.title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900">
             Activity Logger
         </h1>
-        <p id="cho-logger-subtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+        <p id="cho-logger-subtitle" data-i18n="logger.subtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
             Audit trail of user actions
         </p>
     </div>
@@ -40,10 +40,12 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </div>
                 <input type="text"
                        id="cho-logger-search"
+                       data-i18n-placeholder="logger.searchPlaceholder"
                        class="block w-full ps-10 pe-9 py-2.5 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl focus:ring-cho-blue-600 focus:border-cho-blue-600 placeholder-slate-400"
                        placeholder="Search user, barangay, NIP module, action, or date..." />
                 <button type="button"
                         id="cho-logger-search-clear"
+                        data-i18n-title="nip.common.clearSearch"
                         class="hidden absolute inset-y-0 end-0 flex items-center pe-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                         title="Clear search">
                     <svg id="cho-logger-search-clear-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -60,7 +62,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <select id="cho-logger-action-filter"
                         aria-label="Filter by action"
                         class="bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-medium rounded-xl focus:ring-cho-blue-600 focus:border-cho-blue-600 px-3 py-2.5 cursor-pointer">
-                    <option value="ALL">All Actions</option>
+                    <option value="ALL" data-i18n="logger.allActions">All Actions</option>
                     <option value="Edited">Edited</option>
                     <option value="Added">Added</option>
                     <option value="Archived">Archived</option>
@@ -72,9 +74,9 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <select id="cho-logger-status-filter"
                         aria-label="Filter by archive status"
                         class="bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-medium rounded-xl focus:ring-cho-blue-600 focus:border-cho-blue-600 px-3 py-2.5 cursor-pointer">
-                    <option value="active">Active Logs</option>
-                    <option value="archived">Archived Only</option>
-                    <option value="all">All Logs</option>
+                    <option value="active" data-i18n="logger.activeLogs">Active Logs</option>
+                    <option value="archived" data-i18n="logger.archivedOnly">Archived Only</option>
+                    <option value="all" data-i18n="logger.allLogs">All Logs</option>
                 </select>
             </div>
         </div>
@@ -104,7 +106,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
     <div id="logger-edit-drawer-body" class="space-y-4">
         <div id="logger-edit-drawer-header" class="flex items-center justify-between pb-3 border-b border-slate-200">
             <h5 id="drawer-logger-edit-label" class="inline-flex items-center gap-2 text-lg sm:text-xl font-bold text-slate-900">
-                <span id="logger-edit-title-text">Edit Activity Log</span>
+                <span id="logger-edit-title-text" data-i18n="logger.editTitle">Edit Activity Log</span>
                 <span id="logger-edit-id-badge" class="px-2 py-0.5 text-xs font-mono font-bold rounded-lg bg-slate-100 text-slate-700">LOG-0000</span>
             </h5>
             <button type="button"
@@ -121,7 +123,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
         <form id="logger-edit-form" class="space-y-4">
             <div id="logger-edit-action-wrap">
-                <label id="logger-edit-action-label" for="logger-edit-action" class="block mb-1.5 text-sm font-semibold text-slate-700">Action Type</label>
+                <label id="logger-edit-action-label" data-i18n="logger.actionType" for="logger-edit-action" class="block mb-1.5 text-sm font-semibold text-slate-700">Action Type</label>
                 <select id="logger-edit-action"
                         class="bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2.5">
                     <option value="Edited">Edited</option>
@@ -135,7 +137,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </div>
 
             <div id="logger-edit-target-wrap">
-                <label id="logger-edit-target-label" for="logger-edit-target" class="block mb-1.5 text-sm font-semibold text-slate-700">Target / What Changed</label>
+                <label id="logger-edit-target-label" data-i18n="logger.targetLabel" for="logger-edit-target" class="block mb-1.5 text-sm font-semibold text-slate-700">Target / What Changed</label>
                 <input type="text"
                        id="logger-edit-target"
                        required
@@ -143,7 +145,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </div>
 
             <div id="logger-edit-where-wrap">
-                <label id="logger-edit-where-label" for="logger-edit-where" class="block mb-1.5 text-sm font-semibold text-slate-700">Where (Location / Module)</label>
+                <label id="logger-edit-where-label" data-i18n="logger.whereLabel" for="logger-edit-where" class="block mb-1.5 text-sm font-semibold text-slate-700">Where (Location / Module)</label>
                 <input type="text"
                        id="logger-edit-where"
                        required
@@ -151,7 +153,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </div>
 
             <div id="logger-edit-notes-wrap">
-                <label id="logger-edit-notes-label" for="logger-edit-notes" class="block mb-1.5 text-sm font-semibold text-slate-700">Audit Notes (Optional)</label>
+                <label id="logger-edit-notes-label" data-i18n="logger.notesLabel" for="logger-edit-notes" class="block mb-1.5 text-sm font-semibold text-slate-700">Audit Notes (Optional)</label>
                 <textarea id="logger-edit-notes"
                           rows="3"
                           class="bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3.5 py-2.5"></textarea>
@@ -160,11 +162,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <div id="logger-edit-btn-row" class="flex flex-col sm:flex-row gap-2 pt-2">
                 <button type="submit"
                         id="logger-edit-save-btn"
+                        data-i18n="logger.saveChanges"
                         class="flex-1 inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 rounded-xl shadow-xs transition-all cursor-pointer">
                     Save Changes
                 </button>
                 <button type="button"
                         id="logger-edit-archive-btn"
+                        data-i18n="logger.archiveLog"
                         class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-xl transition-all cursor-pointer">
                     Archive Log
                 </button>
@@ -172,7 +176,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
         </form>
     </div>
 
-    <div id="logger-edit-drawer-footer" class="border-t border-slate-200 pt-3 text-[11px] text-slate-400 text-center">
+    <div id="logger-edit-drawer-footer" data-i18n="logger.footer" class="border-t border-slate-200 pt-3 text-[11px] text-slate-400 text-center">
         City Health Office Marawi &bull; Superadmin Audit Control
     </div>
 </div>

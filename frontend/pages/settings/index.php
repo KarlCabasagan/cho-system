@@ -18,9 +18,9 @@ require dirname(dirname(dirname(__DIR__))) . '/backend/bootstrap.php';
 $currentUser = \App\Services\AuthService::user() ?? [
     'id'         => 1,
     'username'   => 'dr_norhata',
-    'first_name' => 'Dr. Norhata',
-    'last_name'  => 'Alonto',
-    'full_name'  => 'Dr. Norhata Alonto',
+    'first_name' => 'Mark Jordan',
+    'last_name'  => 'Ugtong',
+    'full_name'  => 'Mark Jordan C. Ugtong',
     'role'       => 'city_health_officer',
     'role_name'  => 'City Health Officer'
 ];

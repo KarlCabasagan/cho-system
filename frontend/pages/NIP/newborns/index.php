@@ -22,7 +22,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <h1 id="cho-nip-population-title2" class="text-lg sm:text-2xl font-black font-heading tracking-tight text-cho-blue-900">
                 TARGET CLIENT LIST FOR CHILD HEALTH CARE NEWBORN AND INFANTS AGE 0-12 MONTHS OLD
             </h1>
-            <p id="cho-nip-population-subtitle2" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+            <p id="cho-nip-population-subtitle2" data-i18n="nip.newborns.subtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
                 Child Health Care &bull; Newborn &amp; Infants (0&ndash;12 Months) Client Registry
             </p>
         </div>
@@ -36,7 +36,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                <span>Add Barangay Entry</span>
+                <span data-i18n="buttons.addBarangay">Add Barangay Entry</span>
             </button>
         </div>
     </div>
@@ -57,7 +57,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90">Fully Completed</span>
+                    <span data-i18n="nip.newborns.fullyCompleted" class="text-[11px] font-bold uppercase tracking-wider text-white/90">Fully Completed</span>
                     <span class="text-xs font-black tracking-widest text-white/60">01</span>
                 </div>
                 <div id="cho-nip-pop-stat-records-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
@@ -85,7 +85,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90">Total Male Infants</span>
+                    <span data-i18n="nip.newborns.totalMaleInfants" class="text-[11px] font-bold uppercase tracking-wider text-white/90">Total Male Infants</span>
                     <span class="text-xs font-black tracking-widest text-white/60">02</span>
                 </div>
                 <div id="cho-nip-pop-stat-total-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
@@ -112,7 +112,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90 truncate pr-2">Total Female Infants</span>
+                    <span data-i18n="nip.newborns.totalFemaleInfants" class="text-[11px] font-bold uppercase tracking-wider text-white/90 truncate pr-2">Total Female Infants</span>
                     <span class="text-xs font-black tracking-widest text-white/60 shrink-0">03</span>
                 </div>
                 <div id="cho-nip-pop-stat-households-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
@@ -137,7 +137,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/90 truncate pr-2">Not Yet Completed</span>
+                    <span data-i18n="nip.newborns.notYetCompleted" class="text-[11px] font-bold uppercase tracking-wider text-white/90 truncate pr-2">Not Yet Completed</span>
                     <span class="text-xs font-black tracking-widest text-white/60 shrink-0">04</span>
                 </div>
                 <div id="cho-nip-pop-stat-target-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
@@ -146,7 +146,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <div class="w-full border-t border-white/20 my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
                     <span class="text-[11px] font-medium text-white/80">Pending ≥1 Dose</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>⏳</span> Needs Follow-up</span>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>⏳</span> <span data-i18n="nip.newborns.needsFollowUp">Needs Follow-up</span></span>
                 </div>
             </div>
         </div>
@@ -170,10 +170,12 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </div>
                 <input type="text"
                        id="cho-nip-pop-search2"
+                       data-i18n-placeholder="nip.newborns.searchPlaceholder"
                        class="block w-full ps-10 pe-9 py-2.5 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 placeholder-slate-400"
                        placeholder="Search child name, barangay address, or registration date..." />
                 <button type="button"
                         id="cho-nip-pop-search-clear2"
+                        data-i18n-title="nip.common.clearSearch"
                         class="hidden absolute inset-y-0 end-0 flex items-center pe-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                         title="Clear search">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -196,7 +198,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
                             </svg>
-                            <span id="cho-nip-pop-filter-label2" class="truncate">All Infants</span>
+                            <span id="cho-nip-pop-filter-label2" data-i18n="nip.newborns.allInfants" class="truncate">All Infants</span>
                         </span>
                         <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
@@ -242,6 +244,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                     <div class="bg-slate-50 border-t border-slate-200 p-2 rounded-b-xl">
                                         <button type="button"
                                                 id="cho-nip-pop-brgy-clear2"
+                                                data-i18n="nip.newborns.showAllBarangays"
                                                 class="w-full inline-flex items-center justify-center text-white bg-cho-blue-900 hover:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 shadow-xs font-semibold rounded-lg text-xs px-3 py-1.5 cursor-pointer transition-colors">
                                             Show All Barangays (Global)
                                         </button>

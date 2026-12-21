@@ -136,10 +136,15 @@ export class BaseQuarterlyEngine {
   }
   // END - getMonthsForQuarter
 
-  // START - getTallyPair: Safely extracts [male, female] for a given (quarter, month, barangayId, antigenId, year)
+  // START - getTallyPair: Safely extracts [male, female] for a given (quarter, month, barangayId, antigenId, year), auto-computing FIC (id 17) when applicable
   getTallyPair(quarter, month, barangayId, antigenId, year = this.activeYear) {
     const yrTallies = this.getYearTalliesBucket(year);
-    const pair = yrTallies?.[quarter]?.[month]?.[barangayId]?.[antigenId];
+    const rec = yrTallies?.[quarter]?.[month]?.[barangayId];
+    if (!rec || typeof rec !== 'object') return [0, 0];
+    if (Number(antigenId) === 17) {
+      return computeAutoFicPair(rec);
+    }
+    const pair = rec[antigenId];
     if (!Array.isArray(pair)) return [0, 0];
     return [Number(pair[0] || 0), Number(pair[1] || 0)];
   }
@@ -227,12 +232,12 @@ export class BaseQuarterlyEngine {
   }
   // END - getTargetsForBarangay
 
-  // START - getMonthlyTargetForBarangay: Computes Monthly Target from Quarterly (qTarget / 3) or Annual (yearTarget / 12)
+  // START - getMonthlyTargetForBarangay: Computes rounded-up Monthly Target using Math.ceil(annualTarget / 12) (or qTarget / 3 fallback)
   getMonthlyTargetForBarangay(brgy) {
     const { qTarget, yearTarget } = this.getTargetsForBarangay(brgy);
-    if (qTarget > 0) return qTarget / 3;
-    if (yearTarget > 0) return yearTarget / 12;
-    return Number(brgy?.month_target || 0);
+    if (yearTarget > 0) return Math.ceil(yearTarget / 12);
+    if (qTarget > 0) return Math.ceil(qTarget / 3);
+    return Math.ceil(Number(brgy?.month_target || 0));
   }
   // END - getMonthlyTargetForBarangay
 
@@ -263,7 +268,7 @@ export class BaseQuarterlyEngine {
       }
     }
 
-    const coveragePct = targetSum > 0 ? Number(((ficAccomplished / targetSum) * 100).toFixed(1)) : 0;
+    const coveragePct = targetSum > 0 ? Math.round((ficAccomplished / targetSum) * 100) : 0;
 
     // Completion tracker: how many barangays have any tally recorded in activeMonth & activeYear
     const yrTallies = this.getYearTalliesBucket(this.activeYear);
@@ -324,7 +329,7 @@ export class BaseQuarterlyEngine {
           male: mVal,
           female: fVal,
           total: tVal,
-          pct: annualTarget > 0 ? Number(((tVal / annualTarget) * 100).toFixed(1)) : 0
+          pct: annualTarget > 0 ? Math.round((tVal / annualTarget) * 100) : 0
         });
       }
 
@@ -376,7 +381,7 @@ export class BaseQuarterlyEngine {
       const total = male + female;
       const { qTarget: resolvedQ, yearTarget } = this.getTargetsForBarangay(brgy);
       const qTarget = isAnnual ? yearTarget : resolvedQ;
-      const pct = qTarget > 0 ? Number(((total / qTarget) * 100).toFixed(1)) : 0;
+      const pct = qTarget > 0 ? Math.round((total / qTarget) * 100) : 0;
       return {
         row_index: idx + 1,
         barangay_id: brgy.id,
@@ -419,7 +424,7 @@ export class BaseQuarterlyEngine {
         }
       }
       const total = male + female;
-      const pct = eligiblePop > 0 ? Number(((total / eligiblePop) * 100).toFixed(1)) : 0;
+      const pct = eligiblePop > 0 ? Math.round((total / eligiblePop) * 100) : 0;
       let interpretation = 'Needs Catch-Up (<80%)';
       let badgeTone = 'rose';
       if (pct >= 95) {
@@ -470,7 +475,7 @@ export class BaseQuarterlyEngine {
           count += mVal + fVal;
         }
         metrics[tr.key] = count;
-        metrics[`${tr.key}_pct`] = target > 0 ? Number(((count / target) * 100).toFixed(1)) : 0;
+        metrics[`${tr.key}_pct`] = target > 0 ? Math.round((count / target) * 100) : 0;
       }
       return {
         barangay_id: brgy.id,
@@ -637,12 +642,6 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
     const yearSel = document.getElementById('cho-nip-q-year-filter');
     if (yearSel) {
       this.activeYear = yearSel.value || this.activeYear;
-      yearSel.addEventListener('change', () => {
-        this.activeYear = yearSel.value || String(new Date().getFullYear());
-        this.updateQuarterButtonLabels();
-        this.syncMonthDropdown();
-        this.refreshAll();
-      });
     }
 
     const monthSel = document.getElementById('cho-nip-q-month-filter');
@@ -988,13 +987,14 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
   }
   // END - renderTableHeader
 
-  // START - formatCoverageBadge: Returns color-coded Flowbite pill for coverage percentage
-  formatCoverageBadge(pct, decimals = 1) {
+  // START - formatCoverageBadge: Returns color-coded Flowbite pill for whole-number coverage percentage
+  formatCoverageBadge(pct, decimals = 0) {
     const val = Number(pct || 0);
+    const displayVal = decimals === 0 ? Math.round(val) : val.toFixed(decimals);
     let cls = 'bg-rose-100 text-rose-800';
     if (val >= 95) cls = 'bg-emerald-100 text-emerald-800';
     else if (val >= 80) cls = 'bg-amber-100 text-amber-800';
-    return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ${cls}">${val.toFixed(decimals)}%</span>`;
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ${cls}">${displayVal}%</span>`;
   }
   // END - formatCoverageBadge
 
@@ -1017,7 +1017,7 @@ export class QuarterlyReportsTable extends BaseQuarterlyEngine {
             <td class="px-4 py-3 text-center font-money text-slate-800">${r.male.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money text-slate-800 bg-slate-50/80">${r.female.toLocaleString()}</td>
             <td class="px-4 py-3 text-center font-money font-bold text-cho-blue-900">${r.total.toLocaleString()}</td>
-            <td class="px-4 py-3 text-center font-money text-slate-700 bg-slate-50/80">${r.target.toFixed(1)}</td>
+            <td class="px-4 py-3 text-center font-money text-slate-700 bg-slate-50/80">${Math.ceil(Number(r.target || 0)).toLocaleString()}</td>
             <td class="px-4 py-3 text-center">${this.formatCoverageBadge(r.pct)}</td>
             <td class="px-4 py-3 text-center whitespace-nowrap bg-slate-50/80">
               <div class="inline-flex items-center justify-center gap-1.5 flex-wrap sm:flex-nowrap">
@@ -1411,7 +1411,7 @@ export class NipTallyEncodeDrawer {
       elAnnualVal.textContent = yearTarget > 0 ? yearTarget.toLocaleString() : '—';
     }
     if (elAnnualSub) {
-      elAnnualSub.textContent = monthlyTarget > 0 ? `Monthly Target: ${monthlyTarget.toFixed(2)}` : 'Monthly Target: —';
+      elAnnualSub.textContent = monthlyTarget > 0 ? `Monthly Target: ${Math.ceil(monthlyTarget).toLocaleString()}` : 'Monthly Target: —';
     }
 
     wrap.classList.remove('hidden');

@@ -4045,6 +4045,9 @@ export class ExportsConfigDrawer extends BaseDrawerController {
     });
 
     quarterSel?.addEventListener('change', () => this.syncQuarterMonths());
+    this.drawerEl.querySelectorAll('input[name="export_q_periods"]').forEach((cb) => {
+      cb.addEventListener('change', () => this.syncQuarterlyPeriodControls());
+    });
     dayClearBtn?.addEventListener('click', () => {
       const dayEl = document.getElementById('exports-cfg-charts-day');
       if (dayEl) dayEl.value = '';
@@ -4057,6 +4060,7 @@ export class ExportsConfigDrawer extends BaseDrawerController {
     });
 
     this.syncQuarterMonths();
+    this.syncQuarterlyPeriodControls();
     this.syncPanels();
   }
   // END - init
@@ -4082,25 +4086,44 @@ export class ExportsConfigDrawer extends BaseDrawerController {
   }
   // END - syncPanels
 
-  // START - syncQuarterMonths: Populates Month dropdown according to the selected Quarter
+  // START - syncQuarterMonths: Keeps all 12 months selectable while preserving previous selection
   syncQuarterMonths() {
-    const q = document.getElementById('exports-cfg-q-quarter')?.value || 'Q1';
     const mSel = document.getElementById('exports-cfg-q-month');
     if (!mSel) return;
 
-    const map = {
-      Q1: ['JANUARY', 'FEBRUARY', 'MARCH'],
-      Q2: ['APRIL', 'MAY', 'JUNE'],
-      Q3: ['JULY', 'AUGUST', 'SEPTEMBER'],
-      Q4: ['OCTOBER', 'NOVEMBER', 'DECEMBER']
-    };
-    const months = map[q] || map.Q1;
+    const months = [
+      'JANUARY', 'FEBRUARY', 'MARCH',
+      'APRIL', 'MAY', 'JUNE',
+      'JULY', 'AUGUST', 'SEPTEMBER',
+      'OCTOBER', 'NOVEMBER', 'DECEMBER'
+    ];
     const prev = mSel.value;
 
     mSel.innerHTML = months.map((m) => `<option value="${m}">${m}</option>`).join('');
     mSel.value = months.includes(prev) ? prev : months[0];
   }
   // END - syncQuarterMonths
+
+  // START - syncQuarterlyPeriodControls: Enables/disables Quarter and Month selectors based on checked period modes
+  syncQuarterlyPeriodControls() {
+    const checked = new Set(
+      [...(this.drawerEl?.querySelectorAll('input[name="export_q_periods"]:checked') || [])].map((cb) => cb.value)
+    );
+    const hasMonthly = checked.has('monthly');
+    const hasQuarterly = checked.has('quarterly');
+
+    const qSel = document.getElementById('exports-cfg-q-quarter');
+    const mSel = document.getElementById('exports-cfg-q-month');
+    if (qSel) {
+      qSel.disabled = !hasQuarterly;
+      qSel.classList.toggle('opacity-50', !hasQuarterly);
+    }
+    if (mSel) {
+      mSel.disabled = !hasMonthly;
+      mSel.classList.toggle('opacity-50', !hasMonthly);
+    }
+  }
+  // END - syncQuarterlyPeriodControls
 
   // START - resetDefaults: Restores Regional Population default category & lightweight 15-row preview
   resetDefaults() {
@@ -4143,6 +4166,7 @@ export class ExportsConfigDrawer extends BaseDrawerController {
     });
 
     this.syncQuarterMonths();
+    this.syncQuarterlyPeriodControls();
     this.syncPanels();
     this.handleApply();
   }
@@ -4268,8 +4292,8 @@ export class NipTallyLocalPopComparator {
       const clampedWidth = Math.min(100, Math.max(0, rawPct));
       const remaining = Math.max(0, allPop - drawerTotalDoses);
       if (deltaEl) deltaEl.textContent = `${drawerTotalDoses.toLocaleString()} FIC / ${allPop.toLocaleString()}`;
-      if (barEl) barEl.style.width = `${clampedWidth.toFixed(1)}%`;
-      if (pctEl) pctEl.textContent = `${rawPct.toFixed(1)}% FIC of local population`;
+      if (barEl) barEl.style.width = `${Math.round(clampedWidth)}%`;
+      if (pctEl) pctEl.textContent = `${Math.round(rawPct)}% FIC of local population`;
       if (remEl) remEl.textContent = remaining > 0 ? `${remaining.toLocaleString()} pending` : 'Target reached';
     } else {
       if (deltaEl) deltaEl.textContent = `${drawerTotalDoses.toLocaleString()} FIC / —`;
@@ -4413,27 +4437,33 @@ export class NipTallyAntigenCarousel {
   }
   // END - syncControls
 
-  // START - render: Renders per-antigen carousel slides showing Total (M+F), Coverage %, and pending vs Local Population (M+F)
-  render(antigens = [], localPopTotal = 0, monthLabel = '') {
+  // START - render: Renders per-antigen carousel slides and computes FIC-based overall % vs Local Population (TOTAL & LEFT)
+  render(antigens = [], localPopTotal = 0, monthLabel = '', ficTotal = null) {
     this.antigens = Array.isArray(antigens) ? antigens : [];
     this.localPopTotal = Number(localPopTotal || 0);
     this.activeIndex = 0;
     if (!this.trackEl) return;
 
+    const ficAg = this.antigens.find((ag) => Number(ag.id) === 17 || /^fic\b/i.test(String(ag.label || '')));
+    const resolvedFicTotal = ficTotal !== null
+      ? Number(ficTotal || 0)
+      : (ficAg ? Number(ficAg.total ?? (Number(ficAg.male || 0) + Number(ficAg.female || 0))) : 0);
+
     const updateOverallBadge = () => {
       if (!this.metaEl) return;
       const prefix = monthLabel ? `${String(monthLabel).toUpperCase()} Overall` : 'Monthly Overall';
-      if (!this.antigens.length) {
+      if (this.localPopTotal <= 0) {
         this.metaEl.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
-        this.metaEl.textContent = `${prefix}: 0.0%`;
+        this.metaEl.textContent = `${prefix}: 0%`;
         return;
       }
-      const avgPct = this.antigens.reduce((sum, ag) => sum + Number(ag.pct || 0), 0) / this.antigens.length;
+      const totalPct = Math.round((resolvedFicTotal / this.localPopTotal) * 100);
+      const leftPct = Math.max(0, 100 - totalPct);
       let cls = 'bg-rose-100 text-rose-800';
-      if (avgPct >= 95) cls = 'bg-emerald-100 text-emerald-800';
-      else if (avgPct >= 80) cls = 'bg-amber-100 text-amber-800';
+      if (totalPct >= 95) cls = 'bg-emerald-100 text-emerald-800';
+      else if (totalPct >= 80) cls = 'bg-amber-100 text-amber-800';
       this.metaEl.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold ${cls}`;
-      this.metaEl.textContent = `${prefix}: ${avgPct.toFixed(1)}%`;
+      this.metaEl.textContent = `${prefix}: ${totalPct}% • ${leftPct}% Left`;
     };
 
     updateOverallBadge();
@@ -4474,7 +4504,7 @@ export class NipTallyAntigenCarousel {
           <div class="relative z-10 space-y-1.5">
             <div class="flex items-start justify-between gap-1.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-white/90 line-clamp-1">${this.escapeHtml(label)}</span>
-              <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/20 text-white">${pct.toFixed(1)}%</span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-white/20 text-white">${Math.round(pct)}%</span>
             </div>
             <div class="nip-tally-slide-total font-money text-xl font-black text-white leading-none">${total.toLocaleString()}</div>
             <div class="text-[10px] font-semibold text-white/85 pt-0.5 truncate">${this.escapeHtml(leftText)}</div>
@@ -4609,7 +4639,7 @@ export class NipTallyViewDrawer extends BaseDrawerController {
               <td class="px-2 py-2 font-money text-slate-700">${Number(ag.male || 0).toLocaleString()}</td>
               <td class="px-2 py-2 font-money text-slate-700">${Number(ag.female || 0).toLocaleString()}</td>
               <td class="px-2 py-2 font-money font-bold text-cho-blue-900">${Number(ag.total || 0).toLocaleString()}</td>
-              <td class="px-2 py-2"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold ${badgeCls}">${pct.toFixed(1)}%</span></td>
+              <td class="px-2 py-2"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold ${badgeCls}">${Math.round(pct)}%</span></td>
             </tr>
           `;
         }).join('');
@@ -4629,7 +4659,8 @@ export class NipTallyViewDrawer extends BaseDrawerController {
     const localPopTotal = popRow
       ? Number(popRow.nip_pop || (Number(popRow.total_pop || 0) + Number(popRow.household_pop || 0)))
       : 0;
-    this.antigenCarousel.render(antigens, localPopTotal, row?.month || '');
+    const periodLabel = [row?.month, row?.year].filter(Boolean).join(' ');
+    this.antigenCarousel.render(antigens, localPopTotal, periodLabel, ficTotal);
 
     this.show();
   }

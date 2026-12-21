@@ -33,7 +33,7 @@ class NavigationHighlighter {
       path.endsWith('/cho-system/');
 
     const routeMap = [
-      { match: isNip2Population, linkId: 'cho-sidebar-link-nip-population2', iconId: 'cho-sidebar-icon-nip-population2' },
+      { match: isNip2Population, linkId: 'cho-sidebar-link-nip-newborns', iconId: 'cho-sidebar-icon-nip-newborns' },
       { match: isNipDashboard, linkId: 'cho-sidebar-link-nip-dash', iconId: 'cho-sidebar-icon-nip-dash' },
       { match: isNipPopulation, linkId: 'cho-sidebar-link-nip-population-local', iconId: 'cho-sidebar-icon-nip-population-local' },
       { match: isNipRegion, linkId: 'cho-sidebar-link-nip-population-region', iconId: 'cho-sidebar-icon-nip-population-region' },
@@ -46,11 +46,16 @@ class NavigationHighlighter {
 
     const link = document.getElementById(activeRoute.linkId);
     const icon = document.getElementById(activeRoute.iconId);
+    const solidIcon = document.getElementById(`${activeRoute.iconId}-solid`);
     if (!link) return;
 
     link.classList.remove('text-white/80', 'text-white/85', 'text-white/90', 'text-white/95', 'hover:bg-white/10', 'hover:text-white');
     link.classList.add('bg-white', 'text-cho-blue-900', 'font-bold', 'shadow-xs');
-    if (icon) {
+    if (solidIcon && icon) {
+      icon.classList.add('hidden');
+      solidIcon.classList.remove('hidden', 'text-white');
+      solidIcon.classList.add('text-cho-blue-900');
+    } else if (icon) {
       icon.classList.remove('text-white/75', 'text-white/80', 'text-white/85', 'text-white/90', 'group-hover:text-white');
       icon.classList.add('text-cho-blue-900');
     }
@@ -101,6 +106,8 @@ class ActiveRouteDetector {
     const homeLink = document.getElementById('cho-sidebar-link-dashboard');
     const nipLink = document.getElementById('cho-sidebar-link-nip-dash');
     const loggerLink = document.getElementById('cho-sidebar-link-logger');
+    const loggerOutlineIcon = document.getElementById('cho-sidebar-icon-logger-outline');
+    const loggerSolidIcon = document.getElementById('cho-sidebar-icon-logger-solid');
     const exportsLink = document.getElementById('cho-sidebar-link-exports');
     const exportsOutlineIcon = document.getElementById('cho-sidebar-icon-exports-outline');
     const exportsSolidIcon = document.getElementById('cho-sidebar-icon-exports-solid');
@@ -112,6 +119,9 @@ class ActiveRouteDetector {
       }
       loggerLink.classList.add('bg-white/15', 'text-white', 'font-bold', 'shadow-xs');
       loggerLink.setAttribute('aria-current', 'page');
+      loggerOutlineIcon?.classList.add('hidden');
+      loggerSolidIcon?.classList.remove('hidden');
+      loggerSolidIcon?.classList.add('text-white');
     }
 
     if (isExportsPage && exportsLink) {
@@ -142,7 +152,12 @@ class ActiveRouteDetector {
         nipLink.classList.add('bg-neutral-tertiary', 'text-fg-brand', 'font-bold', 'shadow-xs');
         nipLink.setAttribute('aria-current', 'page');
         const nIcon = document.getElementById('cho-sidebar-icon-nip-dash');
-        if (nIcon) {
+        const nSolidIcon = document.getElementById('cho-sidebar-icon-nip-dash-solid');
+        if (nSolidIcon && nIcon) {
+          nIcon.classList.add('hidden');
+          nSolidIcon.classList.remove('hidden', 'text-white');
+          nSolidIcon.classList.add('text-fg-brand');
+        } else if (nIcon) {
           nIcon.classList.remove('text-slate-400', 'group-hover:text-fg-brand');
           nIcon.classList.add('text-fg-brand');
         }
@@ -176,12 +191,15 @@ class DrawerManager {
   }
   // END - createBackdrop
 
-  // START - openSidebar: Displays mobile sidebar and shows backdrop
+  // START - openSidebar: Displays mobile right-side sidebar and shows backdrop
   openSidebar() {
     const sidebar = document.getElementById(this.sidebarId);
+    const openBtn = document.getElementById(this.mobileOpenBtnId);
     if (!sidebar) return;
 
     sidebar.classList.remove('translate-x-full');
+    sidebar.classList.add('translate-x-0');
+    openBtn?.setAttribute('aria-expanded', 'true');
     if (!this.backdropEl) this.createBackdrop();
     if (this.backdropEl) {
       this.backdropEl.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
@@ -191,12 +209,15 @@ class DrawerManager {
   }
   // END - openSidebar
 
-  // START - closeSidebar: Closes mobile sidebar and cleanly removes backdrop
+  // START - closeSidebar: Closes mobile right-side sidebar and cleanly removes backdrop
   closeSidebar() {
     const sidebar = document.getElementById(this.sidebarId);
+    const openBtn = document.getElementById(this.mobileOpenBtnId);
     if (sidebar) {
+      sidebar.classList.remove('translate-x-0');
       sidebar.classList.add('translate-x-full');
     }
+    openBtn?.setAttribute('aria-expanded', 'false');
 
     if (this.backdropEl) {
       this.backdropEl.classList.remove('opacity-100');
@@ -239,12 +260,25 @@ class DrawerManager {
     }
 
     // Auto close drawer when clicking any sidebar link on mobile screens
-    document.querySelectorAll('#cho-sidebar-nav-list a').forEach((link) => {
+    document.querySelectorAll('#cho-sidebar-nav-list a, #cho-sidebar-bottom-section a').forEach((link) => {
       link.addEventListener('click', () => {
         if (window.innerWidth < 640) {
           this.closeSidebar();
         }
       });
+    });
+
+    // Close mobile sidebar on Escape or when resizing to desktop
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && window.innerWidth < 640 && sidebar && !sidebar.classList.contains('translate-x-full')) {
+        this.closeSidebar();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 640) {
+        this.backdropEl?.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+        document.body.classList.remove('overflow-hidden');
+      }
     });
   }
 }
@@ -514,13 +548,89 @@ class SidebarSearch {
 }
 // END - SidebarSearch
 
-// START - Sidebar: Main export unifying navigation highlights, drawer control, dropdowns, search, and background slideshow
+// START - UserProfileMenu: In-sidebar expandable user profile menu (hides Settings & Contact Support while open)
+class UserProfileMenu {
+  constructor() {
+    this.triggerId = 'cho-sidebar-user-trigger';
+    this.menuId = 'cho-sidebar-user-menu';
+    this.bottomLinksId = 'cho-sidebar-bottom-links';
+    this.cardId = 'cho-sidebar-user-card';
+    this.chevronId = 'cho-sidebar-user-chevron';
+    this.isOpen = false;
+  }
+
+  // START - init: Binds toggle click, Escape key, and outside-click close handlers
+  init() {
+    this.triggerEl = document.getElementById(this.triggerId);
+    this.menuEl = document.getElementById(this.menuId);
+    this.bottomLinksEl = document.getElementById(this.bottomLinksId);
+    this.cardEl = document.getElementById(this.cardId);
+    this.chevronEl = document.getElementById(this.chevronId);
+    if (!this.triggerEl || !this.menuEl) return;
+
+    this.triggerEl.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.toggle();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.isOpen) {
+        this.close(true);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!this.isOpen || !this.cardEl) return;
+      if (!this.cardEl.contains(e.target)) {
+        this.close(false);
+      }
+    });
+  }
+  // END - init
+
+  // START - toggle: Expands or collapses the in-sidebar user menu
+  toggle() {
+    if (this.isOpen) {
+      this.close(false);
+    } else {
+      this.open();
+    }
+  }
+  // END - toggle
+
+  // START - open: Shows inline user menu inside sidebar and temporarily hides bottom utility links
+  open() {
+    this.isOpen = true;
+    this.menuEl?.classList.remove('hidden');
+    this.bottomLinksEl?.classList.add('hidden');
+    this.triggerEl?.setAttribute('aria-expanded', 'true');
+    this.chevronEl?.classList.add('rotate-180');
+  }
+  // END - open
+
+  // START - close: Collapses inline user menu and restores bottom utility links
+  close(restoreFocus = false) {
+    this.isOpen = false;
+    this.menuEl?.classList.add('hidden');
+    this.bottomLinksEl?.classList.remove('hidden');
+    this.triggerEl?.setAttribute('aria-expanded', 'false');
+    this.chevronEl?.classList.remove('rotate-180');
+    if (restoreFocus) {
+      this.triggerEl?.focus();
+    }
+  }
+  // END - close
+}
+// END - UserProfileMenu
+
+// START - Sidebar: Main export unifying navigation highlights, drawer control, dropdowns, search, user menu, and background slideshow
 export const Sidebar = {
   highlighter: new NavigationHighlighter(),
   routeDetector: ActiveRouteDetector,
   drawer: new DrawerManager(),
   dropdown: new DropdownManager(),
   search: new SidebarSearch(),
+  userMenu: new UserProfileMenu(),
   slideshow: new BackgroundSlideshow(),
 
   init() {
@@ -529,6 +639,7 @@ export const Sidebar = {
     ActiveRouteDetector.applyDynamicActiveState();
     this.dropdown.initDropdownPersistence();
     this.search.init();
+    this.userMenu.init();
     this.slideshow.init();
   }
 };

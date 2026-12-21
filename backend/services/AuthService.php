@@ -63,8 +63,8 @@ final class AuthService
             $mockUser = [
                 'id'         => 1,
                 'username'   => 'admin',
-                'first_name' => 'Dr. Norhata',
-                'last_name'  => 'Alonto',
+                'first_name' => 'Mark Jordan',
+                'last_name'  => 'Ugtong',
                 'role'       => 'city_health_officer',
                 'role_name'  => 'City Health Officer (Administrator)',
                 'status'     => 'active'

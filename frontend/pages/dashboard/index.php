@@ -33,11 +33,11 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
         <div id="cho-dashboard-banner-content" class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4 py-6 px-6 sm:py-7 sm:px-8 text-white">
             <div id="cho-dashboard-banner-text-group" class="space-y-1.5 min-w-0">
                 <div id="cho-dashboard-banner-greeting" class="flex items-center gap-2">
-                    <span id="cho-dashboard-banner-greeting-text" class="inline-flex items-center text-xs sm:text-sm font-medium text-cho-gold-300">
+                    <span id="cho-dashboard-banner-greeting-text" data-i18n="dashboard.greeting" class="inline-flex items-center text-xs sm:text-sm font-medium text-cho-gold-300">
                         Welcome back, CHO Health Team 👋
                     </span>
                 </div>
-                <h1 id="cho-dashboard-banner-heading" class="text-xl sm:text-2xl lg:text-3xl font-extrabold font-heading tracking-tight text-white leading-tight whitespace-nowrap">
+                <h1 id="cho-dashboard-banner-heading" data-i18n="dashboard.heading" class="text-xl sm:text-2xl lg:text-3xl font-extrabold font-heading tracking-tight text-white leading-tight whitespace-nowrap">
                     How can we help make your workday easier today?
                 </h1>
             </div>
@@ -50,7 +50,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                    <span id="cho-dashboard-tour-btn-text">Start Tour</span>
+                    <span id="cho-dashboard-tour-btn-text" data-i18n="dashboard.startTour">Start Tour</span>
                 </button>
             </div>
         </div>
@@ -67,10 +67,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <a href="<?= url('/api/v1/nip/download?file=MARAWI+NIP+DATA+-+UPGRADED.xlsx') ?>" id="qa-card-export" class="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-transparent hover:bg-white border border-transparent hover:border-slate-200/90 hover:shadow-xs transition-all duration-200">
                 <img id="qa-icon-export" src="<?= asset('images/icons/export.svg') ?>" alt="Export Icon" class="w-11 h-11 shrink-0 rounded-xl opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all" />
                 <div id="qa-text-export" class="min-w-0 flex-1">
-                    <div id="qa-title-export" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
+                    <div id="qa-title-export" data-i18n="dashboard.quickAccess.exportTitle" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
                         Export Master NIP Workbook
                     </div>
-                    <div id="qa-desc-export" class="text-xs text-slate-500 truncate">
+                    <div id="qa-desc-export" data-i18n="dashboard.quickAccess.exportDesc" class="text-xs text-slate-500 truncate">
                         Direct download formula-intact .xlsx file
                     </div>
                 </div>
@@ -80,10 +80,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <a href="#" id="qa-card-upload" class="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-transparent hover:bg-white border border-transparent hover:border-slate-200/90 hover:shadow-xs transition-all duration-200">
                 <img id="qa-icon-upload" src="<?= asset('images/icons/upload.svg') ?>" alt="Upload Icon" class="w-11 h-11 shrink-0 rounded-xl opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all" />
                 <div id="qa-text-upload" class="min-w-0 flex-1">
-                    <div id="qa-title-upload" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
+                    <div id="qa-title-upload" data-i18n="dashboard.quickAccess.uploadTitle" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
                         Upload Excel Data Sheet
                     </div>
-                    <div id="qa-desc-upload" class="text-xs text-slate-500 truncate">
+                    <div id="qa-desc-upload" data-i18n="dashboard.quickAccess.uploadDesc" class="text-xs text-slate-500 truncate">
                         Sync raw inputs from field health centers
                     </div>
                 </div>
@@ -93,10 +93,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <a href="#" id="qa-card-generate" class="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-transparent hover:bg-white border border-transparent hover:border-slate-200/90 hover:shadow-xs transition-all duration-200">
                 <img id="qa-icon-generate" src="<?= asset('images/icons/generate.svg') ?>" alt="Generate Icon" class="w-11 h-11 shrink-0 rounded-xl opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all" />
                 <div id="qa-text-generate" class="min-w-0 flex-1">
-                    <div id="qa-title-generate" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
+                    <div id="qa-title-generate" data-i18n="dashboard.quickAccess.generateTitle" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
                         Generate Blank Year Sheet
                     </div>
-                    <div id="qa-desc-generate" class="text-xs text-slate-500 truncate">
+                    <div id="qa-desc-generate" data-i18n="dashboard.quickAccess.generateDesc" class="text-xs text-slate-500 truncate">
                         Zero 26k cells with 8,500+ formulas intact
                     </div>
                 </div>
@@ -106,10 +106,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <a href="#" id="qa-card-reset" class="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-transparent hover:bg-white border border-transparent hover:border-slate-200/90 hover:shadow-xs transition-all duration-200">
                 <img id="qa-icon-reset" src="<?= asset('images/icons/reset.svg') ?>" alt="Reset Quarter Icon" class="w-11 h-11 shrink-0 rounded-xl opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all" />
                 <div id="qa-text-reset" class="min-w-0 flex-1">
-                    <div id="qa-title-reset" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
+                    <div id="qa-title-reset" data-i18n="dashboard.quickAccess.resetTitle" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
                         Quarter Input Reset
                     </div>
-                    <div id="qa-desc-reset" class="text-xs text-slate-500 truncate">
+                    <div id="qa-desc-reset" data-i18n="dashboard.quickAccess.resetDesc" class="text-xs text-slate-500 truncate">
                         Clear specific Q1-Q4 raw entries safely
                     </div>
                 </div>
@@ -119,10 +119,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <a href="#" id="qa-card-stock-alert" class="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-transparent hover:bg-white border border-transparent hover:border-slate-200/90 hover:shadow-xs transition-all duration-200">
                 <img id="qa-icon-stock-alert" src="<?= asset('images/icons/stock-alert.svg') ?>" alt="Stock Out Icon" class="w-11 h-11 shrink-0 rounded-xl opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all" />
                 <div id="qa-text-stock-alert" class="min-w-0 flex-1">
-                    <div id="qa-title-stock-alert" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
+                    <div id="qa-title-stock-alert" data-i18n="dashboard.quickAccess.stockAlertTitle" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
                         Stock-Out & Expiry Log
                     </div>
-                    <div id="qa-desc-stock-alert" class="text-xs text-slate-500 truncate">
+                    <div id="qa-desc-stock-alert" data-i18n="dashboard.quickAccess.stockAlertDesc" class="text-xs text-slate-500 truncate">
                         Track BCG, PCV & cold chain shortages
                     </div>
                 </div>
@@ -132,10 +132,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <a href="#" id="qa-card-census" class="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-transparent hover:bg-white border border-transparent hover:border-slate-200/90 hover:shadow-xs transition-all duration-200">
                 <img id="qa-icon-census" src="<?= asset('images/icons/census.svg') ?>" alt="Census Icon" class="w-11 h-11 shrink-0 rounded-xl opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all" />
                 <div id="qa-text-census" class="min-w-0 flex-1">
-                    <div id="qa-title-census" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
+                    <div id="qa-title-census" data-i18n="dashboard.quickAccess.censusTitle" class="text-sm font-bold text-slate-800 group-hover:text-cho-blue-700 transition-colors truncate">
                         Barangay Population Master
                     </div>
-                    <div id="qa-desc-census" class="text-xs text-slate-500 truncate">
+                    <div id="qa-desc-census" data-i18n="dashboard.quickAccess.censusDesc" class="text-xs text-slate-500 truncate">
                         176,029 census & eligible target baselines
                     </div>
                 </div>
@@ -170,7 +170,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         <h3 id="cho-system-title-nip" class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-cho-blue-700 transition-colors">
                             NIP Program System
                         </h3>
-                        <p id="cho-system-desc-nip" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-nip" data-i18n="dashboard.systemsDesc.nip" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             National Immunization Program analytics, 18 vaccine indicators, and 74 barangays.
                         </p>
                     </div>
@@ -190,13 +190,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-finance" class="text-sm sm:text-base font-bold text-slate-700">
                             CHO Marawi Finance
                         </h3>
-                        <p id="cho-system-desc-finance" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-finance" data-i18n="dashboard.systemsDesc.finance" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Disbursement vouchers, medical procurement, LGU payroll audits, and resource allocation.
                         </p>
                     </div>
@@ -216,13 +216,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-maternal" class="text-sm sm:text-base font-bold text-slate-700">
                             Maternal & Child Health
                         </h3>
-                        <p id="cho-system-desc-maternal" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-maternal" data-i18n="dashboard.systemsDesc.maternal" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Antenatal checkups, high-risk pregnancy monitoring, infant birth planning, and nutrition.
                         </p>
                     </div>
@@ -242,13 +242,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-clinical" class="text-sm sm:text-base font-bold text-slate-700">
                             Clinical & Outpatient EHR
                         </h3>
-                        <p id="cho-system-desc-clinical" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-clinical" data-i18n="dashboard.systemsDesc.clinical" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Primary healthcare consultations, electronic records, lab diagnostics, and APMC referrals.
                         </p>
                     </div>
@@ -268,13 +268,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-surveillance" class="text-sm sm:text-base font-bold text-slate-700">
                             Epidemiology & Surveillance
                         </h3>
-                        <p id="cho-system-desc-surveillance" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-surveillance" data-i18n="dashboard.systemsDesc.surveillance" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Real-time disease tracking, Dengue cluster maps, and reporting to MOH-BARMM.
                         </p>
                     </div>
@@ -294,13 +294,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-tb" class="text-sm sm:text-base font-bold text-slate-700">
                             TB-DOTS & Treatment Center
                         </h3>
-                        <p id="cho-system-desc-tb" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-tb" data-i18n="dashboard.systemsDesc.tb" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Directly Observed Treatment, GeneXpert sputum testing, and medication adherence logging.
                         </p>
                     </div>
@@ -320,13 +320,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-sanitation" class="text-sm sm:text-base font-bold text-slate-700">
                             Environmental Sanitation
                         </h3>
-                        <p id="cho-system-desc-sanitation" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-sanitation" data-i18n="dashboard.systemsDesc.sanitation" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Sanitary permits, food establishment inspections, and drinking water safety tests.
                         </p>
                     </div>
@@ -346,13 +346,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-abtc" class="text-sm sm:text-base font-bold text-slate-700">
                             Animal Bite Center (ABTC)
                         </h3>
-                        <p id="cho-system-desc-abtc" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-abtc" data-i18n="dashboard.systemsDesc.abtc" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Post-exposure rabies prophylaxis, wound care logging, and vaccine course scheduling.
                         </p>
                     </div>
@@ -372,13 +372,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
+                        <span data-i18n="dashboard.disabled" class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-200/80 rounded-md">Disabled</span>
                     </div>
                     <div>
                         <h3 id="cho-system-title-dental" class="text-sm sm:text-base font-bold text-slate-700">
                             Dental Health Services
                         </h3>
-                        <p id="cho-system-desc-dental" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
+                        <p id="cho-system-desc-dental" data-i18n="dashboard.systemsDesc.dental" class="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">
                             Oral health examinations, routine tooth extractions, cleanings, and school dental outreach.
                         </p>
                     </div>

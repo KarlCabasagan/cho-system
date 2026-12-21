@@ -189,7 +189,7 @@
                         </select>
                     </div>
                     <div>
-                        <label for="exports-cfg-q-quarter" class="block mb-1 text-xs font-semibold text-slate-700">Quarter</label>
+                        <label for="exports-cfg-q-quarter" class="block mb-1 text-xs font-semibold text-slate-700">Quarter (for Quarterly)</label>
                         <select id="exports-cfg-q-quarter"
                                 class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2 cursor-pointer">
                             <option value="Q1" selected>Q1 (Jan&ndash;Mar)</option>
@@ -203,6 +203,17 @@
                         <select id="exports-cfg-q-month"
                                 class="bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2 cursor-pointer">
                             <option value="JANUARY" selected>JANUARY</option>
+                            <option value="FEBRUARY">FEBRUARY</option>
+                            <option value="MARCH">MARCH</option>
+                            <option value="APRIL">APRIL</option>
+                            <option value="MAY">MAY</option>
+                            <option value="JUNE">JUNE</option>
+                            <option value="JULY">JULY</option>
+                            <option value="AUGUST">AUGUST</option>
+                            <option value="SEPTEMBER">SEPTEMBER</option>
+                            <option value="OCTOBER">OCTOBER</option>
+                            <option value="NOVEMBER">NOVEMBER</option>
+                            <option value="DECEMBER">DECEMBER</option>
                         </select>
                     </div>
                     <div>
@@ -213,11 +224,11 @@
                             <option value="CHO A">CHO A</option>
                             <option value="CHO B">CHO B</option>
                             <option value="CHO C">CHO C</option>
-                            <option value="CHO D">CHO D</option>
-                            <option value="CHO E">CHO E</option>
-                            <option value="CHO F">CHO F</option>
-                            <option value="CHO G">CHO G</option>
-                            <option value="CHO H">CHO H</option>
+                            <option value="BASAK MALUTLUT CATHMENT">Basak Malutlut Catchment</option>
+                            <option value="DIMALNA CATCHMENT">Dimalna Catchment</option>
+                            <option value="SUGOD CATCHMENT">Sugod Catchment</option>
+                            <option value="OLO AMBOLONG CATCHMENT">Olo Ambolong Catchment</option>
+                            <option value="WAWALAYAN CATCHMENT">Wawalayan Catchment</option>
                         </select>
                     </div>
                 </div>

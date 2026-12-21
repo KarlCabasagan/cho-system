@@ -39,12 +39,14 @@ import { Tables } from './modules/tables.js';
 import { NipQuarterlyModule } from './modules/nipQuarterly.js';
 import { ActivityLogger } from './modules/logger.js';
 import { ExportsDataModule } from './modules/exportsData.js';
+import { I18n } from './modules/i18n.js';
 
 // 3) Expose global namespace for PHP inline helpers or console debugging
 window.CHO = {
   Storage,
   Api,
   Theme,
+  I18n,
   Notifications,
   Auth,
   Sidebar,
@@ -128,6 +130,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initialize UI micro-interactions & hover animations
   AppAnimations.init();
+
+  // Initialize i18next Localization & Floating Language Switcher Toast
+  I18n.init();
 
   console.log('[CHO Marawi Portal] Client application successfully mounted.');
 });

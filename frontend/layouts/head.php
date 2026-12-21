@@ -12,7 +12,7 @@ $pageTitle = ($pageTitle ?? 'Portal') . ' | ' . config('app.name');
 $prefs     = prefs();
 ?>
 <!DOCTYPE html>
-<html lang="en" <?= html_attributes() ?>>
+<html lang="en" class="overflow-x-hidden" <?= html_attributes() ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -49,4 +49,4 @@ $prefs     = prefs();
     <!-- Vite Scripts & CSS (hot in dev, hashed in prod) -->
     <?= vite_tags() ?>
 </head>
-<body id="cho-body-root" class="bg-gray-50 text-gray-900 dark:bg-slate-950 dark:text-gray-100 antialiased min-h-screen selection:bg-cho-blue-800 selection:text-white">
+<body id="cho-body-root" class="overflow-x-clip w-full max-w-full bg-gray-50 text-gray-900 dark:bg-slate-950 dark:text-gray-100 antialiased min-h-screen selection:bg-cho-blue-800 selection:text-white">

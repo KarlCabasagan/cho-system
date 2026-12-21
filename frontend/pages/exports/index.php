@@ -19,11 +19,11 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
     <!-- TOP HEADER + ACTION BUTTONS (Top-Right) -->
     <div id="cho-exports-header" class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 print:hidden">
         <div id="cho-exports-title-wrap">
-            <h1 id="cho-exports-title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900">
+            <h1 id="cho-exports-title" data-i18n="exports.title" class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-cho-blue-900">
                 Exports Data
             </h1>
             <p id="cho-exports-subtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-                Preview &amp; export consolidated portal reports &bull; <span id="cho-exports-scope-pill" class="font-bold text-cho-blue-800">All Datasets (Overall)</span>
+                <span data-i18n="exports.subtitlePrefix">Preview &amp; export consolidated portal reports &bull;</span> <span id="cho-exports-scope-pill" data-i18n="exports.defaultScope" class="font-bold text-cho-blue-800">All Datasets (Overall)</span>
             </p>
         </div>
 
@@ -38,7 +38,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 1 0 0 4m0-4a2 2 0 1 1 0 4m-6 8a2 2 0 1 0 0-4m0 4a2 2 0 1 1 0-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 1 0 0-4m0 4a2 2 0 1 1 0-4m0 4v2m0-6V4"/>
                 </svg>
-                <span>Configure</span>
+                <span data-i18n="exports.configure">Configure</span>
             </button>
 
             <button type="button"
@@ -47,7 +47,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linejoin="round" stroke-width="2" d="M16.444 18H19a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2.556M17 11V5a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v6h10ZM7 15h10v4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-4Z"/>
                 </svg>
-                <span>Direct Print</span>
+                <span data-i18n="exports.directPrint">Direct Print</span>
             </button>
 
             <button type="button"
@@ -56,7 +56,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
                 </svg>
-                <span>Export as Excel</span>
+                <span data-i18n="exports.exportExcel">Export as Excel</span>
             </button>
 
             <button type="button"
@@ -65,7 +65,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z"/>
                 </svg>
-                <span>Export as CSV</span>
+                <span data-i18n="exports.exportCsv">Export as CSV</span>
             </button>
         </div>
     </div>
@@ -76,6 +76,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <button type="button"
                     id="cho-exports-tab-print"
                     data-export-tab="print"
+                    data-i18n="exports.tabPrint"
                     role="tab"
                     aria-selected="true"
                     class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg bg-cho-blue-900 text-white shadow-xs transition-all cursor-pointer">
@@ -84,6 +85,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <button type="button"
                     id="cho-exports-tab-excel"
                     data-export-tab="excel"
+                    data-i18n="exports.tabExcel"
                     role="tab"
                     aria-selected="false"
                     class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-cho-blue-900 hover:bg-white transition-all cursor-pointer">
@@ -92,6 +94,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <button type="button"
                     id="cho-exports-tab-csv"
                     data-export-tab="csv"
+                    data-i18n="exports.tabCsv"
                     role="tab"
                     aria-selected="false"
                     class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-cho-blue-900 hover:bg-white transition-all cursor-pointer">
@@ -99,7 +102,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </button>
         </div>
 
-        <span id="cho-exports-status-text" class="text-xs font-medium text-slate-500">
+        <span id="cho-exports-status-text" data-i18n="exports.loadingSnapshot" class="text-xs font-medium text-slate-500">
             Loading portal data snapshot...
         </span>
     </div>

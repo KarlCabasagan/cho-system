@@ -68,7 +68,9 @@ export class ExportsMockAggregator {
     const qTarget = explicitQ !== undefined && explicitQ !== null && Number(explicitQ) > 0
       ? Math.round(Number(explicitQ))
       : (yearTarget > 0 ? Math.round(yearTarget / 4) : Math.round(Number(brgy?.q_target || 0)));
-    const monthTarget = qTarget > 0 ? qTarget / 3 : (yearTarget > 0 ? yearTarget / 12 : Number(brgy?.month_target || 0));
+    const monthTarget = yearTarget > 0
+      ? Math.ceil(yearTarget / 12)
+      : (qTarget > 0 ? Math.ceil(qTarget / 3) : Math.ceil(Number(brgy?.month_target || 0)));
     return { qTarget, yearTarget, monthTarget };
   }
   // END - resolveLocalTargets
@@ -82,6 +84,44 @@ export class ExportsMockAggregator {
   }
   // END - getYearTallies
 
+  // START - getTallyPair: Extracts [male, female] from a year tally bucket, auto-computing FIC (id 17) when applicable
+  getTallyPair(tallies, quarter, month, barangayId, antigenId) {
+    const rec = tallies?.[quarter]?.[month]?.[barangayId];
+    if (!rec || typeof rec !== 'object') return [0, 0];
+    if (Number(antigenId) === 17) {
+      const getSex = (agId, sexIdx) => {
+        const pair = rec?.[agId];
+        return Array.isArray(pair) ? Math.max(0, Number(pair[sexIdx] || 0)) : 0;
+      };
+      const computeForSex = (sexIdx) => {
+        const bcg = getSex(2, sexIdx);
+        const penta = Math.max(getSex(4, sexIdx), getSex(5, sexIdx), getSex(6, sexIdx));
+        const opv = Math.max(getSex(7, sexIdx), getSex(8, sexIdx), getSex(9, sexIdx));
+        const third = Math.max(opv, getSex(15, sexIdx));
+        const autoFic = (bcg > 0 && penta > 0 && third > 0) ? Math.min(bcg, penta, third) : 0;
+        return Math.max(getSex(17, sexIdx), autoFic);
+      };
+      return [computeForSex(0), computeForSex(1)];
+    }
+    const pair = rec[antigenId];
+    if (!Array.isArray(pair)) return [0, 0];
+    return [Number(pair[0] || 0), Number(pair[1] || 0)];
+  }
+  // END - getTallyPair
+
+  // START - resolvePeriodMonthPairs: Resolves exact { q, m } list for monthly (any month of the year), quarterly, or annual modes
+  resolvePeriodMonthPairs(periodMode, quarter = 'Q1', month = 'JANUARY') {
+    if (periodMode === 'annual') {
+      return this.getQuarterMonths('ANNUAL');
+    }
+    if (periodMode === 'monthly') {
+      const targetMonth = String(month || 'JANUARY').toUpperCase();
+      return this.getQuarterMonths('ANNUAL').filter((p) => p.m === targetMonth);
+    }
+    return this.getQuarterMonths(quarter);
+  }
+  // END - resolvePeriodMonthPairs
+
   // START - buildFhsisM1Sheet: Builds the official FHSIS M1 18-antigen report structure (Projected Pop from Regional, tallies merged across encoded barangays)
   buildFhsisM1Sheet(popData, u1Data, qData, options = {}) {
     const periodMode = options.periodMode || 'quarterly';
@@ -90,10 +130,7 @@ export class ExportsMockAggregator {
     const monthFilter = periodMode === 'monthly' ? (options.month || 'JANUARY') : 'ALL';
     const catchmentFilter = options.catchment || 'ALL';
 
-    let monthPairs = this.getQuarterMonths(quarter);
-    if (monthFilter !== 'ALL') {
-      monthPairs = monthPairs.filter((p) => p.m === monthFilter);
-    }
+    const monthPairs = this.resolvePeriodMonthPairs(periodMode, quarter, monthFilter);
 
     const tallies = this.getYearTallies(qData, year);
     const barangays = (qData?.barangays || []).filter(
@@ -120,11 +157,9 @@ export class ExportsMockAggregator {
       let female = 0;
       for (const brgy of barangays) {
         for (const { q, m } of monthPairs) {
-          const pair = tallies?.[q]?.[m]?.[brgy.id]?.[ag.id];
-          if (Array.isArray(pair)) {
-            male += Number(pair[0] || 0);
-            female += Number(pair[1] || 0);
-          }
+          const [mVal, fVal] = this.getTallyPair(tallies, q, m, brgy.id, ag.id);
+          male += mVal;
+          female += fVal;
         }
       }
       const total = male + female;
@@ -327,10 +362,7 @@ export class ExportsMockAggregator {
     const monthFilter = periodMode === 'monthly' ? (options.month || 'JANUARY') : 'ALL';
     const catchmentFilter = options.catchment || 'ALL';
 
-    let monthPairs = this.getQuarterMonths(quarter);
-    if (monthFilter !== 'ALL') {
-      monthPairs = monthPairs.filter((p) => p.m === monthFilter);
-    }
+    const monthPairs = this.resolvePeriodMonthPairs(periodMode, quarter, monthFilter);
 
     const tallies = this.getYearTallies(qData, year);
     const barangays = (qData?.barangays || []).filter(
@@ -341,25 +373,24 @@ export class ExportsMockAggregator {
       let male = 0;
       let female = 0;
       for (const { q, m } of monthPairs) {
-        const pair = tallies?.[q]?.[m]?.[brgy.id]?.[17]; // 17 = FIC
-        if (Array.isArray(pair)) {
-          male += Number(pair[0] || 0);
-          female += Number(pair[1] || 0);
-        }
+        const [mVal, fVal] = this.getTallyPair(tallies, q, m, brgy.id, 17); // 17 = FIC
+        male += mVal;
+        female += fVal;
       }
       const total = male + female;
       const t = this.resolveLocalTargets(brgy, popData, u1Data);
-      const target = periodMode === 'annual'
+      const rawTarget = periodMode === 'annual'
         ? t.yearTarget
         : (periodMode === 'monthly' ? t.monthTarget : t.qTarget);
-      const pct = target > 0 ? `${((total / target) * 100).toFixed(1)}%` : '0.0%';
+      const target = periodMode === 'monthly' ? Math.ceil(rawTarget) : Number(rawTarget.toFixed ? rawTarget.toFixed(1) : rawTarget);
+      const pct = target > 0 ? `${Math.round((total / target) * 100)}%` : '0%';
       return [
         idx + 1,
         brgy.name || '',
         brgy.catchment || '',
         periodMode === 'monthly' ? `${monthFilter} ${year}` : `${quarter} ${year}`,
         Number(brgy.total_pop || 0),
-        Number(target.toFixed ? target.toFixed(1) : target),
+        target,
         male,
         female,
         total,
@@ -1076,7 +1107,15 @@ export class ExportsFileExporter {
       headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
       headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D3B73' } };
 
-      sheet.rows.forEach((row) => ws.addRow(row));
+      sheet.rows.forEach((row) => {
+        if (sheet.id === 'quarterly_monthly' && typeof row[5] === 'number' && row[5] > 0) {
+          const excelRow = ws.addRow(row);
+          excelRow.getCell(6).value = { formula: `CEILING(${row[5]},1)`, result: Math.ceil(row[5]) };
+          excelRow.getCell(10).value = { formula: `IF(F${excelRow.number}>0,ROUND(I${excelRow.number}/F${excelRow.number}*100,0)&"%","0%")`, result: row[9] };
+        } else {
+          ws.addRow(row);
+        }
+      });
       ws.columns.forEach((col, i) => {
         const headerLen = String(sheet.headers[i] || '').length;
         col.width = Math.min(38, Math.max(12, headerLen + 6));
@@ -1242,7 +1281,10 @@ export const ExportsDataModule = {
     if (statusText) {
       statusText.textContent = `${this.currentBundle.sheets.length} sheet(s) • ${this.currentBundle.totalRows.toLocaleString()} total rows ready (Preview max ${this.config.previewLimit}/sheet)`;
     }
-    const baseName = `CHO_Marawi_${this.config.category.toUpperCase()}_${this.config.quarter}`;
+    const periodTag = this.config.category === 'quarterly'
+      ? (this.config.qPeriods || ['quarterly']).map((p) => (p === 'monthly' ? this.config.month.slice(0, 3) : (p === 'annual' ? 'ANNUAL' : this.config.quarter))).join('_')
+      : this.config.quarter;
+    const baseName = `CHO_Marawi_${this.config.category.toUpperCase()}_${periodTag}_${this.config.qYear}`;
     if (excelNameEl) excelNameEl.textContent = `${baseName}.xlsx`;
     if (csvNameEl) csvNameEl.textContent = `${baseName}.csv`;
 

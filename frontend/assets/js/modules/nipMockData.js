@@ -212,6 +212,7 @@ export const MOCK_NIP_DASHBOARD = {
 export const MOCK_NIP_POPULATION = {
   "source_file": "MySQL Database (MARAWI POP 2024)",
   "sheet_name": "MARAWI POP SEMI - 2026",
+  "year": "2026",
   "meta": {
     "updatedAt": "2026-12-17T11:10:00.000Z",
     "totalRows": 74
@@ -1134,6 +1135,7 @@ export const MARAWI_BARANGAYS = Array.from(
 export const MOCK_NIP_UNDER1_POPULATION = {
   "source_file": "MySQL Database (MARAWI POP 2024)",
   "sheet_name": "MARAWI UNDER 1 POP - 2026",
+  "year": "2026",
   "meta": {
     "updatedAt": "2026-12-17T11:10:00.000Z",
     "totalRows": 74
@@ -1818,6 +1820,7 @@ export const MOCK_NIP_UNDER1_POPULATION = {
 export const MOCK_NIP_REGIONAL_POPULATION = {
   "source_file": "MySQL Database (REGIONAL POP 2024)",
   "sheet_name": "REGIONAL MARAWI POP - 2026",
+  "year": "2026",
   "meta": {
     "updatedAt": "2026-12-19T15:30:00.000Z",
     "totalRows": 102
@@ -2956,6 +2959,7 @@ export const MOCK_NIP_REGIONAL_POPULATION = {
 export const MOCK_NIP_REGIONAL_UNDER1_POPULATION = {
   "source_file": "MySQL Database (REGIONAL POP 2024)",
   "sheet_name": "REGIONAL MARAWI UNDER 1 - 2026",
+  "year": "2026",
   "meta": {
     "updatedAt": "2026-12-19T15:30:00.000Z",
     "totalRows": 102

@@ -22,6 +22,7 @@
 @import "@fontsource/outfit/800.css";
 @import "@fontsource/outfit/900.css";
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @import "flowbite/src/themes/default";
 @plugin "flowbite/plugin";
 
@@ -89,27 +90,18 @@ body {
 html[data-font-size="sm"] {
   font-size: 14px;
 }
-
 html[data-font-size="md"] {
   font-size: 16px;
 }
-
 html[data-font-size="lg"] {
   font-size: 18px;
 }
-
 html[data-font-size="xl"] {
   font-size: 20px;
 }
 
 /* Heading font styling */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.font-heading {
+h1, h2, h3, h4, h5, h6, .font-heading {
   font-family: var(--font-heading);
   letter-spacing: -0.015em;
 }
@@ -119,24 +111,19 @@ h6,
   width: 8px;
   height: 8px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
   background-color: rgba(15, 59, 130, 0.2);
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background-color: rgba(15, 59, 130, 0.4);
 }
-
 .dark ::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.15);
 }
-
 .dark ::-webkit-scrollbar-thumb:hover {
   background-color: rgba(255, 255, 255, 0.3);
 }
@@ -146,7 +133,7 @@ h6,
   font-family: var(--font-body);
   font-size: 0.95rem;
   line-height: 1.5;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: border-color var(--cho-dur-fast) var(--cho-ease-out), box-shadow var(--cho-dur-fast) var(--cho-ease-out), background-color var(--cho-dur-fast) var(--cho-ease-out);
 }
 
 .cho-input-field:focus {
@@ -170,30 +157,25 @@ h6,
 
 /* Smooth badge glow animation */
 @keyframes choPulseSubtle {
-
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.85;
-    transform: scale(1.02);
-  }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.02); }
 }
-
 .cho-pulse-subtle {
   animation: choPulseSubtle 4s ease-in-out infinite;
 }
 
 /* CHO Exports Print Layout */
 @media print {
-
   aside,
   nav,
   #drawer-exports-config,
-  #drawer-exports-config-backdrop {
+  #drawer-exports-config-backdrop,
+  #cho-sidebar-mobile-topbar,
+  #cho-mobile-bottom-nav,
+  #cho-mobile-bottom-wave,
+  #cho-lang-toast-switcher,
+  [data-cho-mobile-sheet],
+  #cho-mobile-sheet-backdrop {
     display: none !important;
   }
 
@@ -212,73 +194,356 @@ h6,
   }
 }
 
-/* CHO Accessibility Readability Hover (Bold + Zoom + Larger Text) — controlled by AppAnimations.readabilityZoom (excluded on /exports/) */
-html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) thead th[scope="col"],
-html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) tbody tr,
-html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) tbody tr td,
-html[data-cho-hover-zoom="on"] #nip-tally-view-stats>div,
-html[data-cho-hover-zoom="on"] #nip-tally-view-compare-stats>div,
-html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap thead th,
-html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap tbody tr,
-html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap tbody tr td {
-  transition: transform 160ms ease, font-weight 160ms ease, font-size 160ms ease, box-shadow 160ms ease;
+/* =====================================================================
+   MOBILE APP-SHELL TOKENS, DYNAMIC VIEWPORT HEIGHT (dvh) & KPI GRADIENTS
+   Scoped strictly so desktop (>= 640px) remains unchanged.
+   ===================================================================== */
+:root {
+  --cho-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --cho-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --cho-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --cho-dur-fast: 140ms;
+  --cho-dur-ui: 200ms;
+  --cho-dur-sheet: 240ms;
+  --cho-safe-top: env(safe-area-inset-top, 0px);
+  --cho-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cho-mobile-bottomnav-h: 4.5rem;
 }
 
-html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) thead th[scope="col"]:hover,
-html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap thead th:hover {
-  position: relative;
-  z-index: 20;
-  font-weight: 900 !important;
-  font-size: 0.9rem !important;
-  transform: scale(1.08);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+.cho-dvh-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) tbody tr:hover,
-html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap tbody tr:hover {
-  position: relative;
-  z-index: 10;
-  transform: scale(1.02);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+.cho-pressable {
+  transition: transform var(--cho-dur-fast) var(--cho-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.cho-pressable:active {
+  transform: scale(0.97);
 }
 
-html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) tbody tr:hover td,
-html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap tbody tr:hover td {
-  font-weight: 800 !important;
-  font-size: 0.95rem !important;
+.cho-mobile-sheet {
+  transform: translateY(100%);
+  transition: transform 180ms var(--cho-ease-drawer);
+  max-height: calc(86dvh - var(--cho-safe-top));
+  padding-bottom: max(1rem, var(--cho-safe-bottom));
+}
+.cho-mobile-sheet[data-sheet-open="true"] {
+  transform: translateY(0);
+  transition: transform var(--cho-dur-sheet) var(--cho-ease-drawer);
+}
+.cho-mobile-sheet-flex {
+  height: min(82dvh, 620px);
+  max-height: calc(86dvh - var(--cho-safe-top));
+  padding-bottom: 0;
 }
 
-html[data-cho-hover-zoom="on"] #nip-tally-view-stats>div:hover,
-html[data-cho-hover-zoom="on"] #nip-tally-view-compare-stats>div:hover {
-  position: relative;
-  z-index: 15;
-  transform: scale(1.07);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
+/* Suppress duplicate native clear icon when paired with a custom clear button */
+#cho-nip-pop-mobile-brgy-search::-webkit-search-cancel-button,
+#cho-nip-pop-mobile-brgy-search2::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
 }
 
-html[data-cho-hover-zoom="on"] #nip-tally-view-stats>div:hover div,
-html[data-cho-hover-zoom="on"] #nip-tally-view-compare-stats>div:hover div {
-  font-weight: 900 !important;
+.cho-mobile-sheet-backdrop {
+  transition: opacity 180ms var(--cho-ease-out);
 }
 
-html[data-cho-hover-zoom="on"] #nip-tally-view-stats>div:hover [id^="nip-tally-view-stat-"],
-html[data-cho-hover-zoom="on"] #nip-tally-view-compare-stats>div:hover [id^="nip-tally-cmp-"] {
-  font-size: 1.45rem !important;
+/* Responsive drawers: right drawer on desktop (>= 640px), curved bottom sheet on mobile (< 640px) */
+.cho-responsive-sheet {
+  transition: transform 180ms var(--cho-ease-drawer);
+}
+.cho-responsive-sheet[data-drawer-open="true"] {
+  transition: transform var(--cho-dur-sheet) var(--cho-ease-drawer);
+}
+@media (max-width: 639.98px) {
+  .cho-responsive-sheet {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(92dvh - var(--cho-safe-top)) !important;
+    border-radius: 26px 26px 0 0 !important;
+    border-left-width: 0 !important;
+    border-top-width: 1px !important;
+    transition: transform 180ms var(--cho-ease-drawer) !important;
+  }
+  .cho-responsive-sheet:not([data-drawer-open="true"]) {
+    transform: translateY(100%) !important;
+  }
+  .cho-responsive-sheet[data-drawer-open="true"] {
+    transform: translateY(0) !important;
+    transition: transform var(--cho-dur-sheet) var(--cho-ease-drawer) !important;
+  }
 }
 
-html[data-cho-hover-zoom="on"] #cho-exports-main-container table thead th:hover,
-html[data-cho-hover-zoom="on"] #cho-exports-main-container table tbody tr:hover,
-html[data-cho-hover-zoom="on"] #cho-exports-main-container table tbody tr:hover td {
-  transform: none !important;
-  box-shadow: none !important;
+/* Modal enter/exit transitions (scale from 0.95 + opacity, faster exit) */
+.cho-modal-backdrop {
+  opacity: 0;
+  transition: opacity 160ms var(--cho-ease-out);
+}
+.cho-modal-backdrop[data-modal-open="true"] {
+  opacity: 1;
+}
+.cho-modal-panel {
+  opacity: 0;
+  transform: scale(0.95);
+  transition: transform 140ms var(--cho-ease-out), opacity 140ms var(--cho-ease-out);
+}
+.cho-modal-backdrop[data-modal-open="true"] .cho-modal-panel {
+  opacity: 1;
+  transform: scale(1);
+  transition: transform 180ms var(--cho-ease-out), opacity 160ms var(--cho-ease-out);
+}
+
+/* Origin-aware popover/dropdown reveal */
+.cho-popover-menu {
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: var(--cho-popover-origin, top left);
+  transition: transform 140ms var(--cho-ease-out), opacity 120ms var(--cho-ease-out);
+}
+.cho-popover-menu[data-popover-open="true"] {
+  opacity: 1;
+  transform: scale(1);
+  transition: transform 160ms var(--cho-ease-out), opacity 140ms var(--cho-ease-out);
+}
+
+/* GPU-composited progress bar fill */
+.cho-progress-fill {
+  transform-origin: left center;
+  transition: transform 220ms var(--cho-ease-out);
+}
+
+/* Pointer-fine gated hover lift & KPI card motion */
+.cho-hover-lift {
+  transition: transform var(--cho-dur-fast) var(--cho-ease-out), box-shadow var(--cho-dur-fast) var(--cho-ease-out);
+}
+.cho-kpi-card {
+  transition: transform var(--cho-dur-ui) var(--cho-ease-out), box-shadow var(--cho-dur-ui) var(--cho-ease-out);
+}
+.cho-kpi-card > img {
+  transition: transform var(--cho-dur-ui) var(--cho-ease-out), opacity var(--cho-dur-ui) var(--cho-ease-out);
+}
+.cho-kpi-card > svg {
+  transition: transform var(--cho-dur-ui) var(--cho-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cho-hover-lift:hover {
+    transform: translateY(-2px);
+  }
+  .cho-kpi-card:hover {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.26);
+  }
+  .cho-kpi-card:hover > img {
+    opacity: 0.72;
+    transform: scale(1.04);
+  }
+  .cho-kpi-card:hover > svg {
+    transform: scale(1.08) rotate(0deg);
+  }
+  .cho-kpi-card:hover [id^="cho-stat-overlay-"] {
+    opacity: 1;
+  }
+}
+
+/* Mobile-only (< 640px) rich gradient KPI cards matching reference design */
+.cho-kpi-blue {
+  background-image: linear-gradient(135deg, #0073ff 0%, #005bf8 52%, #003cc5 100%);
+  box-shadow: 0 8px 20px rgba(0, 91, 248, 0.24);
+}
+.cho-kpi-orange {
+  background-image: linear-gradient(135deg, #fa9809 0%, #e66a00 55%, #c74f00 100%);
+  box-shadow: 0 8px 20px rgba(230, 106, 0, 0.24);
+}
+.cho-kpi-green {
+  background-image: linear-gradient(135deg, #1ea859 0%, #0d8759 55%, #006347 100%);
+  box-shadow: 0 8px 20px rgba(0, 122, 100, 0.24);
+}
+.cho-kpi-cyan {
+  background-image: linear-gradient(135deg, #1aa8e3 0%, #0284c7 55%, #03659c 100%);
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.24);
+}
+.cho-kpi-crimson {
+  background-image: linear-gradient(135deg, #e11d48 0%, #c00030 55%, #8f0024 100%);
+  box-shadow: 0 8px 20px rgba(192, 0, 48, 0.24);
+}
+
+@media (min-width: 640px) {
+  .cho-kpi-blue,
+  .cho-kpi-orange,
+  .cho-kpi-green,
+  .cho-kpi-cyan,
+  .cho-kpi-crimson {
+    background-image: none;
+    box-shadow: none;
+  }
+}
+
+/* Prevent stuck hover zoom/lift and opaque photo pop on mobile/touch devices */
+@media (hover: none), (max-width: 639.98px) {
+  .cho-kpi-card:hover {
+    transform: none !important;
+  }
+  .cho-kpi-card:hover img,
+  .cho-kpi-card:active img {
+    opacity: 0.25 !important;
+    mix-blend-mode: luminosity !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .cho-kpi-card:hover [id^="cho-stat-overlay-"] {
+    opacity: 0 !important;
+  }
+  html[data-cho-hover-zoom="on"] table tbody tr:hover,
+  html[data-cho-hover-zoom="on"] table thead th[scope="col"]:hover,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-carousel-track .nip-tally-antigen-slide:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Guarantee crisp ApexCharts axis label contrast in explicit dark mode */
+html.dark .apexcharts-yaxis-label,
+html.dark .apexcharts-yaxis-label tspan {
+  fill: #cbd5e1 !important;
+}
+html.dark .apexcharts-xaxis-label,
+html.dark .apexcharts-xaxis-label tspan {
+  fill: #94a3b8 !important;
+}
+html.dark .apexcharts-legend-text {
+  color: #cbd5e1 !important;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cho-pulse-subtle,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping {
+    animation: none !important;
+  }
+  .cho-progress-fill {
+    transition: none !important;
+  }
+  .cho-mobile-sheet {
+    transition: opacity 140ms ease !important;
+    transform: translateY(0) !important;
+    opacity: 0;
+  }
+  .cho-mobile-sheet[data-sheet-open="true"] {
+    opacity: 1;
+  }
+  .cho-responsive-sheet {
+    transition: opacity 140ms ease !important;
+  }
+  .cho-responsive-sheet:not([data-drawer-open="true"]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cho-responsive-sheet[data-drawer-open="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .cho-modal-panel,
+  .cho-popover-menu,
+  .cho-kpi-card,
+  .cho-kpi-card > img,
+  .cho-kpi-card > svg,
+  .cho-hover-lift,
+  .cho-pressable {
+    transition: opacity 140ms ease, color 140ms ease, background-color 140ms ease !important;
+    transform: none !important;
+  }
+  .cho-kpi-card:hover,
+  .cho-kpi-card:hover > img,
+  .cho-kpi-card:hover > svg,
+  .cho-hover-lift:hover,
+  .cho-pressable:active,
+  html[data-cho-hover-zoom="on"] table thead th[scope="col"]:hover,
+  html[data-cho-hover-zoom="on"] table tbody tr:hover,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-compare-stats > div:hover,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap thead th:hover,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap tbody tr:hover,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-carousel-track .nip-tally-antigen-slide:hover {
+    transform: none !important;
+  }
+}
+@media (max-width: 639.98px) and (prefers-reduced-motion: reduce) {
+  .cho-responsive-sheet:not([data-drawer-open="true"]),
+  .cho-responsive-sheet[data-drawer-open="true"] {
+    transform: translateY(0) !important;
+  }
+}
+
+/* CHO Accessibility Readability Hover (GPU-only lift & elevation, zero layout reflow) — controlled by AppAnimations.readabilityZoom (excluded on /exports/) */
+@media (hover: hover) and (pointer: fine) {
+  html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) thead th[scope="col"],
+  html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) tbody tr,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-compare-stats > div,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap thead th,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap tbody tr {
+    transition: transform 160ms var(--cho-ease-out), box-shadow 160ms var(--cho-ease-out), background-color 160ms var(--cho-ease-out);
+  }
+
+  html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) thead th[scope="col"]:hover,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap thead th:hover {
+    position: relative;
+    z-index: 20;
+    transform: scale(1.03);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+  }
+
+  html[data-cho-hover-zoom="on"] table:not(#cho-exports-main-container table) tbody tr:hover,
+  html[data-cho-hover-zoom="on"] #nip-tally-view-table-wrap tbody tr:hover {
+    position: relative;
+    z-index: 10;
+    transform: scale(1.012);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+  }
+
+  html[data-cho-hover-zoom="on"] #nip-tally-view-compare-stats > div:hover {
+    position: relative;
+    z-index: 15;
+    transform: scale(1.03);
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.2);
+  }
+
+  html[data-cho-hover-zoom="on"] #cho-exports-main-container table thead th:hover,
+  html[data-cho-hover-zoom="on"] #cho-exports-main-container table tbody tr:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Keep carousel wrapper static; apply GPU hover lift to individual antigen slides */
+  html[data-cho-hover-zoom="on"] #nip-tally-view-carousel-track .nip-tally-antigen-slide {
+    transition: transform 160ms var(--cho-ease-out), box-shadow 160ms var(--cho-ease-out), border-color 160ms var(--cho-ease-out);
+  }
+  html[data-cho-hover-zoom="on"] #nip-tally-view-carousel-track .nip-tally-antigen-slide:hover {
+    position: relative;
+    z-index: 20;
+    transform: scale(1.03);
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.2);
+  }
 }
 
 html[data-cho-hover-zoom="off"] table thead th[scope="col"]:hover,
 html[data-cho-hover-zoom="off"] table tbody tr:hover,
-html[data-cho-hover-zoom="off"] #nip-tally-view-stats>div:hover,
-html[data-cho-hover-zoom="off"] #nip-tally-view-compare-stats>div:hover,
+html[data-cho-hover-zoom="off"] #nip-tally-view-stats > div:hover,
+html[data-cho-hover-zoom="off"] #nip-tally-view-compare-stats > div:hover,
 html[data-cho-hover-zoom="off"] #nip-tally-view-table-wrap thead th:hover,
-html[data-cho-hover-zoom="off"] #nip-tally-view-table-wrap tbody tr:hover {
+html[data-cho-hover-zoom="off"] #nip-tally-view-table-wrap tbody tr:hover,
+html[data-cho-hover-zoom="off"] #nip-tally-view-carousel-track .nip-tally-antigen-slide:hover {
   transform: none !important;
   box-shadow: none !important;
 }
@@ -288,36 +553,8 @@ html[data-cho-hover-zoom="off"] #nip-tally-view-table-wrap tbody tr:hover {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
 .cho-no-scrollbar::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
-}
-
-/* Keep carousel wrapper static; apply hover zoom to individual antigen slides */
-html[data-cho-hover-zoom="on"] #nip-tally-view-stats>div:hover {
-  transform: none;
-  box-shadow: none;
-}
-
-html[data-cho-hover-zoom="on"] #nip-tally-view-carousel-track .nip-tally-antigen-slide {
-  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-}
-
-html[data-cho-hover-zoom="on"] #nip-tally-view-carousel-track .nip-tally-antigen-slide:hover {
-  position: relative;
-  z-index: 20;
-  transform: scale(1.04);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
-}
-
-html[data-cho-hover-zoom="on"] #nip-tally-view-carousel-track .nip-tally-antigen-slide:hover .nip-tally-slide-total {
-  font-size: 1.45rem !important;
-  font-weight: 900 !important;
-}
-
-html[data-cho-hover-zoom="off"] #nip-tally-view-carousel-track .nip-tally-antigen-slide:hover {
-  transform: none !important;
-  box-shadow: none !important;
 }

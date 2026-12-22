@@ -109,12 +109,12 @@ export class BaseExcelTable {
   // END - updateSortHeaders
 
   // START - bindInfiniteScroll: Observes bottom sentinel inside scroll container to load next batch
-  bindInfiniteScroll(scrollContainer, sentinel, onLoadMore) {
+  bindInfiniteScroll(scrollContainer, sentinel, onLoadMore, observerKey = 'scrollObserver') {
     if (!scrollContainer || !sentinel || typeof IntersectionObserver === 'undefined') return;
-    if (this.scrollObserver) {
-      this.scrollObserver.disconnect();
+    if (this[observerKey]) {
+      this[observerKey].disconnect();
     }
-    this.scrollObserver = new IntersectionObserver(
+    this[observerKey] = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
           onLoadMore();
@@ -122,7 +122,7 @@ export class BaseExcelTable {
       },
       { root: scrollContainer, rootMargin: '120px', threshold: 0.01 }
     );
-    this.scrollObserver.observe(sentinel);
+    this[observerKey].observe(sentinel);
   }
   // END - bindInfiniteScroll
 }
@@ -153,12 +153,16 @@ export class MarawiPopulationTable extends BaseExcelTable {
     this.tbodyEl = document.getElementById('cho-nip-pop-tbody');
     this.scrollContainer = document.getElementById('cho-nip-pop-scroll-container');
     this.sentinelEl = document.getElementById('cho-nip-pop-scroll-sentinel');
+    this.mobileScrollEl = document.getElementById('cho-nip-pop-mobile-list');
+    this.mobileCardsEl = document.getElementById('cho-nip-pop-mobile-cards');
+    this.mobileSentinelEl = document.getElementById('cho-nip-pop-mobile-sentinel');
     this.cardEl = document.getElementById('cho-nip-population-table-card');
     if (!this.tableEl || !this.tbodyEl) return;
 
     this.bindControls();
     this.initColumnVisibility();
     this.bindInfiniteScroll(this.scrollContainer, this.sentinelEl, () => this.renderNextBatch());
+    this.bindInfiniteScroll(this.mobileScrollEl, this.mobileSentinelEl, () => this.renderNextBatch(), 'mobileScrollObserver');
     this.loadFromStorage();
   }
   // END - init
@@ -177,12 +181,128 @@ export class MarawiPopulationTable extends BaseExcelTable {
     const yearDropdown = document.getElementById('cho-nip-pop-year-dropdown');
     const yearLabel = document.getElementById('cho-nip-pop-year-label');
 
+    const filterBtnEl = document.getElementById('cho-nip-pop-filter-btn');
+    const brgyBtn = document.getElementById('cho-nip-pop-filter-brgy-btn');
+    const hhBtn = document.getElementById('cho-nip-pop-filter-hh-btn');
+    const mobileFilterSheet = document.getElementById('cho-nip-pop-mobile-filter-sheet');
+    const mobileBrgySearch = document.getElementById('cho-nip-pop-mobile-brgy-search');
+    const mobileBrgySearchClear = document.getElementById('cho-nip-pop-mobile-brgy-search-clear');
+    const mobileBrgyList = document.getElementById('cho-nip-pop-mobile-brgy-list');
+    const mobileFilterReset = document.getElementById('cho-nip-pop-mobile-filter-reset');
+    const mobileFilterClearBtn = document.getElementById('cho-nip-pop-mobile-filter-clear-btn');
+    const activeChipsEl = document.getElementById('cho-nip-pop-active-chips');
+
+    const resetSubmenuState = (btn, sub) => {
+      if (sub) {
+        sub.classList.add('hidden');
+        sub.style.position = '';
+        sub.style.inset = '';
+        sub.style.transform = '';
+        sub.style.margin = '';
+      }
+      if (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        btn.querySelector('svg')?.classList.remove('rotate-90');
+      }
+    };
+
     const closeAllFilterMenus = () => {
       filterDropdown?.classList.add('hidden');
-      brgySub?.classList.add('hidden');
-      hhSub?.classList.add('hidden');
-      document.getElementById('cho-nip-pop-filter-btn')?.setAttribute('aria-expanded', 'false');
+      resetSubmenuState(brgyBtn, brgySub);
+      resetSubmenuState(hhBtn, hhSub);
+      filterBtnEl?.setAttribute('aria-expanded', 'false');
     };
+
+    // Mobile (< 640px): intercept Filter click in capture phase so Flowbite Popper never fires
+    if (filterBtnEl && mobileFilterSheet) {
+      filterBtnEl.addEventListener('click', (e) => {
+        if (window.innerWidth >= 640) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeAllFilterMenus();
+        this.syncMobileFilterSheetUI();
+        window.CHO?.Sidebar?.mobileShell?.openSheet('cho-nip-pop-mobile-filter-sheet', filterBtnEl);
+      }, true);
+    }
+
+    const applyFilterUpdate = () => {
+      if (Tables.marawiUnderOnePopulation) {
+        Tables.marawiUnderOnePopulation.barangayFilter = this.barangayFilter;
+      }
+      this.syncMobileFilterSheetUI();
+      if (Tables.marawiUnderOnePopulation?.isActive) {
+        Tables.marawiUnderOnePopulation.applyFilterAndSort();
+      } else {
+        this.applyFilterAndSort();
+      }
+    };
+
+    const resetAllFilters = () => {
+      this.filterMode = 'all';
+      this.barangayFilter = '';
+      if (brgySearch) {
+        brgySearch.value = '';
+        this.renderBarangayFilterList('');
+      }
+      if (mobileBrgySearch) {
+        mobileBrgySearch.value = '';
+        mobileBrgySearchClear?.classList.add('hidden');
+      }
+      this.renderMobileBarangayList('');
+      applyFilterUpdate();
+    };
+
+    if (mobileFilterSheet) {
+      mobileFilterSheet.querySelectorAll('[data-mobile-pop-filter]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          this.filterMode = pill.dataset.mobilePopFilter || 'all';
+          this.barangayFilter = '';
+          applyFilterUpdate();
+        });
+      });
+
+      mobileBrgySearch?.addEventListener('input', () => {
+        const val = mobileBrgySearch.value || '';
+        mobileBrgySearchClear?.classList.toggle('hidden', val.trim() === '');
+        this.renderMobileBarangayList(val);
+      });
+
+      mobileBrgySearchClear?.addEventListener('click', () => {
+        if (mobileBrgySearch) mobileBrgySearch.value = '';
+        mobileBrgySearchClear.classList.add('hidden');
+        this.renderMobileBarangayList('');
+        mobileBrgySearch?.focus();
+      });
+
+      mobileBrgyList?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mobile-pop-brgy]');
+        if (!btn) return;
+        this.barangayFilter = btn.dataset.mobilePopBrgy || '';
+        this.filterMode = 'all';
+        applyFilterUpdate();
+        window.CHO?.Sidebar?.mobileShell?.closeSheet(false);
+      });
+
+      mobileFilterReset?.addEventListener('click', resetAllFilters);
+      mobileFilterClearBtn?.addEventListener('click', resetAllFilters);
+    }
+
+    if (activeChipsEl) {
+      activeChipsEl.addEventListener('click', (e) => {
+        if (e.target.closest('[data-pop-chip-clear]')) {
+          resetAllFilters();
+        }
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth < 640) {
+        closeAllFilterMenus();
+      } else if (window.CHO?.Sidebar?.mobileShell?.activeSheet === mobileFilterSheet) {
+        window.CHO.Sidebar.mobileShell.closeSheet(false);
+      }
+      this.syncMobileFilterSheetUI();
+    });
 
     if (searchInput) {
       searchInput.addEventListener('input', () => {
@@ -210,9 +330,7 @@ export class MarawiPopulationTable extends BaseExcelTable {
         if (filterBtn) {
           this.filterMode = filterBtn.dataset.popFilter || 'all';
           this.barangayFilter = '';
-          if (filterLabel) {
-            filterLabel.textContent = this.filterMode === 'all' ? 'Filter' : `Filter (${filterBtn.textContent.trim()})`;
-          }
+          this.syncMobileFilterSheetUI();
           closeAllFilterMenus();
           this.applyFilterAndSort();
           return;
@@ -222,9 +340,7 @@ export class MarawiPopulationTable extends BaseExcelTable {
         if (brgyBtn) {
           this.barangayFilter = brgyBtn.dataset.popBrgyFilter || '';
           this.filterMode = 'all';
-          if (filterLabel) {
-            filterLabel.textContent = this.barangayFilter ? `Filter (${this.barangayFilter})` : 'Filter';
-          }
+          this.syncMobileFilterSheetUI();
           closeAllFilterMenus();
           this.applyFilterAndSort();
         }
@@ -284,8 +400,8 @@ export class MarawiPopulationTable extends BaseExcelTable {
       });
     }
 
-    // Delegated click listener for row Edit pencil & Delete trashbin action buttons
-    this.tbodyEl.addEventListener('click', (e) => {
+    // Delegated click listener for row Edit & Archive buttons and View drawer (desktop tbody + mobile cards)
+    const handlePopRowClick = (e) => {
       const editBtn = e.target.closest('[data-pop-edit-index]');
       if (editBtn) {
         const idx = Number(editBtn.dataset.popEditIndex);
@@ -308,49 +424,18 @@ export class MarawiPopulationTable extends BaseExcelTable {
 
       if (this.isEditingColumns) return;
       if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
-      const tr = e.target.closest('tr[data-pop-row-index]');
-      if (tr) {
-        const idx = Number(tr.dataset.popRowIndex);
+      const item = e.target.closest('[data-pop-row-index]');
+      if (item) {
+        const idx = Number(item.dataset.popRowIndex);
         const row = this.rows.find((r) => r.row_index === idx);
         if (row && window.CHO?.Drawers?.popView) {
           window.CHO.Drawers.popView.openForRow(row);
         }
       }
-    });
+    };
 
-    // Delegated click listener for Under 1 row Edit & Delete action buttons
-    this.tbodyEl.addEventListener('click', (e) => {
-      const editBtn = e.target.closest('[data-under1-edit-index]');
-      if (editBtn) {
-        const idx = Number(editBtn.dataset.under1EditIndex);
-        const row = this.rows.find((r) => r.row_index === idx);
-        if (row && window.CHO?.Drawers?.popEdit) {
-          window.CHO.Drawers.popEdit.openForUnderOneRow(row);
-        }
-        return;
-      }
-
-      const deleteBtn = e.target.closest('[data-under1-delete-index]');
-      if (deleteBtn) {
-        const idx = Number(deleteBtn.dataset.under1DeleteIndex);
-        const row = this.rows.find((r) => r.row_index === idx);
-        if (row && window.CHO?.Drawers?.popDelete) {
-          window.CHO.Drawers.popDelete.openForUnderOneRow(row);
-        }
-        return;
-      }
-
-      if (Tables.marawiPopulation?.isEditingColumns) return;
-      if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
-      const tr = e.target.closest('tr[data-under1-row-index]');
-      if (tr) {
-        const idx = Number(tr.dataset.under1RowIndex);
-        const row = this.rows.find((r) => r.row_index === idx);
-        if (row && window.CHO?.Drawers?.popView) {
-          window.CHO.Drawers.popView.openForUnderOneRow(row);
-        }
-      }
-    });
+    this.tbodyEl.addEventListener('click', handlePopRowClick);
+    this.mobileCardsEl?.addEventListener('click', handlePopRowClick);
 
     this.tableEl.querySelectorAll('thead th[data-sort-key]').forEach((th) => {
       th.addEventListener('click', () => {
@@ -614,8 +699,138 @@ export class MarawiPopulationTable extends BaseExcelTable {
       : `<li class="px-2 py-2 text-slate-400 text-center">No matching barangay</li>`;
 
     listEl.innerHTML = (q ? '' : allBtn) + items;
+    this.renderMobileBarangayList(document.getElementById('cho-nip-pop-mobile-brgy-search')?.value || '');
+    this.syncMobileFilterSheetUI();
   }
   // END - renderBarangayFilterList
+
+  // START - renderMobileBarangayList: Populates the single-scroll mobile Filter Bottom Sheet barangay list
+  renderMobileBarangayList(query = '') {
+    const listEl = document.getElementById('cho-nip-pop-mobile-brgy-list');
+    const countEl = document.getElementById('cho-nip-pop-mobile-brgy-count');
+    if (!listEl) return;
+
+    const q = String(query || '').trim().toLowerCase();
+    const names = [...new Set(this.rows.map((r) => r.barangay).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const filtered = q ? names.filter((n) => n.toLowerCase().includes(q)) : names;
+    if (countEl) {
+      countEl.textContent = q ? `${filtered.length} of ${names.length}` : `${names.length} total`;
+    }
+
+    const checkSvg = '<svg class="w-4 h-4 text-cho-blue-800 dark:text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>';
+    const isAllSelected = !this.barangayFilter;
+
+    const allItem = !q ? `
+      <li>
+        <button type="button" data-mobile-pop-brgy="" role="option" aria-selected="${isAllSelected}"
+                class="w-full min-h-[44px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-sm transition-colors cursor-pointer cho-pressable ${isAllSelected ? 'bg-cho-blue-50 dark:bg-sky-950/60 text-cho-blue-900 dark:text-sky-200 font-bold' : 'text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800'}">
+          <span>All Barangays</span>
+          <span class="inline-flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-money text-slate-400">${names.length}</span>
+            ${isAllSelected ? checkSvg : ''}
+          </span>
+        </button>
+      </li>
+    ` : '';
+
+    const items = filtered.length
+      ? filtered.map((name) => {
+          const isSelected = this.barangayFilter === name;
+          return `
+            <li>
+              <button type="button" data-mobile-pop-brgy="${this.escapeHtml(name)}" role="option" aria-selected="${isSelected}"
+                      class="w-full min-h-[44px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-sm transition-colors cursor-pointer cho-pressable ${isSelected ? 'bg-cho-blue-50 dark:bg-sky-950/60 text-cho-blue-900 dark:text-sky-200 font-bold' : 'text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'}">
+                <span class="truncate">${this.escapeHtml(name)}</span>
+                ${isSelected ? checkSvg : ''}
+              </button>
+            </li>
+          `;
+        }).join('')
+      : `<li class="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No barangay matches &ldquo;${this.escapeHtml(query)}&rdquo;</li>`;
+
+    listEl.innerHTML = allItem + items;
+  }
+  // END - renderMobileBarangayList
+
+  // START - syncMobileFilterSheetUI: Keeps Filter button label/badge, active chips, and sheet pills synchronized
+  syncMobileFilterSheetUI() {
+    const modeLabels = {
+      all: '',
+      nip_only: '73 Brgy + Shelter',
+      pop_high: 'Male ≥ 1,500',
+      pop_mid: 'Male 750–1,499',
+      pop_low: 'Male < 750'
+    };
+    const activeChipText = this.barangayFilter
+      ? this.barangayFilter
+      : (modeLabels[this.filterMode] || '');
+    const hasFilter = activeChipText !== '';
+
+    const filterLabel = document.getElementById('cho-nip-pop-filter-label');
+    if (filterLabel) {
+      if (window.innerWidth < 640 || !hasFilter) {
+        filterLabel.textContent = 'Filter';
+      } else {
+        filterLabel.textContent = `Filter (${activeChipText})`;
+      }
+    }
+
+    const filterBadge = document.getElementById('cho-nip-pop-filter-badge');
+    if (filterBadge) {
+      const showMobileBadge = hasFilter && window.innerWidth < 640;
+      filterBadge.textContent = showMobileBadge ? '1' : '';
+      filterBadge.classList.toggle('hidden', !showMobileBadge);
+      filterBadge.classList.toggle('inline-flex', showMobileBadge);
+    }
+
+    const chipsEl = document.getElementById('cho-nip-pop-active-chips');
+    if (chipsEl) {
+      if (!hasFilter) {
+        chipsEl.innerHTML = '';
+        chipsEl.classList.add('hidden');
+      } else {
+        const chipKind = this.barangayFilter ? 'Brgy' : 'Filter';
+        chipsEl.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cho-blue-50 dark:bg-sky-950/70 border border-cho-blue-200 dark:border-sky-800 text-xs font-bold text-cho-blue-900 dark:text-sky-200 max-w-full">
+            <span class="truncate">${chipKind}: ${this.escapeHtml(activeChipText)}</span>
+            <button type="button" data-pop-chip-clear="1" aria-label="Remove filter ${this.escapeHtml(activeChipText)}" class="w-4 h-4 rounded-full inline-flex items-center justify-center hover:bg-cho-blue-200/70 dark:hover:bg-sky-800 cursor-pointer shrink-0">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+            </button>
+          </span>
+          <button type="button" data-pop-chip-clear="1" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-cho-blue-900 dark:hover:text-sky-300 underline underline-offset-2 px-1 cursor-pointer">Clear</button>
+        `;
+        chipsEl.classList.remove('hidden');
+      }
+    }
+
+    const sheet = document.getElementById('cho-nip-pop-mobile-filter-sheet');
+    if (sheet) {
+      sheet.querySelectorAll('[data-mobile-pop-filter]').forEach((pill) => {
+        const mode = pill.dataset.mobilePopFilter || 'all';
+        const isActive = !this.barangayFilter && this.filterMode === mode;
+        pill.setAttribute('aria-pressed', String(isActive));
+        pill.className = isActive
+          ? 'min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border border-[#0c2854] dark:border-sky-400 bg-[#0c2854] dark:bg-sky-500 text-white shadow-xs transition-colors cursor-pointer cho-pressable'
+          : 'min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable';
+      });
+    }
+
+    this.renderMobileBarangayList(document.getElementById('cho-nip-pop-mobile-brgy-search')?.value || '');
+    this.updateMobileFilterDoneCount();
+  }
+  // END - syncMobileFilterSheetUI
+
+  // START - updateMobileFilterDoneCount: Updates the mobile filter sheet Done button with active match count
+  updateMobileFilterDoneCount() {
+    const doneBtn = document.getElementById('cho-nip-pop-mobile-filter-done-btn');
+    if (!doneBtn) return;
+    const activeRows = Tables.marawiUnderOnePopulation?.isActive
+      ? Tables.marawiUnderOnePopulation.filteredRows
+      : this.filteredRows;
+    const count = Array.isArray(activeRows) ? activeRows.length : 0;
+    doneBtn.textContent = count === 1 ? 'Show 1 Record' : `Show ${count.toLocaleString()} Records`;
+  }
+  // END - updateMobileFilterDoneCount
 
   // START - getYearScopedRows: Returns rows matching the active census year (all rows when 'all')
   getYearScopedRows() {
@@ -682,9 +897,13 @@ export class MarawiPopulationTable extends BaseExcelTable {
     this.filteredRows = this.sortRows(filtered, this.sortKey, this.sortDir);
     this.renderedCount = 0;
     this.tbodyEl.innerHTML = '';
+    if (this.mobileCardsEl) this.mobileCardsEl.innerHTML = '';
 
     if (this.scrollContainer) {
       this.scrollContainer.scrollTop = 0;
+    }
+    if (this.mobileScrollEl) {
+      this.mobileScrollEl.scrollTop = 0;
     }
 
     this.updateSortHeaders(this.tableEl, this.sortKey, this.sortDir);
@@ -700,6 +919,13 @@ export class MarawiPopulationTable extends BaseExcelTable {
           </td>
         </tr>
       `;
+      if (this.mobileCardsEl) {
+        this.mobileCardsEl.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 px-4 py-8 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+            ${emptyMsg}
+          </div>
+        `;
+      }
       this.updateCountStatus();
       return;
     }
@@ -725,15 +951,15 @@ export class MarawiPopulationTable extends BaseExcelTable {
         ? `data-cho-roll-val="${val}" data-cho-roll-dec="${decimals}"`
         : '';
       return `
-        <tr class="bg-white hover:bg-blue-50/70 transition-colors cursor-pointer" data-pop-row-index="${row.row_index}">
+        <tr class="bg-white dark:bg-slate-900 hover:bg-blue-50/70 dark:hover:bg-slate-800/80 transition-colors cursor-pointer" data-pop-row-index="${row.row_index}">
           <td data-col-key="row_index" class="px-4 py-3 text-center text-xs font-money font-semibold text-slate-400 whitespace-nowrap">${row.row_index}</td>
-          <td data-col-key="psgc10" class="px-4 py-3 text-center font-mono text-xs text-slate-600 whitespace-nowrap bg-slate-50/80">${this.escapeHtml(row.psgc10)}</td>
-          <td data-col-key="barangay" class="px-4 py-3 text-center font-semibold text-slate-900 whitespace-nowrap">${this.escapeHtml(row.barangay)}</td>
-          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold ${hasMale ? 'text-slate-800' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasMale ? rollAttr(row.total_pop) : ''}>${hasMale ? (isInitialBatch ? '0' : row.total_pop.toLocaleString()) : '—'}</td>
-          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money ${hasFemale ? 'text-slate-600' : 'text-slate-400'} whitespace-nowrap" ${hasFemale ? rollAttr(row.household_pop) : ''}>${hasFemale ? (isInitialBatch ? '0' : row.household_pop.toLocaleString()) : '—'}</td>
-          <td data-col-key="nip_pop" class="px-4 py-3 text-center font-money font-medium ${hasNip ? 'text-emerald-600' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasNip ? rollAttr(row.nip_pop) : ''}>${hasNip ? (isInitialBatch ? '0' : row.nip_pop.toLocaleString()) : '—'}</td>
-          <td data-col-key="q_target" class="px-4 py-3 text-center font-money font-semibold ${hasQTarget ? 'text-sky-700' : 'text-slate-400'} whitespace-nowrap" ${hasQTarget ? rollAttr(qTarget, 0) : ''}>${hasQTarget ? (isInitialBatch ? '0' : qTarget.toLocaleString()) : '—'}</td>
-          <td data-col-key="nip_target" class="px-4 py-3 text-center font-money font-bold ${hasAnnualTarget ? 'text-cho-blue-900' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasAnnualTarget ? rollAttr(row.nip_target, 1) : ''}>${hasAnnualTarget ? (isInitialBatch ? '0' : row.nip_target.toLocaleString()) : '—'}</td>
+          <td data-col-key="psgc10" class="px-4 py-3 text-center font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40">${this.escapeHtml(row.psgc10)}</td>
+          <td data-col-key="barangay" class="px-4 py-3 text-center font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">${this.escapeHtml(row.barangay)}</td>
+          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold ${hasMale ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40" ${hasMale ? rollAttr(row.total_pop) : ''}>${hasMale ? (isInitialBatch ? '0' : row.total_pop.toLocaleString()) : '—'}</td>
+          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money ${hasFemale ? 'text-slate-600 dark:text-slate-300' : 'text-slate-400'} whitespace-nowrap" ${hasFemale ? rollAttr(row.household_pop) : ''}>${hasFemale ? (isInitialBatch ? '0' : row.household_pop.toLocaleString()) : '—'}</td>
+          <td data-col-key="nip_pop" class="px-4 py-3 text-center font-money font-medium ${hasNip ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40" ${hasNip ? rollAttr(row.nip_pop) : ''}>${hasNip ? (isInitialBatch ? '0' : row.nip_pop.toLocaleString()) : '—'}</td>
+          <td data-col-key="q_target" class="px-4 py-3 text-center font-money font-semibold ${hasQTarget ? 'text-sky-700 dark:text-sky-400' : 'text-slate-400'} whitespace-nowrap" ${hasQTarget ? rollAttr(qTarget, 0) : ''}>${hasQTarget ? (isInitialBatch ? '0' : qTarget.toLocaleString()) : '—'}</td>
+          <td data-col-key="nip_target" class="px-4 py-3 text-center font-money font-bold ${hasAnnualTarget ? 'text-cho-blue-900 dark:text-sky-300' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40" ${hasAnnualTarget ? rollAttr(row.nip_target, 1) : ''}>${hasAnnualTarget ? (isInitialBatch ? '0' : row.nip_target.toLocaleString()) : '—'}</td>
           <td data-col-key="actions" class="px-4 py-3 text-center whitespace-nowrap">
             <div class="inline-flex items-center justify-center gap-1.5">
               <button type="button"
@@ -741,7 +967,7 @@ export class MarawiPopulationTable extends BaseExcelTable {
                       data-pop-edit-index="${row.row_index}"
                       title="Edit ${this.escapeHtml(row.barangay)} in Excel"
                       aria-label="Edit ${this.escapeHtml(row.barangay)}"
-                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                 </svg>
@@ -752,7 +978,7 @@ export class MarawiPopulationTable extends BaseExcelTable {
                       data-pop-delete-index="${row.row_index}"
                       title="Archive ${this.escapeHtml(row.barangay)}"
                       aria-label="Archive ${this.escapeHtml(row.barangay)}"
-                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-amber-700 bg-amber-50 hover:text-white hover:bg-amber-600 rounded-lg transition-colors cursor-pointer">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:text-white hover:bg-amber-600 rounded-lg transition-colors cursor-pointer">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
                 </svg>
@@ -765,6 +991,74 @@ export class MarawiPopulationTable extends BaseExcelTable {
     }).join('');
 
     this.tbodyEl.insertAdjacentHTML('beforeend', html);
+
+    if (this.mobileCardsEl) {
+      const cardsHtml = nextSlice.map((row) => {
+        const hasNip = Number(row.nip_pop || 0) > 0;
+        const hasMale = Number(row.total_pop || 0) > 0;
+        const hasFemale = Number(row.household_pop || 0) > 0;
+        const hasAnnualTarget = Number(row.nip_target || 0) > 0;
+        const qTarget = Math.round(Number(row.q_target ?? (hasAnnualTarget ? Number(row.nip_target) / 4 : 0)));
+        const hasQTarget = qTarget > 0;
+        const safeBrgy = this.escapeHtml(row.barangay);
+        const safePsgc = this.escapeHtml(row.psgc10 || '—');
+        return `
+          <article data-pop-row-index="${row.row_index}"
+                   role="button"
+                   tabindex="0"
+                   class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-[0_2px_10px_rgba(11,42,91,0.04)] active:bg-blue-50/50 dark:active:bg-slate-800/80 transition-colors cursor-pointer cho-pressable">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-start gap-2 min-w-0 flex-1">
+                <span class="shrink-0 inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-[#005bf8]/10 dark:bg-sky-900/60 text-[#005bf8] dark:text-sky-300 font-money text-[11px] font-extrabold mt-0.5">#${row.row_index}</span>
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-[15px] font-extrabold text-[#0b2a5b] dark:text-white leading-snug break-words">${safeBrgy}</h3>
+                  <p class="text-[11px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">${safePsgc}</p>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-slate-400 shrink-0 mt-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/>
+              </svg>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-2.5 py-2 min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">All Ages Pop</span>
+                <span class="block font-money text-base font-black leading-tight mt-0.5 ${hasNip ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}">${hasNip ? Number(row.nip_pop).toLocaleString() : '—'}</span>
+                <span class="block text-[10.5px] font-medium text-slate-500 dark:text-slate-400 font-money truncate mt-0.5">M ${hasMale ? Number(row.total_pop).toLocaleString() : '—'} &middot; F ${hasFemale ? Number(row.household_pop).toLocaleString() : '—'}</span>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-2.5 py-2 min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Annual Target</span>
+                <span class="block font-money text-base font-black leading-tight mt-0.5 ${hasAnnualTarget ? 'text-[#0b2a5b] dark:text-sky-300' : 'text-slate-400'}">${hasAnnualTarget ? Number(row.nip_target).toLocaleString() : '—'}</span>
+                <span class="block text-[10.5px] font-medium text-slate-500 dark:text-slate-400 font-money truncate mt-0.5">Q Target: ${hasQTarget ? qTarget.toLocaleString() : '—'}</span>
+              </div>
+            </div>
+            <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">Tap for details</span>
+              <div class="inline-flex items-center gap-1.5 shrink-0">
+                <button type="button"
+                        data-pop-edit-index="${row.row_index}"
+                        aria-label="Edit ${safeBrgy}"
+                        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-1.5 text-xs font-bold text-cho-blue-900 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 hover:bg-cho-blue-900 hover:text-white rounded-xl transition-colors cursor-pointer cho-pressable">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                  </svg>
+                  <span>Edit</span>
+                </button>
+                <button type="button"
+                        data-pop-delete-index="${row.row_index}"
+                        aria-label="Archive ${safeBrgy}"
+                        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-600 hover:text-white rounded-xl transition-colors cursor-pointer cho-pressable">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+                  </svg>
+                  <span>Archive</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      this.mobileCardsEl.insertAdjacentHTML('beforeend', cardsHtml);
+    }
     if (isInitialBatch) {
       this.tbodyEl.querySelectorAll('[data-cho-roll-val]').forEach((cell) => {
         const val = Number(cell.dataset.choRollVal || 0);
@@ -789,6 +1083,7 @@ export class MarawiPopulationTable extends BaseExcelTable {
       ? `${this.rows.length} total in sheet`
       : `${yearTotal} total for ${this.activeYear}`;
     statusEl.textContent = `Showing ${this.renderedCount} of ${this.filteredRows.length} records (${scopeSuffix})`;
+    this.updateMobileFilterDoneCount();
   }
   // END - updateCountStatus
 }
@@ -817,11 +1112,15 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     this.tbodyEl = document.getElementById('cho-nip-under1-tbody');
     this.scrollContainer = document.getElementById('cho-nip-under1-scroll-container');
     this.sentinelEl = document.getElementById('cho-nip-under1-scroll-sentinel');
+    this.mobileScrollEl = document.getElementById('cho-nip-under1-mobile-list');
+    this.mobileCardsEl = document.getElementById('cho-nip-under1-mobile-cards');
+    this.mobileSentinelEl = document.getElementById('cho-nip-under1-mobile-sentinel');
     if (!this.tableEl || !this.tbodyEl) return;
 
     this.bindBadgeToggle();
     this.bindControls();
     this.bindInfiniteScroll(this.scrollContainer, this.sentinelEl, () => this.renderNextBatch());
+    this.bindInfiniteScroll(this.mobileScrollEl, this.mobileSentinelEl, () => this.renderNextBatch(), 'mobileScrollObserver');
     this.loadFromStorage();
     Tables.marawiPopulation.applyColumnVisibility();
   }
@@ -857,6 +1156,7 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     const badgeText = document.getElementById('cho-nip-pop-age-badge-text');
     const tooltipText = document.getElementById('cho-nip-pop-age-badge-tooltip-text');
     const allAgesWrap = document.getElementById('cho-nip-pop-scroll-container');
+    const allAgesMobileWrap = document.getElementById('cho-nip-pop-mobile-list');
     if (!badgeBtn || !this.scrollContainer) return;
 
     const allAgesIconHtml = '<path d="M13 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM14 15a4 4 0 0 0-8 0v3h8v-3ZM6 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM16 18v-3a5.972 5.972 0 0 0-.75-2.906A3.005 3.005 0 0 1 19 15v3h-3ZM4.75 12.094A5.973 5.973 0 0 0 4 15v3H1v-3a3 3 0 0 1 3.75-2.906Z"/>';
@@ -894,7 +1194,9 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
         if (badgeText) badgeText.textContent = 'UNDER 1';
         if (tooltipText) tooltipText.textContent = 'Click to switch back to ALL AGES population';
         allAgesWrap?.classList.add('hidden');
+        allAgesMobileWrap?.classList.add('hidden');
         this.scrollContainer.classList.remove('hidden');
+        this.mobileScrollEl?.classList.remove('hidden');
         this.updateSummaryCards();
         this.applyFilterAndSort();
       } else {
@@ -914,7 +1216,9 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
         if (badgeText) badgeText.textContent = 'ALL AGES';
         if (tooltipText) tooltipText.textContent = 'Click to switch to UNDER 1 (Babies) population';
         this.scrollContainer.classList.add('hidden');
+        this.mobileScrollEl?.classList.add('hidden');
         allAgesWrap?.classList.remove('hidden');
+        allAgesMobileWrap?.classList.remove('hidden');
         Tables.marawiPopulation.updateSummaryCards();
         Tables.marawiPopulation.updateCountStatus();
       }
@@ -971,8 +1275,8 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
       });
     }
 
-    // Delegated click listener for Under 1 row Edit & Delete action buttons
-    this.tbodyEl.addEventListener('click', (e) => {
+    // Delegated click listener for Under 1 row Edit & Archive buttons and View drawer (desktop tbody + mobile cards)
+    const handleUnderOneRowClick = (e) => {
       const editBtn = e.target.closest('[data-under1-edit-index]');
       if (editBtn) {
         const idx = Number(editBtn.dataset.under1EditIndex);
@@ -995,15 +1299,18 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
 
       if (Tables.marawiPopulation?.isEditingColumns) return;
       if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
-      const tr = e.target.closest('tr[data-under1-row-index]');
-      if (tr) {
-        const idx = Number(tr.dataset.under1RowIndex);
+      const item = e.target.closest('[data-under1-row-index]');
+      if (item) {
+        const idx = Number(item.dataset.under1RowIndex);
         const row = this.rows.find((r) => r.row_index === idx);
         if (row && window.CHO?.Drawers?.popView) {
           window.CHO.Drawers.popView.openForUnderOneRow(row);
         }
       }
-    });
+    };
+
+    this.tbodyEl.addEventListener('click', handleUnderOneRowClick);
+    this.mobileCardsEl?.addEventListener('click', handleUnderOneRowClick);
 
     this.tableEl.querySelectorAll('thead th[data-sort-key]').forEach((th) => {
       th.addEventListener('click', (e) => {
@@ -1095,9 +1402,13 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     this.filteredRows = this.sortRows(filtered, this.sortKey, this.sortDir);
     this.renderedCount = 0;
     this.tbodyEl.innerHTML = '';
+    if (this.mobileCardsEl) this.mobileCardsEl.innerHTML = '';
 
     if (this.scrollContainer) {
       this.scrollContainer.scrollTop = 0;
+    }
+    if (this.mobileScrollEl) {
+      this.mobileScrollEl.scrollTop = 0;
     }
 
     this.updateSortHeaders(this.tableEl, this.sortKey, this.sortDir);
@@ -1113,6 +1424,13 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
           </td>
         </tr>
       `;
+      if (this.mobileCardsEl) {
+        this.mobileCardsEl.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 px-4 py-8 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+            ${emptyMsg}
+          </div>
+        `;
+      }
       if (this.isActive) this.updateCountStatus();
       return;
     }
@@ -1136,23 +1454,23 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
       const qTarget = Math.round(Number(row.q_target ?? (annualTarget > 0 ? annualTarget / 4 : 0)));
       const hasQTarget = qTarget > 0;
       return `
-        <tr class="bg-white hover:bg-sky-50/70 transition-colors cursor-pointer" data-under1-row-index="${row.row_index}">
+        <tr class="bg-white dark:bg-slate-900 hover:bg-sky-50/70 dark:hover:bg-slate-800/80 transition-colors cursor-pointer" data-under1-row-index="${row.row_index}">
           <td data-col-key="row_index" class="px-4 py-3 text-center text-xs font-money font-semibold text-slate-400 whitespace-nowrap">${row.row_index}</td>
-          <td data-col-key="psgc10" class="px-4 py-3 text-center font-mono text-xs text-slate-600 whitespace-nowrap bg-slate-50/80">${this.escapeHtml(row.psgc10)}</td>
-          <td data-col-key="barangay" class="px-4 py-3 text-center font-semibold text-slate-900 whitespace-nowrap">${this.escapeHtml(row.barangay)}</td>
-          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold ${hasMale ? 'text-slate-800' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasMale ? rollAttr(row.male) : ''}>${hasMale ? (isInitialBatch ? '0' : row.male.toLocaleString()) : '—'}</td>
-          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money ${hasFemale ? 'text-slate-600' : 'text-slate-400'} whitespace-nowrap" ${hasFemale ? rollAttr(row.female) : ''}>${hasFemale ? (isInitialBatch ? '0' : row.female.toLocaleString()) : '—'}</td>
-          <td data-col-key="nip_pop" class="px-4 py-3 text-center font-money font-bold text-sky-700 whitespace-nowrap bg-slate-50/80" ${rollAttr(row.total)}>${isInitialBatch ? '0' : row.total.toLocaleString()}</td>
-          <td data-col-key="q_target" class="px-4 py-3 text-center font-money font-semibold ${hasQTarget ? 'text-sky-700' : 'text-slate-400'} whitespace-nowrap" ${hasQTarget ? rollAttr(qTarget, 0) : ''}>${hasQTarget ? (isInitialBatch ? '0' : qTarget.toLocaleString()) : '—'}</td>
-          <td data-col-key="nip_target" class="px-4 py-3 text-center font-money font-bold ${hasAnnual ? 'text-cho-blue-900' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80" ${hasAnnual ? rollAttr(annualTarget) : ''}>${hasAnnual ? (isInitialBatch ? '0' : annualTarget.toLocaleString()) : '—'}</td>
-          <td data-col-key="actions" class="px-4 py-3 text-center whitespace-nowrap bg-slate-50/80">
+          <td data-col-key="psgc10" class="px-4 py-3 text-center font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40">${this.escapeHtml(row.psgc10)}</td>
+          <td data-col-key="barangay" class="px-4 py-3 text-center font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">${this.escapeHtml(row.barangay)}</td>
+          <td data-col-key="total_pop" class="px-4 py-3 text-center font-money font-bold ${hasMale ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40" ${hasMale ? rollAttr(row.male) : ''}>${hasMale ? (isInitialBatch ? '0' : row.male.toLocaleString()) : '—'}</td>
+          <td data-col-key="household_pop" class="px-4 py-3 text-center font-money ${hasFemale ? 'text-slate-600 dark:text-slate-300' : 'text-slate-400'} whitespace-nowrap" ${hasFemale ? rollAttr(row.female) : ''}>${hasFemale ? (isInitialBatch ? '0' : row.female.toLocaleString()) : '—'}</td>
+          <td data-col-key="nip_pop" class="px-4 py-3 text-center font-money font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40" ${rollAttr(row.total)}>${isInitialBatch ? '0' : row.total.toLocaleString()}</td>
+          <td data-col-key="q_target" class="px-4 py-3 text-center font-money font-semibold ${hasQTarget ? 'text-sky-700 dark:text-sky-400' : 'text-slate-400'} whitespace-nowrap" ${hasQTarget ? rollAttr(qTarget, 0) : ''}>${hasQTarget ? (isInitialBatch ? '0' : qTarget.toLocaleString()) : '—'}</td>
+          <td data-col-key="nip_target" class="px-4 py-3 text-center font-money font-bold ${hasAnnual ? 'text-cho-blue-900 dark:text-sky-300' : 'text-slate-400'} whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40" ${hasAnnual ? rollAttr(annualTarget) : ''}>${hasAnnual ? (isInitialBatch ? '0' : annualTarget.toLocaleString()) : '—'}</td>
+          <td data-col-key="actions" class="px-4 py-3 text-center whitespace-nowrap bg-slate-50/80 dark:bg-slate-800/40">
             <div class="inline-flex items-center justify-center gap-1.5">
               <button type="button"
                       id="cho-nip-under1-edit-btn-${row.row_index}"
                       data-under1-edit-index="${row.row_index}"
                       title="Edit ${this.escapeHtml(row.barangay)} (Under 1)"
                       aria-label="Edit ${this.escapeHtml(row.barangay)} (Under 1)"
-                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 bg-sky-50 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-cho-blue-900 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 hover:text-white hover:bg-cho-blue-900 rounded-lg transition-colors cursor-pointer">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                 </svg>
@@ -1163,7 +1481,7 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
                       data-under1-delete-index="${row.row_index}"
                       title="Archive ${this.escapeHtml(row.barangay)} (Under 1)"
                       aria-label="Archive ${this.escapeHtml(row.barangay)} (Under 1)"
-                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-amber-700 bg-amber-50 hover:text-white hover:bg-amber-600 rounded-lg transition-colors cursor-pointer">
+                      class="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:text-white hover:bg-amber-600 rounded-lg transition-colors cursor-pointer">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
                 </svg>
@@ -1176,6 +1494,74 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
     }).join('');
 
     this.tbodyEl.insertAdjacentHTML('beforeend', html);
+
+    if (this.mobileCardsEl) {
+      const cardsHtml = nextSlice.map((row) => {
+        const hasMale = Number(row.male || 0) > 0;
+        const hasFemale = Number(row.female || 0) > 0;
+        const annualTarget = Number(row.annual_target ?? row.annual_pop ?? 0);
+        const hasAnnual = annualTarget > 0;
+        const qTarget = Math.round(Number(row.q_target ?? (annualTarget > 0 ? annualTarget / 4 : 0)));
+        const hasQTarget = qTarget > 0;
+        const safeBrgy = this.escapeHtml(row.barangay);
+        const safePsgc = this.escapeHtml(row.psgc10 || '—');
+        return `
+          <article data-under1-row-index="${row.row_index}"
+                   role="button"
+                   tabindex="0"
+                   class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-[0_2px_10px_rgba(11,42,91,0.04)] active:bg-sky-50/50 dark:active:bg-slate-800/80 transition-colors cursor-pointer cho-pressable">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-start gap-2 min-w-0 flex-1">
+                <span class="shrink-0 inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-money text-[11px] font-extrabold mt-0.5">#${row.row_index}</span>
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-[15px] font-extrabold text-[#0b2a5b] dark:text-white leading-snug break-words">${safeBrgy}</h3>
+                  <p class="text-[11px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">${safePsgc}</p>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-slate-400 shrink-0 mt-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/>
+              </svg>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-2.5 py-2 min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Under 1 Pop</span>
+                <span class="block font-money text-base font-black leading-tight mt-0.5 text-sky-700 dark:text-sky-400">${Number(row.total || 0).toLocaleString()}</span>
+                <span class="block text-[10.5px] font-medium text-slate-500 dark:text-slate-400 font-money truncate mt-0.5">M ${hasMale ? Number(row.male).toLocaleString() : '—'} &middot; F ${hasFemale ? Number(row.female).toLocaleString() : '—'}</span>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-2.5 py-2 min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Annual Target</span>
+                <span class="block font-money text-base font-black leading-tight mt-0.5 ${hasAnnual ? 'text-[#0b2a5b] dark:text-sky-300' : 'text-slate-400'}">${hasAnnual ? annualTarget.toLocaleString() : '—'}</span>
+                <span class="block text-[10.5px] font-medium text-slate-500 dark:text-slate-400 font-money truncate mt-0.5">Q Target: ${hasQTarget ? qTarget.toLocaleString() : '—'}</span>
+              </div>
+            </div>
+            <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">Tap for details</span>
+              <div class="inline-flex items-center gap-1.5 shrink-0">
+                <button type="button"
+                        data-under1-edit-index="${row.row_index}"
+                        aria-label="Edit ${safeBrgy} (Under 1)"
+                        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-1.5 text-xs font-bold text-cho-blue-900 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 hover:bg-cho-blue-900 hover:text-white rounded-xl transition-colors cursor-pointer cho-pressable">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                  </svg>
+                  <span>Edit</span>
+                </button>
+                <button type="button"
+                        data-under1-delete-index="${row.row_index}"
+                        aria-label="Archive ${safeBrgy} (Under 1)"
+                        class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-600 hover:text-white rounded-xl transition-colors cursor-pointer cho-pressable">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+                  </svg>
+                  <span>Archive</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      this.mobileCardsEl.insertAdjacentHTML('beforeend', cardsHtml);
+    }
     if (isInitialBatch) {
       this.tbodyEl.querySelectorAll('[data-cho-roll-val]').forEach((cell) => {
         const val = Number(cell.dataset.choRollVal || 0);
@@ -1199,6 +1585,7 @@ export class MarawiUnderOnePopulationTable extends BaseExcelTable {
       ? `${this.rows.length} total`
       : `${yearTotal} total for ${this.activeYear}`;
     statusEl.textContent = `Showing ${this.renderedCount} of ${this.filteredRows.length} Under 1 records (${scopeSuffix})`;
+    Tables.marawiPopulation?.updateMobileFilterDoneCount?.();
   }
   // END - updateCountStatus
 }

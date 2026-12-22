@@ -60,7 +60,7 @@ export class BaseDrawerController {
     if (!backdrop) {
       backdrop = document.createElement('div');
       backdrop.id = `${this.drawerId}-backdrop`;
-      backdrop.className = 'fixed inset-0 z-45 bg-slate-900/50 backdrop-blur-xs transition-opacity opacity-0 pointer-events-none hidden';
+      backdrop.className = 'fixed inset-0 z-[45] bg-slate-950/50 sm:backdrop-blur-xs transition-opacity duration-[180ms] ease-[var(--cho-ease-out)] opacity-0 pointer-events-none hidden';
       backdrop.addEventListener('click', () => this.hide());
       document.body.appendChild(backdrop);
     }
@@ -87,7 +87,7 @@ export class BaseDrawerController {
 
     // Close on Escape key press
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen) {
+      if (e.key === 'Escape' && this.isOpen && this.drawerEl?.dataset.drawerOpen === 'true') {
         this.hide();
       }
     });
@@ -102,6 +102,7 @@ export class BaseDrawerController {
     // Close any other open drawers first
     document.querySelectorAll('[data-cho-nip-drawer]').forEach((el) => {
       if (el.id !== this.drawerId) {
+        el.dataset.drawerOpen = 'false';
         el.classList.add('translate-x-full');
         el.classList.remove('transform-none');
         el.setAttribute('aria-hidden', 'true');
@@ -114,14 +115,27 @@ export class BaseDrawerController {
       }
     });
 
+    this.drawerEl.dataset.drawerOpen = 'true';
+    this.drawerEl.setAttribute('role', 'dialog');
     this.drawerEl.classList.remove('translate-x-full');
     this.drawerEl.classList.add('transform-none');
     this.drawerEl.setAttribute('aria-modal', 'true');
     this.drawerEl.removeAttribute('aria-hidden');
 
+    const scrollBody = this.drawerEl.querySelector('[data-drawer-scroll]');
+    if (scrollBody) scrollBody.scrollTop = 0;
+
+    if (this._backdropCloseTimer) {
+      window.clearTimeout(this._backdropCloseTimer);
+      this._backdropCloseTimer = null;
+    }
+
     if (this.backdropEl) {
-      this.backdropEl.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
-      this.backdropEl.classList.add('opacity-100');
+      this.backdropEl.classList.remove('hidden', 'pointer-events-none');
+      requestAnimationFrame(() => {
+        this.backdropEl?.classList.remove('opacity-0');
+        this.backdropEl?.classList.add('opacity-100');
+      });
     }
 
     this.isOpen = true;
@@ -138,23 +152,32 @@ export class BaseDrawerController {
     if (!this.drawerEl) this.drawerEl = document.getElementById(this.drawerId);
     if (!this.drawerEl) return;
 
+    this.drawerEl.dataset.drawerOpen = 'false';
     this.drawerEl.classList.remove('transform-none');
     this.drawerEl.classList.add('translate-x-full');
     this.drawerEl.setAttribute('aria-hidden', 'true');
     this.drawerEl.removeAttribute('aria-modal');
 
+    if (this._backdropCloseTimer) {
+      window.clearTimeout(this._backdropCloseTimer);
+      this._backdropCloseTimer = null;
+    }
+
     if (this.backdropEl) {
       this.backdropEl.classList.remove('opacity-100');
       this.backdropEl.classList.add('opacity-0', 'pointer-events-none');
-      setTimeout(() => {
+      this._backdropCloseTimer = window.setTimeout(() => {
         if (!this.isOpen && this.backdropEl) {
           this.backdropEl.classList.add('hidden');
         }
-      }, 200);
+        this._backdropCloseTimer = null;
+      }, 190);
     }
 
     this.isOpen = false;
-    document.body.classList.remove('overflow-hidden');
+    if (!document.querySelector('[data-cho-nip-drawer][data-drawer-open="true"], [data-modal-open="true"]')) {
+      document.body.classList.remove('overflow-hidden');
+    }
 
     // Clean up any stray Flowbite-generated or unmanaged backdrops
     document.querySelectorAll('[drawer-backdrop]').forEach((el) => el.remove());
@@ -490,12 +513,22 @@ export class NipLoadDrawer extends BaseDrawerController {
 
     let secondsLeft = 5;
     if (msgEl) msgEl.textContent = `Importing Regional data in ${secondsLeft}s...`;
-    if (progressEl) progressEl.style.width = '100%';
+    if (progressEl) {
+      progressEl.style.width = '100%';
+      progressEl.style.transformOrigin = 'left center';
+      progressEl.style.transition = 'none';
+      progressEl.style.transform = 'scaleX(1)';
+    }
 
     toast.classList.remove('hidden');
 
     requestAnimationFrame(() => {
-      if (progressEl) progressEl.style.width = '0%';
+      requestAnimationFrame(() => {
+        if (progressEl) {
+          progressEl.style.transition = 'transform 5000ms linear';
+          progressEl.style.transform = 'scaleX(0)';
+        }
+      });
     });
 
     this.undoCountdownInterval = window.setInterval(() => {
@@ -808,7 +841,7 @@ export class NipLoadDrawer extends BaseDrawerController {
     files.forEach((file, idx) => {
       const isSelected = file.name === this.activeFile;
       html += `
-        <label id="nip-file-item-${idx}" class="flex items-start gap-3 p-3 rounded-xl border ${isSelected ? 'border-slate-800 bg-slate-50 shadow-xs ring-1 ring-slate-800/10' : 'border-slate-200 bg-white hover:border-slate-300'} cursor-pointer transition-all">
+        <label id="nip-file-item-${idx}" class="flex items-start gap-3 p-3 rounded-xl border ${isSelected ? 'border-slate-800 bg-slate-50 shadow-xs ring-1 ring-slate-800/10' : 'border-slate-200 bg-white hover:border-slate-300'} cursor-pointer transition-[background-color,border-color,box-shadow] duration-150">
           <input type="radio" name="nip_active_file" value="${file.name}" ${isSelected ? 'checked' : ''} class="mt-1 text-slate-900 focus:ring-slate-800" />
           <div id="nip-file-meta-${idx}" class="min-w-0 flex-1">
             <div id="nip-file-name-${idx}" class="text-xs font-bold text-slate-900 truncate">
@@ -1948,7 +1981,7 @@ export class NipPopAddDrawer extends BaseDrawerController {
     if (maleLabel) maleLabel.textContent = isUnderOne ? 'Male (Under 1)' : 'Male';
     if (femaleLabel) femaleLabel.textContent = isUnderOne ? 'Female (Under 1)' : 'Female';
     if (totalLabel) totalLabel.textContent = isUnderOne ? 'Under 1 - Total Pop (Optional)' : 'All Ages - Total Pop (Optional)';
-    if (btnText) btnText.textContent = isUnderOne ? 'Save Under 1 Entry' : 'Save New Entry to Excel';
+    if (btnText) btnText.textContent = isUnderOne ? 'Save Under 1' : 'Save Entry';
   }
   // END - syncScopeIndicator
 
@@ -2141,7 +2174,7 @@ export class NipPopAddDrawer extends BaseDrawerController {
     } finally {
       if (btnSubmit) btnSubmit.disabled = false;
       if (btnSpinner) btnSpinner.classList.add('hidden');
-      if (btnText) btnText.textContent = 'Save New Entry to Excel';
+      if (btnText) btnText.textContent = 'Save Entry';
     }
   }
   // END - handleAdd
@@ -2170,7 +2203,7 @@ export class NipPopViewDrawer extends BaseDrawerController {
         if (!this.activeRow) return;
         const row = this.activeRow;
         const scope = this.activeScope;
-        this.hide();
+        this.isOpen = false;
         if (scope === 'under1') {
           Drawers.popEdit?.openForUnderOneRow?.(row);
         } else {
@@ -2346,7 +2379,7 @@ export class NipPopEditDrawer extends BaseDrawerController {
     if (maleLabel) maleLabel.textContent = isUnderOne ? 'Male (Under 1)' : 'Male';
     if (femaleLabel) femaleLabel.textContent = isUnderOne ? 'Female (Under 1)' : 'Female';
     if (totalLabel) totalLabel.textContent = isUnderOne ? 'Under 1 - Total Pop' : 'All Ages - Total Pop';
-    if (btnText) btnText.textContent = isUnderOne ? 'Update Under 1 Entry' : 'Save Changes to Excel';
+    if (btnText) btnText.textContent = isUnderOne ? 'Save Under 1' : 'Save Changes';
   }
   // END - syncScopeIndicator
 
@@ -2545,7 +2578,7 @@ export class NipPopEditDrawer extends BaseDrawerController {
     minDelayPromise.then(() => {
       if (btnSubmit) btnSubmit.disabled = false;
       if (btnSpinner) btnSpinner.classList.add('hidden');
-      if (btnText) btnText.textContent = 'Update Excel Cells';
+      if (btnText) btnText.textContent = 'Save Changes';
       this.hide();
     });
 
@@ -2568,8 +2601,8 @@ export class NipPopEditDrawer extends BaseDrawerController {
         ActivityLogger.log({
           action: 'Edited',
           target: `${payload.barangay} (PSGC10: ${payload.psgc10 || '-'}, Year: ${payload.year}, Male: ${payload.total_pop}, Female: ${payload.household_pop}, All Ages: ${payload.nip_pop}, Annual Target: ${payload.nip_target})`,
-          where: 'NIP Population (Local — All Ages)',
-          module: 'NIP Population'
+          where: isRegional ? 'NIP Regional (All Ages)' : 'NIP Population (Local — All Ages)',
+          module: isRegional ? 'NIP Regional' : 'NIP Population'
         });
         Drawers.showResyncToast(sourceFile);
       } catch (err) {
@@ -2594,7 +2627,7 @@ export class NipPopEditDrawer extends BaseDrawerController {
 
 // =============================================================================
 // SUBCHILD CLASS 8: NipPopDeleteModal
-// Handles deleting a Barangay row's raw data in MARAWI POP 2024 (#modal-nip-pop-delete)
+// Handles archiving a Barangay row's raw data (#modal-nip-pop-delete)
 // while preserving any detected Excel formulas
 // =============================================================================
 export class NipPopDeleteModal {
@@ -2603,9 +2636,10 @@ export class NipPopDeleteModal {
     this.modalEl = null;
     this.activeRow = null;
     this.targetScope = 'all_ages';
+    this.hideTimer = null;
   }
 
-  // START - init: Binds modal close, cancel, backdrop click, and confirm delete button
+  // START - init: Binds modal close, cancel, backdrop click, Escape key, and confirm archive button
   init() {
     this.modalEl = document.getElementById(this.modalId);
     if (!this.modalEl) return;
@@ -2617,10 +2651,31 @@ export class NipPopDeleteModal {
     this.modalEl.addEventListener('click', (e) => {
       if (e.target === this.modalEl) this.hide();
     });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.modalEl?.dataset.modalOpen === 'true') {
+        this.hide();
+      }
+    });
   }
   // END - init
 
-  // START - openForRow: Populates delete confirmation modal with target row details
+  // START - show: Opens the centered archive confirmation modal with smooth scale/opacity enter
+  show() {
+    if (!this.modalEl) return;
+    if (this.hideTimer) {
+      window.clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
+    this.modalEl.classList.remove('hidden');
+    void this.modalEl.offsetWidth;
+    this.modalEl.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('overflow-hidden');
+    this.modalEl.dataset.modalOpen = 'true';
+  }
+  // END - show
+
+  // START - openForRow: Populates archive confirmation modal with target row details
   openForRow(row) {
     if (!row || !this.modalEl) return;
     this.targetScope = 'all_ages';
@@ -2640,12 +2695,11 @@ export class NipPopDeleteModal {
     const feedbackBox = document.getElementById('nip-pop-delete-feedback');
     if (feedbackBox) feedbackBox.classList.add('hidden');
 
-    this.modalEl.classList.remove('hidden');
-    this.modalEl.setAttribute('aria-hidden', 'false');
+    this.show();
   }
   // END - openForRow
 
-  // START - openForUnderOneRow: Reuses delete modal for Under 1 (Babies) rows
+  // START - openForUnderOneRow: Reuses archive modal for Under 1 (Babies) rows
   openForUnderOneRow(row) {
     if (!row || !this.modalEl) return;
     this.targetScope = 'under1';
@@ -2664,22 +2718,31 @@ export class NipPopDeleteModal {
     const feedbackBox = document.getElementById('nip-pop-delete-feedback');
     if (feedbackBox) feedbackBox.classList.add('hidden');
 
-    this.modalEl.classList.remove('hidden');
-    this.modalEl.setAttribute('aria-hidden', 'false');
+    this.show();
   }
   // END - openForUnderOneRow
 
-  // START - hide: Closes the delete confirmation modal
+  // START - hide: Closes the archive confirmation modal
   hide() {
     if (!this.modalEl) return;
-    this.modalEl.classList.add('hidden');
+    this.modalEl.dataset.modalOpen = 'false';
     this.modalEl.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('[data-cho-nip-drawer][data-drawer-open="true"]')) {
+      document.body.classList.remove('overflow-hidden');
+    }
+    this.hideTimer = window.setTimeout(() => {
+      if (this.modalEl && this.modalEl.dataset.modalOpen !== 'true') {
+        this.modalEl.classList.add('hidden');
+      }
+    }, 200);
   }
   // END - hide
 
-  // START - handleDelete: Instantly removes row from table & updates cache, then persists Excel deletion in background before showing toasts
+  // START - handleDelete: Instantly removes row from scoped cache & table, then persists archive mutation
   async handleDelete() {
-    const cachedPop = Storage.nipPopulationCache?.get?.();
+    const isRegional = document.getElementById('cho-nip-population-main-container')?.dataset?.popScope === 'regional';
+    const popCacheApi = isRegional ? Storage.nipRegionalPopulationCache : Storage.nipPopulationCache;
+    const cachedPop = popCacheApi?.get?.();
     const sourceFile = cachedPop?.source_file || Storage.nipWorkbooks?.getActiveWorkbook?.() || 'MARAWI NIP DATA - UPGRADED.xlsx';
 
     const rowIndex = Number(document.getElementById('nip-pop-delete-row-index')?.value || 0);
@@ -2688,7 +2751,6 @@ export class NipPopDeleteModal {
     const barangayName = this.activeRow?.barangay || 'Barangay';
 
     if (this.targetScope === 'under1') {
-      const isRegional = document.getElementById('cho-nip-population-main-container')?.dataset?.popScope === 'regional';
       const u1CacheApi = isRegional ? Storage.nipRegionalUnderOneCache : Storage.nipUnderOnePopulationCache;
       const currentU1 = u1CacheApi?.get?.();
       this.hide();
@@ -2707,7 +2769,7 @@ export class NipPopDeleteModal {
         window.CHO?.Tables?.marawiUnderOnePopulation?.loadFromStorage?.();
       }
       if (typeof Notifications.success === 'function') {
-        Notifications.success(`Archived "${barangayName}" from Under 1 (Babies) registry.`);
+        Notifications.success(`Archived "${barangayName}" from ${isRegional ? 'Regional' : 'Local'} Under 1 (Babies) registry.`);
       }
       ActivityLogger.log({
         action: 'Archived',
@@ -2725,25 +2787,24 @@ export class NipPopDeleteModal {
       barangay: barangayName
     };
 
-    // Snapshot cache for rollback if background Excel mutation fails
+    // Snapshot scoped cache for rollback if background mutation fails
     const previousCacheSnapshot = cachedPop ? JSON.parse(JSON.stringify(cachedPop)) : null;
 
-    // 1. Instant UI update: close modal, remove row from table & cache immediately
+    // 1. Instant UI update: close modal, remove row from scoped cache & table immediately
     this.hide();
 
     if (cachedPop && Array.isArray(cachedPop.rows)) {
-      const deletedRow = cachedPop.rows.find((r) => r.row_index === rowIndex || r.excel_row === excelRow);
       cachedPop.rows = cachedPop.rows.filter((r) => r.row_index !== rowIndex && r.excel_row !== excelRow);
       cachedPop.rows.forEach((r, idx) => {
         r.row_index = idx + 1;
       });
-
-      if (deletedRow && cachedPop.citySummary) {
-        cachedPop.citySummary.totalPop = Math.max(0, (cachedPop.citySummary.totalPop || 0) - (deletedRow.total_pop || 0));
-        cachedPop.citySummary.householdPop = Math.max(0, (cachedPop.citySummary.householdPop || 0) - (deletedRow.household_pop || 0));
-        cachedPop.citySummary.households = Math.max(0, (cachedPop.citySummary.households || 0) - (deletedRow.households || 0));
-      }
-      Storage.nipPopulationCache?.save(cachedPop);
+      cachedPop.meta = { ...(cachedPop.meta || {}), totalRows: cachedPop.rows.length };
+      cachedPop.citySummary = {
+        totalPop: cachedPop.rows.reduce((sum, r) => sum + Number(r.nip_pop || r.total_pop || 0), 0),
+        householdPop: cachedPop.rows.reduce((sum, r) => sum + Number(r.nip_target || 0), 0),
+        households: cachedPop.rows.reduce((sum, r) => sum + Number(r.nip_pop || r.total_pop || 0), 0)
+      };
+      popCacheApi?.save?.(cachedPop);
     }
 
     if (window.CHO?.Tables?.marawiPopulation) {
@@ -2754,7 +2815,7 @@ export class NipPopDeleteModal {
     try {
       const res = await Api.post('/api/v1/nip/population/delete', payload);
       if (!res || !res.success) {
-        throw new Error(res?.message || 'Failed to delete row data from Excel.');
+        throw new Error(res?.message || 'Could not archive barangay data.');
       }
 
       if (typeof Notifications.success === 'function') {
@@ -2763,8 +2824,8 @@ export class NipPopDeleteModal {
       ActivityLogger.log({
         action: 'Archived',
         target: `${barangayName} (Excel Row ${excelRow})`,
-        where: 'NIP Population (Local — All Ages)',
-        module: 'NIP Population'
+        where: isRegional ? 'NIP Regional (All Ages)' : 'NIP Population (Local — All Ages)',
+        module: isRegional ? 'NIP Regional' : 'NIP Population'
       });
 
       Storage.nipResyncState?.setPending(sourceFile);
@@ -2775,13 +2836,13 @@ export class NipPopDeleteModal {
     } catch (err) {
       // Rollback optimistic removal on failure
       if (previousCacheSnapshot) {
-        Storage.nipPopulationCache?.save(previousCacheSnapshot);
+        popCacheApi?.save?.(previousCacheSnapshot);
         if (window.CHO?.Tables?.marawiPopulation) {
           window.CHO.Tables.marawiPopulation.loadFromStorage();
         }
       }
       if (typeof Notifications.error === 'function') {
-        Notifications.error(err.message || 'Could not delete row data from Excel.');
+        Notifications.error(err.message || 'Could not archive barangay data.');
       }
     }
   }
@@ -2807,24 +2868,44 @@ export class TclInfantDrawer extends BaseDrawerController {
   }
   // END - init
 
-  // START - bindRowClicks: Opens #drawer-tcl-infant2 when clicking a table row (excluding action buttons)
+  // START - bindRowClicks: Opens #drawer-tcl-infant2 when clicking a table row or mobile EMR roster item (excluding action buttons)
   bindRowClicks() {
     const tbody = document.getElementById('cho-nip-pop-tbody2');
-    if (!tbody || tbody.dataset.tclRowBound === '1') return;
+    if (tbody && tbody.dataset.tclRowBound !== '1') {
+      tbody.dataset.tclRowBound = '1';
+      tbody.addEventListener('click', (e) => {
+        if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
+        const row = e.target.closest('tr[data-tcl-record]');
+        if (!row) return;
 
-    tbody.dataset.tclRowBound = '1';
-    tbody.addEventListener('click', (e) => {
-      if (e.target.closest('td[data-col-key="actions"], button, a, input, select')) return;
-      const row = e.target.closest('tr[data-tcl-record]');
-      if (!row) return;
+        try {
+          const record = JSON.parse(row.dataset.tclRecord || '{}');
+          this.openWithRecord(record);
+        } catch (err) {
+          console.warn('[TclInfantDrawer] Failed to parse row record:', err);
+        }
+      });
+    }
 
-      try {
-        const record = JSON.parse(row.dataset.tclRecord || '{}');
-        this.openWithRecord(record);
-      } catch (err) {
-        console.warn('[TclInfantDrawer] Failed to parse row record:', err);
-      }
-    });
+    const mobileRoster = document.getElementById('cho-nip-pop-mobile-roster2');
+    if (mobileRoster && mobileRoster.dataset.tclMobileRowBound !== '1') {
+      mobileRoster.dataset.tclMobileRowBound = '1';
+      mobileRoster.addEventListener('click', (e) => {
+        if (e.target.closest('button, a, input, select')) return;
+        const item = e.target.closest('[data-tcl-mobile-row-id]');
+        if (!item) return;
+        const rowId = item.dataset.tclMobileRowId;
+        const tr = document.querySelector(`#cho-nip-pop-tbody2 tr[data-row-id="${CSS.escape(rowId || '')}"]`);
+        if (!tr) return;
+
+        try {
+          const record = JSON.parse(tr.dataset.tclRecord || '{}');
+          this.openWithRecord(record);
+        } catch (err) {
+          console.warn('[TclInfantDrawer] Failed to parse mobile roster record:', err);
+        }
+      });
+    }
   }
   // END - bindRowClicks
 
@@ -2934,7 +3015,11 @@ export class TclInfantDrawer extends BaseDrawerController {
     const barEl = document.getElementById('tcl-overview-progress-bar2');
     const notesEl = document.getElementById('tcl-overview-notes-text2');
     if (countEl) countEl.textContent = `${completed} / ${total} Doses (${pct}%)`;
-    if (barEl) barEl.style.width = `${pct}%`;
+    if (barEl) {
+      barEl.style.width = '100%';
+      barEl.style.transformOrigin = 'left center';
+      barEl.style.transform = `scaleX(${Math.max(0, Math.min(1, completed / total)).toFixed(4)})`;
+    }
     this.renderNotesBox(notesEl, record.overview_note);
   }
   // END - hydrateOverview
@@ -3267,7 +3352,7 @@ function renderTclRowCells(tr, record) {
        <div id="tcl-vax-tooltip-${id}-2" role="tooltip" class="absolute z-30 invisible inline-block px-3 py-1.5 text-xs font-semibold text-white transition-opacity duration-200 bg-slate-900 rounded-lg shadow-sm opacity-0 tooltip">${vaxFmt}<div class="tooltip-arrow" data-popper-arrow></div></div>`
     : `<span id="tcl-vax-date-${id}-2" class="text-xs font-medium text-slate-400">&mdash;</span>`;
 
-  tr.className = 'group hover:bg-sky-100 hover:shadow-sm transition-all duration-150 cursor-pointer';
+  tr.className = 'group hover:bg-sky-100 cursor-pointer transition-colors duration-150';
   tr.dataset.rowId = String(id);
   tr.dataset.barangay = record.barangay || '';
   tr.dataset.bcg = bcg;
@@ -3435,6 +3520,22 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
     this.setSexDropdown = bindSexDropdown('tcl-edit-sex-btn', 'tcl-edit-sex-dropdown', 'tcl-edit-sex-display', 'tcl-edit-sex');
     bindVaccineDateSync('tcl-edit');
 
+    const archiveTclRow = (tr) => {
+      if (!tr) return;
+      const parsed = JSON.parse(tr.dataset.tclRecord || '{}');
+      const rowId = parsed.id || tr.dataset.rowId;
+      tr.remove();
+      window.CHO_TCL_REFRESH_TABLE2?.();
+      Storage.offlineSync?.deleteTclRecord(rowId).catch(() => { });
+      ActivityLogger.log({
+        action: 'Archived',
+        target: `Newborn Record #${rowId} (${parsed.child || 'Child'})`,
+        where: `NIP Newborns (${parsed.barangay || 'TCL'})`,
+        module: 'NIP Newborns'
+      });
+      Notifications.success?.(`Archived "${parsed.child || 'Newborn record'}".`);
+    };
+
     const tbody = document.getElementById('cho-nip-pop-tbody2');
     if (tbody && tbody.dataset.tclEditBound !== '1') {
       tbody.dataset.tclEditBound = '1';
@@ -3449,21 +3550,27 @@ export class NipPopEditDrawer2 extends BaseDrawerController {
         const delBtn = e.target.closest('[id^="tcl-btn-delete-"]');
         if (delBtn) {
           e.stopPropagation();
-          const tr = delBtn.closest('tr');
-          if (tr) {
-            const parsed = JSON.parse(tr.dataset.tclRecord || '{}');
-            const rowId = parsed.id || tr.dataset.rowId;
-            tr.remove();
-            window.CHO_TCL_REFRESH_TABLE2?.();
-            Storage.offlineSync?.deleteTclRecord(rowId).catch(() => { });
-            ActivityLogger.log({
-              action: 'Archived',
-              target: `Newborn Record #${rowId} (${parsed.child || 'Child'})`,
-              where: `NIP Newborns (${parsed.barangay || 'TCL'})`,
-              module: 'NIP Newborns'
-            });
-            Notifications.success?.(`Archived "${parsed.child || 'Newborn record'}".`);
-          }
+          archiveTclRow(delBtn.closest('tr'));
+        }
+      });
+    }
+
+    const mobileRoster = document.getElementById('cho-nip-pop-mobile-roster2');
+    if (mobileRoster && mobileRoster.dataset.tclMobileEditBound !== '1') {
+      mobileRoster.dataset.tclMobileEditBound = '1';
+      mobileRoster.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-tcl-mobile-edit]');
+        if (editBtn) {
+          e.stopPropagation();
+          const tr = document.querySelector(`#cho-nip-pop-tbody2 tr[data-row-id="${CSS.escape(editBtn.dataset.tclMobileEdit || '')}"]`);
+          if (tr) this.openForRow(tr);
+          return;
+        }
+        const delBtn = e.target.closest('[data-tcl-mobile-delete]');
+        if (delBtn) {
+          e.stopPropagation();
+          const tr = document.querySelector(`#cho-nip-pop-tbody2 tr[data-row-id="${CSS.escape(delBtn.dataset.tclMobileDelete || '')}"]`);
+          archiveTclRow(tr);
         }
       });
     }
@@ -3776,7 +3883,7 @@ export class OfflineSyncMonitor {
     const toast = document.createElement('div');
     toast.id = 'cho-nip-offline-toast';
     toast.setAttribute('role', 'banner');
-    toast.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-4xl px-4 py-2 text-white bg-rose-600 border-2 border-rose-700 rounded-xl shadow-lg opacity-60 hover:opacity-100 transition-all duration-200';
+    toast.className = 'fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:bottom-4 left-1/2 -translate-x-1/2 z-[50] w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl px-4 py-2 text-white bg-rose-600 border-2 border-rose-700 rounded-xl shadow-lg opacity-85 sm:opacity-60 hover:opacity-100 transition-opacity duration-200';
     toast.innerHTML = `
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -4289,15 +4396,23 @@ export class NipTallyLocalPopComparator {
 
     if (allPop > 0) {
       const rawPct = (drawerTotalDoses / allPop) * 100;
-      const clampedWidth = Math.min(100, Math.max(0, rawPct));
+      const clampedRatio = Math.min(1, Math.max(0, rawPct / 100));
       const remaining = Math.max(0, allPop - drawerTotalDoses);
       if (deltaEl) deltaEl.textContent = `${drawerTotalDoses.toLocaleString()} FIC / ${allPop.toLocaleString()}`;
-      if (barEl) barEl.style.width = `${Math.round(clampedWidth)}%`;
+      if (barEl) {
+        barEl.style.width = '100%';
+        barEl.style.transformOrigin = 'left center';
+        barEl.style.transform = `scaleX(${clampedRatio.toFixed(4)})`;
+      }
       if (pctEl) pctEl.textContent = `${Math.round(rawPct)}% FIC of local population`;
       if (remEl) remEl.textContent = remaining > 0 ? `${remaining.toLocaleString()} pending` : 'Target reached';
     } else {
       if (deltaEl) deltaEl.textContent = `${drawerTotalDoses.toLocaleString()} FIC / —`;
-      if (barEl) barEl.style.width = '0%';
+      if (barEl) {
+        barEl.style.width = '100%';
+        barEl.style.transformOrigin = 'left center';
+        barEl.style.transform = 'scaleX(0)';
+      }
       if (pctEl) pctEl.textContent = 'No local population match';
       if (remEl) remEl.textContent = '— pending';
     }
@@ -4497,7 +4612,7 @@ export class NipTallyAntigenCarousel {
         <button type="button"
                 data-slide-idx="${idx}"
                 aria-pressed="${idx === 0 ? 'true' : 'false'}"
-                class="nip-tally-antigen-slide shrink-0 snap-start w-[178px] sm:w-[192px] text-left relative overflow-hidden p-3 rounded-xl border text-white shadow-xs cursor-pointer transition-all ${colorCls} ${idx === 0 ? 'ring-2 ring-inset ring-white/60' : ''}">
+                class="nip-tally-antigen-slide shrink-0 snap-start w-[178px] sm:w-[192px] text-left relative overflow-hidden p-3 rounded-xl border text-white shadow-xs cursor-pointer transition-[border-color,box-shadow,transform] duration-150 cho-pressable ${colorCls} ${idx === 0 ? 'ring-2 ring-inset ring-white/60' : ''}">
           <svg class="absolute -right-2 -bottom-2 w-14 h-14 text-[#e5e5e0]/30 pointer-events-none transform -rotate-6" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M13 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM14 15a4 4 0 0 0-8 0v3h8v-3ZM6 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM16 18v-3a5.972 5.972 0 0 0-.75-2.906A3.005 3.005 0 0 1 19 15v3h-3ZM4.75 12.094A5.973 5.973 0 0 0 4 15v3H1v-3a3 3 0 0 1 3.75-2.906Z"/>
           </svg>
@@ -4756,7 +4871,7 @@ export const Drawers = {
     const toast = document.createElement('div');
     toast.id = 'cho-nip-resync-toast';
     toast.setAttribute('role', 'banner');
-    toast.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-4xl px-4 py-3 text-slate-700 bg-white border border-slate-200 rounded-xl shadow-xl transition-all';
+    toast.className = 'fixed top-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:top-4 left-1/2 -translate-x-1/2 z-[50] w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl px-4 py-3 text-slate-700 bg-white dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl transition-opacity duration-200';
     toast.innerHTML = `
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">

@@ -14,15 +14,15 @@ require BASE_PATH . '/frontend/layouts/head.php';
 require BASE_PATH . '/frontend/layouts/sidebar.php';
 ?>
 
-<div id="cho-nip-population-main-container2" class="p-4 sm:ml-72 transition-all space-y-6">
+<div id="cho-nip-population-main-container2" class="px-3.5 pt-3.5 pb-[calc(9.75rem+env(safe-area-inset-bottom,0px))] sm:p-4 sm:pb-6 sm:ml-72 transition-[margin] duration-200 space-y-4 sm:space-y-6">
 
     <!-- TOP HEADER -->
-    <div id="cho-nip-population-header2" class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+    <div id="cho-nip-population-header2" class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2.5 sm:gap-2">
         <div>
-            <h1 id="cho-nip-population-title2" class="text-lg sm:text-2xl font-black font-heading tracking-tight text-cho-blue-900">
+            <h1 id="cho-nip-population-title2" class="text-[17px] leading-snug sm:text-2xl font-black font-heading tracking-tight text-[#0b2a5b] dark:text-sky-300 sm:text-cho-blue-900">
                 TARGET CLIENT LIST FOR CHILD HEALTH CARE NEWBORN AND INFANTS AGE 0-12 MONTHS OLD
             </h1>
-            <p id="cho-nip-population-subtitle2" data-i18n="nip.newborns.subtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+            <p id="cho-nip-population-subtitle2" data-i18n="nip.newborns.subtitle" class="text-[11.5px] sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 Child Health Care &bull; Newborn &amp; Infants (0&ndash;12 Months) Client Registry
             </p>
         </div>
@@ -32,7 +32,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     data-cho-drawer-target="drawer-nip-pop-add2"
                     data-drawer-placement="right"
                     aria-controls="drawer-nip-pop-add2"
-                    class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 active:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 rounded-xl shadow-xs transition-all cursor-pointer">
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-[#0c2854] hover:bg-[#091e40] sm:bg-cho-blue-900 sm:hover:bg-cho-blue-950 active:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 rounded-full sm:rounded-xl shadow-xs transition-colors cursor-pointer cho-pressable">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -41,43 +41,43 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
         </div>
     </div>
 
-    <!-- COMPACT SUMMARY STATS (Copied from NIP Dashboard #cho-nip-stats-grid) -->
-    <div id="cho-nip-pop-stats-grid2" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <!-- COMPACT SUMMARY STATS -->
+    <div id="cho-nip-pop-stats-grid2" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
 
-        <!-- Card 1: Barangay Records (Blue Theme with Integrated Background Photo) -->
-        <div id="cho-nip-pop-stat-records2" class="group relative overflow-hidden rounded-none p-5 bg-[#005bf8] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
+        <!-- Card 1: Fully Completed -->
+        <div id="cho-nip-pop-stat-records2" class="cho-kpi-card cho-kpi-blue group relative overflow-hidden rounded-[18px] sm:rounded-none p-3.5 sm:p-5 bg-[#005bf8] text-white shadow-xs cursor-default">
             <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip1.webp') ?>"
                  alt="Barangays Population"
-                 class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 group-hover:brightness-105 transition-all duration-500 ease-out pointer-events-none" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-[4]"></div>
-            <svg class="absolute right-2 bottom-1.5 w-24 h-24 text-slate-300/60 group-hover:text-white/75 pointer-events-none transform -rotate-6 group-hover:scale-110 group-hover:rotate-0 transition-all duration-500 ease-out z-[5]" fill="currentColor" viewBox="0 0 511.117 511.117" aria-hidden="true">
+                 class="absolute inset-0 w-full h-full object-cover object-center opacity-25 sm:opacity-45 mix-blend-luminosity sm:mix-blend-overlay pointer-events-none" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 transition-opacity duration-200 pointer-events-none z-[4]"></div>
+            <svg class="hidden sm:block absolute right-2 bottom-1.5 w-24 h-24 text-slate-300/60 pointer-events-none transform -rotate-6 z-[5]" fill="currentColor" viewBox="0 0 511.117 511.117" aria-hidden="true">
                 <g transform="translate(1 1)">
                     <path d="M507.469,64.324L444.793,1.648c-3.531-3.531-8.828-3.531-12.359,0c-3.531,3.531-3.531,8.828,0,12.359l6.179,6.179l-56.938,56.938l-31.338-31.338c-3.531-3.531-8.828-3.531-12.359,0l-24.717,24.717c-1.766,1.766-2.648,3.531-2.648,6.179c0,2.648,0.883,4.414,2.648,6.179l6.647,6.595l-49.902,49.902l-118.29,118.29c-18.354,19.152-20.112,48.402-5.282,68.841L127,345.924c-0.934,0.934-1.613,1.872-2.053,2.936l-24.43,24.43c-7.685,7.685-9.282,18.685-4.803,27.754L1.648,495.11c-3.531,3.531-3.531,8.828,0,12.359c1.766,1.766,3.531,2.648,6.179,2.648c2.648,0,4.414-0.883,6.179-2.648l93.421-93.421c3.938,2.707,8.664,4.262,13.393,4.262c7.062,0,12.359-2.648,16.772-7.945l26.483-26.483c0.934-0.934,1.613-1.872,2.053-2.936l17.283-17.283c8.671,6.407,19.113,9.626,30.098,9.626c14.124,0,27.366-5.297,37.959-15.89l118.29-118.29l50.293-50.293l6.203,6.155c1.766,1.766,3.531,2.648,6.179,2.648c1.766,0,4.414-0.883,5.297-2.648l24.717-24.717c1.766-1.766,2.648-3.531,2.648-6.179c0-2.648-0.883-4.414-2.648-6.179l-31.338-31.338l56.938-56.938l7.062,7.062c1.766,1.766,3.531,2.648,6.179,2.648c1.766,0,4.414-0.883,6.179-2.648C511,73.152,511,67.855,507.469,64.324z M288.545,145.538l44.138-43.255l12.8,12.8l-43.697,43.697L288.545,145.538z M313.262,170.255l43.697-43.697l24.717,24.717l-43.697,43.697L313.262,170.255z M157.897,338.862l12.359,12.359l-12.359,12.359l-12.359-12.359L157.897,338.862z M125.234,398.007c-1.766,2.648-6.179,2.648-8.828,0l-3.531-3.531c-2.648-1.766-2.648-6.179,0-8.828l20.303-20.303l12.359,12.359L125.234,398.007z M238.228,344.159c-6.179,7.062-15.007,10.593-24.717,10.593c-8.828,0-17.655-3.531-24.717-10.593l-24.717-24.717c-14.124-13.241-14.124-35.31,0-49.434l24.717-24.717l24.717,24.717c1.766,1.766,3.531,2.648,6.179,2.648c2.648,0,5.297-0.883,6.179-2.648c3.531-3.531,3.531-8.828,0-12.359l-24.717-24.717l18.979-18.979l25.159,25.159c1.766,1.766,3.531,2.648,6.179,2.648c1.766,0,4.414-0.883,6.179-2.648c3.531-3.531,3.531-8.828,0-12.359l-25.159-25.159l18.538-18.538l25.159,25.159c1.766,1.766,3.531,2.648,6.179,2.648c2.648,0,4.414-0.883,6.179-2.648c3.531-3.531,3.531-8.828,0-12.359l-25.159-25.159l12.8-12.8l19.421,19.421l37.076,37.076l17.655,17.655L238.228,344.159z M363.579,220.572l-12.359-12.359l43.697-43.697l12.8,12.8L363.579,220.572z M432.434,176.435l-6.178-6.178c0,0,0-0.001-0.001-0.001l-24.716-24.716c0,0-0.001-0.001-0.001-0.001l-37.076-37.076c0,0-0.001,0-0.001-0.001l-31.778-31.779l12.359-12.359l30.897,30.897l37.959,37.959l30.897,30.897L432.434,176.435z M419.193,113.759l-24.717-24.717l56.497-55.614l24.717,24.717L419.193,113.759z"/>
                 </g>
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span data-i18n="nip.newborns.fullyCompleted" class="text-[11px] font-bold uppercase tracking-wider text-white/90">Fully Completed</span>
-                    <span class="text-xs font-black tracking-widest text-white/60">01</span>
+                    <span data-i18n="nip.newborns.fullyCompleted" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/95 sm:text-white/90 truncate">Fully Completed</span>
+                    <span class="hidden sm:inline text-xs font-black tracking-widest text-white/60">01</span>
                 </div>
-                <div id="cho-nip-pop-stat-records-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
-                    <div role="status" class="animate-pulse py-1.5"><div class="h-8 bg-white/30 rounded-md w-20"></div><span class="sr-only">Loading...</span></div>
+                <div id="cho-nip-pop-stat-records-val2" class="font-money text-[24px] leading-none sm:text-4xl font-black text-white tracking-tight mt-2 sm:mt-1">
+                    <div role="status" class="animate-pulse py-1.5"><div class="h-7 sm:h-8 bg-white/30 rounded-md w-16 sm:w-20"></div><span class="sr-only">Loading...</span></div>
                 </div>
-                <div class="w-full border-t border-white/20 my-2.5"></div>
+                <div class="w-full border-t border-white/25 sm:border-white/20 my-2 sm:my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">100% All Doses Injected</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>✓</span> Fully Immunized</span>
+                    <span class="text-[10.5px] sm:text-[11px] font-medium text-white/90 sm:text-white/80 truncate">100% All Doses Injected</span>
+                    <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>✓</span> Fully Immunized</span>
                 </div>
             </div>
         </div>
 
-        <!-- Card 2: City Total Pop 2024 - C4 (Orange Theme with Integrated Background Photo) -->
-        <div id="cho-nip-pop-stat-total2" class="group relative overflow-hidden rounded-none p-5 bg-[#e66a00] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
+        <!-- Card 2: Total Male Infants -->
+        <div id="cho-nip-pop-stat-total2" class="cho-kpi-card cho-kpi-orange group relative overflow-hidden rounded-[18px] sm:rounded-none p-3.5 sm:p-5 bg-[#e66a00] text-white shadow-xs cursor-default">
             <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip2.webp') ?>"
                  alt="City Total Population"
-                 class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 group-hover:brightness-105 transition-all duration-500 ease-out pointer-events-none" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-[4]"></div>
-            <svg class="absolute right-2 bottom-1.5 w-24 h-24 text-slate-300/60 group-hover:text-white/75 pointer-events-none transform -rotate-6 z-[5] group-hover:scale-110 group-hover:rotate-0 transition-all duration-500 ease-out" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                 class="absolute inset-0 w-full h-full object-cover object-center opacity-25 sm:opacity-45 mix-blend-luminosity sm:mix-blend-overlay pointer-events-none" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 transition-opacity duration-200 pointer-events-none z-[4]"></div>
+            <svg class="hidden sm:block absolute right-2 bottom-1.5 w-24 h-24 text-slate-300/60 pointer-events-none transform -rotate-6 z-[5]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 14a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
                 <path d="M19 5l-5.4 5.4" />
                 <path d="M19 5h-5" />
@@ -85,68 +85,68 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span data-i18n="nip.newborns.totalMaleInfants" class="text-[11px] font-bold uppercase tracking-wider text-white/90">Total Male Infants</span>
-                    <span class="text-xs font-black tracking-widest text-white/60">02</span>
+                    <span data-i18n="nip.newborns.totalMaleInfants" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/95 sm:text-white/90 truncate">Total Male Infants</span>
+                    <span class="hidden sm:inline text-xs font-black tracking-widest text-white/60">02</span>
                 </div>
-                <div id="cho-nip-pop-stat-total-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
-                    <div role="status" class="animate-pulse py-1.5"><div class="h-8 bg-white/30 rounded-md w-28"></div><span class="sr-only">Loading...</span></div>
+                <div id="cho-nip-pop-stat-total-val2" class="font-money text-[24px] leading-none sm:text-4xl font-black text-white tracking-tight mt-2 sm:mt-1">
+                    <div role="status" class="animate-pulse py-1.5"><div class="h-7 sm:h-8 bg-white/30 rounded-md w-16 sm:w-28"></div><span class="sr-only">Loading...</span></div>
                 </div>
-                <div class="w-full border-t border-white/20 my-2.5"></div>
+                <div class="w-full border-t border-white/25 sm:border-white/20 my-2 sm:my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">Male Gender Total</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>♂</span> Male Cohort</span>
+                    <span class="text-[10.5px] sm:text-[11px] font-medium text-white/90 sm:text-white/80 truncate">Male Gender Total</span>
+                    <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>♂</span> Male Cohort</span>
                 </div>
             </div>
         </div>
 
-        <!-- Card 3: Household Population Estimates 2024 - D4 (Emerald Theme with Integrated Background Photo) -->
-        <div id="cho-nip-pop-stat-households2" class="group relative overflow-hidden rounded-none p-5 bg-[#007a64] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
+        <!-- Card 3: Total Female Infants -->
+        <div id="cho-nip-pop-stat-households2" class="cho-kpi-card cho-kpi-green group relative overflow-hidden rounded-[18px] sm:rounded-none p-3.5 sm:p-5 bg-[#007a64] text-white shadow-xs cursor-default">
             <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip3.webp') ?>"
                  alt="Household Population Estimates"
-                 class="absolute inset-0 w-full h-full object-cover object-[center_20%] opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 group-hover:brightness-105 transition-all duration-500 ease-out pointer-events-none" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-[4]"></div>
-            <svg class="absolute right-2 bottom-2 w-24 h-24 text-slate-300/60 group-hover:text-white/75 pointer-events-none transform -rotate-6 z-[5] group-hover:scale-110 group-hover:rotate-0 transition-all duration-500 ease-out" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                 class="absolute inset-0 w-full h-full object-cover object-[center_20%] opacity-25 sm:opacity-45 mix-blend-luminosity sm:mix-blend-overlay pointer-events-none" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 transition-opacity duration-200 pointer-events-none z-[4]"></div>
+            <svg class="hidden sm:block absolute right-2 bottom-2 w-24 h-24 text-slate-300/60 pointer-events-none transform -rotate-6 z-[5]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7 9a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
                 <path d="M12 14v7" />
                 <path d="M9 18h6" />
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span data-i18n="nip.newborns.totalFemaleInfants" class="text-[11px] font-bold uppercase tracking-wider text-white/90 truncate pr-2">Total Female Infants</span>
-                    <span class="text-xs font-black tracking-widest text-white/60 shrink-0">03</span>
+                    <span data-i18n="nip.newborns.totalFemaleInfants" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/95 sm:text-white/90 truncate pr-1 sm:pr-2">Total Female Infants</span>
+                    <span class="hidden sm:inline text-xs font-black tracking-widest text-white/60 shrink-0">03</span>
                 </div>
-                <div id="cho-nip-pop-stat-households-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
-                    <div role="status" class="animate-pulse py-1.5"><div class="h-8 bg-white/30 rounded-md w-28"></div><span class="sr-only">Loading...</span></div>
+                <div id="cho-nip-pop-stat-households-val2" class="font-money text-[24px] leading-none sm:text-4xl font-black text-white tracking-tight mt-2 sm:mt-1">
+                    <div role="status" class="animate-pulse py-1.5"><div class="h-7 sm:h-8 bg-white/30 rounded-md w-16 sm:w-28"></div><span class="sr-only">Loading...</span></div>
                 </div>
-                <div class="w-full border-t border-white/20 my-2.5"></div>
+                <div class="w-full border-t border-white/25 sm:border-white/20 my-2 sm:my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">Female Gender Total</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>♀</span> Female Cohort</span>
+                    <span class="text-[10.5px] sm:text-[11px] font-medium text-white/90 sm:text-white/80 truncate">Female Gender Total</span>
+                    <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>♀</span> Female Cohort</span>
                 </div>
             </div>
         </div>
 
-        <!-- Card 4: Number of Households Estimates 2024 - E4 (Crimson Theme with Integrated Background Photo) -->
-        <div id="cho-nip-pop-stat-target2" class="group relative overflow-hidden rounded-none p-5 bg-[#c00030] text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-xl cursor-default">
+        <!-- Card 4: Not Yet Completed -->
+        <div id="cho-nip-pop-stat-target2" class="cho-kpi-card cho-kpi-crimson group relative overflow-hidden rounded-[18px] sm:rounded-none p-3.5 sm:p-5 bg-[#c00030] text-white shadow-xs cursor-default">
             <img loading="lazy" decoding="async" src="<?= asset('images/nip/nip4.webp') ?>"
                  alt="Number of Households Estimates 2024"
-                 class="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-overlay group-hover:opacity-75 group-hover:mix-blend-normal group-hover:scale-105 group-hover:brightness-105 transition-all duration-500 ease-out pointer-events-none" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-[4]"></div>
-            <svg class="absolute right-2 bottom-1.5 w-24 h-24 text-slate-300/60 group-hover:text-white/75 pointer-events-none transform -rotate-6 z-[5] group-hover:scale-110 group-hover:rotate-0 transition-all duration-500 ease-out" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                 class="absolute inset-0 w-full h-full object-cover object-center opacity-25 sm:opacity-45 mix-blend-luminosity sm:mix-blend-overlay pointer-events-none" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent opacity-0 transition-opacity duration-200 pointer-events-none z-[4]"></div>
+            <svg class="hidden sm:block absolute right-2 bottom-1.5 w-24 h-24 text-slate-300/60 pointer-events-none transform -rotate-6 z-[5]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M20 9L9.50038 19.5C8.11966 20.8807 5.88109 20.8807 4.50038 19.5C3.11967 18.1193 3.11967 15.8807 4.50038 14.5L15 4M14.0004 3L21.0004 10M7 12H17" />
             </svg>
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
-                    <span data-i18n="nip.newborns.notYetCompleted" class="text-[11px] font-bold uppercase tracking-wider text-white/90 truncate pr-2">Not Yet Completed</span>
-                    <span class="text-xs font-black tracking-widest text-white/60 shrink-0">04</span>
+                    <span data-i18n="nip.newborns.notYetCompleted" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/95 sm:text-white/90 truncate pr-1 sm:pr-2">Not Yet Completed</span>
+                    <span class="hidden sm:inline text-xs font-black tracking-widest text-white/60 shrink-0">04</span>
                 </div>
-                <div id="cho-nip-pop-stat-target-val2" class="font-money text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">
-                    <div role="status" class="animate-pulse py-1.5"><div class="h-8 bg-white/30 rounded-md w-24"></div><span class="sr-only">Loading...</span></div>
+                <div id="cho-nip-pop-stat-target-val2" class="font-money text-[24px] leading-none sm:text-4xl font-black text-white tracking-tight mt-2 sm:mt-1">
+                    <div role="status" class="animate-pulse py-1.5"><div class="h-7 sm:h-8 bg-white/30 rounded-md w-16 sm:w-24"></div><span class="sr-only">Loading...</span></div>
                 </div>
-                <div class="w-full border-t border-white/20 my-2.5"></div>
+                <div class="w-full border-t border-white/25 sm:border-white/20 my-2 sm:my-2.5"></div>
                 <div class="flex items-center justify-between text-xs text-white/90">
-                    <span class="text-[11px] font-medium text-white/80">Pending ≥1 Dose</span>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>⏳</span> <span data-i18n="nip.newborns.needsFollowUp">Needs Follow-up</span></span>
+                    <span class="text-[10.5px] sm:text-[11px] font-medium text-white/90 sm:text-white/80 truncate">Pending ≥1 Dose</span>
+                    <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-white"><span>⏳</span> <span data-i18n="nip.newborns.needsFollowUp">Needs Follow-up</span></span>
                 </div>
             </div>
         </div>
@@ -156,10 +156,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
     <!-- FLOWBITE TABLE CARD: Striped Columns + Hover State + Sortable Head + Wided Search + Filter + Infinite Scroll -->
     <div id="cho-nip-population-table-card2"
          data-sheets-base-url="<?= e(url('/SHEETS/')) ?>"
-         class="relative bg-white border border-slate-200/90 rounded-xl shadow-xs overflow-visible">
+         class="relative bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 sm:border-slate-200/90 rounded-2xl sm:rounded-xl shadow-[0_6px_20px_rgba(11,42,91,0.06)] sm:shadow-xs overflow-visible">
 
         <!-- Table Toolbar: Wided Search + Table Filter + Database Status -->
-        <div id="cho-nip-pop-toolbar2" class="p-4 border-b border-slate-200/90 bg-white rounded-t-xl flex flex-col lg:flex-row lg:items-center gap-3">
+        <div id="cho-nip-pop-toolbar2" class="p-3.5 sm:p-4 border-b border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-t-xl flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3">
             <!-- Wided Table Search -->
             <div class="relative flex-1 min-w-0">
                 <label for="cho-nip-pop-search2" class="sr-only">Search Target Client List</label>
@@ -171,12 +171,12 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 <input type="text"
                        id="cho-nip-pop-search2"
                        data-i18n-placeholder="nip.newborns.searchPlaceholder"
-                       class="block w-full ps-10 pe-9 py-2.5 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 placeholder-slate-400"
+                       class="block w-full ps-10 pe-9 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl sm:rounded-lg focus:ring-cho-blue-600 focus:border-cho-blue-600 placeholder-slate-400"
                        placeholder="Search child name, barangay address, or registration date..." />
                 <button type="button"
                         id="cho-nip-pop-search-clear2"
                         data-i18n-title="nip.common.clearSearch"
-                        class="hidden absolute inset-y-0 end-0 flex items-center pe-3 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        class="hidden absolute inset-y-0 end-0 flex items-center pe-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                         title="Clear search">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -185,22 +185,23 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </div>
 
             <!-- Table Filter, Order & Database Source -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center sm:gap-2.5 shrink-0">
                 <!-- Flowbite Multi-Level Dropdown Filter -->
-                <div class="relative flex items-center">
+                <div class="relative flex items-center min-w-0">
                     <button id="cho-nip-pop-filter2"
                             data-dropdown-toggle="cho-nip-pop-filter-dropdown2"
                             data-dropdown-placement="bottom-start"
                             type="button"
                             aria-label="Filter Records"
-                            class="inline-flex items-center justify-between gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg focus:ring-2 focus:ring-cho-blue-600 focus:border-cho-blue-600 w-full sm:w-52 px-3 py-2.5 cursor-pointer transition-colors">
-                        <span class="inline-flex items-center gap-2 min-w-0">
-                            <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            class="inline-flex items-center justify-between gap-1.5 sm:gap-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold sm:font-medium rounded-xl sm:rounded-lg focus:ring-2 focus:ring-cho-blue-600 focus:border-cho-blue-600 w-full sm:w-52 px-3 py-2.5 min-h-[42px] cursor-pointer transition-colors cho-pressable">
+                        <span class="inline-flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <svg class="w-4 h-4 text-slate-500 dark:text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
                             </svg>
                             <span id="cho-nip-pop-filter-label2" data-i18n="nip.newborns.allInfants" class="truncate">All Infants</span>
+                            <span id="cho-nip-pop-filter-badge2" class="hidden items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-extrabold rounded-full bg-cho-blue-800 dark:bg-sky-500 text-white leading-none shrink-0"></span>
                         </span>
-                        <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
                         </svg>
                     </button>
@@ -324,20 +325,21 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 </div>
 
                 <!-- Flowbite Multi-Level Order & Date/Immunization Filter Dropdown -->
-                <div class="relative flex items-center">
+                <div class="relative flex items-center min-w-0">
                     <button id="cho-nip-pop-order2"
                             data-dropdown-toggle="cho-nip-pop-order-dropdown2"
                             data-dropdown-placement="bottom-start"
                             type="button"
                             aria-label="Order By"
-                            class="inline-flex items-center justify-between gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg focus:ring-2 focus:ring-cho-blue-600 focus:border-cho-blue-600 w-full sm:w-52 px-3 py-2.5 cursor-pointer transition-colors">
-                        <span class="inline-flex items-center gap-2 min-w-0">
-                            <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            class="inline-flex items-center justify-between gap-1.5 sm:gap-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold sm:font-medium rounded-xl sm:rounded-lg focus:ring-2 focus:ring-cho-blue-600 focus:border-cho-blue-600 w-full sm:w-52 px-3 py-2.5 min-h-[42px] cursor-pointer transition-colors cho-pressable">
+                        <span class="inline-flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <svg class="w-4 h-4 text-slate-500 dark:text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
                             </svg>
                             <span id="cho-nip-pop-order-label2" class="truncate">By # (1 &rarr; N)</span>
+                            <span id="cho-nip-pop-order-badge2" class="hidden items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-extrabold rounded-full bg-cho-blue-800 dark:bg-sky-500 text-white leading-none shrink-0"></span>
                         </span>
-                        <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/>
                         </svg>
                     </button>
@@ -413,18 +415,21 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="hidden sm:flex items-center gap-2">
                     <span id="cho-nip-pop-active-workbook-badge2"
-                          class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium rounded-lg px-3 py-2.5 whitespace-nowrap">
+                          class="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium rounded-lg px-3 py-2.5 whitespace-nowrap">
                         <span class="w-2 h-2 rounded-full bg-emerald-500" id="cho-nip-pop-active-dot2"></span>
                         <span id="cho-nip-pop-active-workbook-name2">TCL Database (Mock)</span>
                     </span>
                 </div>
             </div>
+            <!-- Mobile Active Filter Chips (< 640px) -->
+            <div id="cho-nip-pop-active-chips2" class="hidden sm:hidden flex flex-wrap items-center gap-1.5 pt-0.5 lg:basis-full" aria-live="polite"></div>
         </div>
 
-        <!-- Infinite Scrollable Table Wrapper -->
-        <div id="cho-nip-pop-scroll-container2" class="relative overflow-x-auto overflow-y-auto max-h-[62vh] bg-white">
+        <!-- Desktop Infinite Scrollable Table Wrapper (>= 640px) -->
+        <div id="cho-nip-pop-desktop-table2" class="hidden sm:block">
+        <div id="cho-nip-pop-scroll-container2" class="relative overflow-x-auto overflow-y-auto max-h-[58dvh] sm:max-h-[62dvh] bg-white dark:bg-slate-900">
             <table id="cho-nip-pop-table2" class="w-full text-sm text-center text-slate-600">
                 <thead class="text-xs text-white uppercase bg-cho-blue-900 sticky top-0 z-10 border-b border-cho-blue-800">
                     <tr>
@@ -631,7 +636,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                             ],
                         ];
                     ?>
-                    <tr class="group hover:bg-sky-100 hover:shadow-sm transition-all duration-150 cursor-pointer"
+                    <tr class="group hover:bg-sky-100 cursor-pointer transition-colors duration-150"
                         data-row-id="<?= (int) $row['id'] ?>"
                         data-barangay="<?= e($row['barangay']) ?>"
                         data-bcg="<?= e($row['bcg']) ?>"
@@ -786,11 +791,19 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             <!-- Infinite Scroll Sentinel -->
             <div id="cho-nip-pop-scroll-sentinel2" class="h-4 w-full"></div>
         </div>
+        </div>
+
+        <!-- Mobile EMR Patient Roster (< 640px) -->
+        <div id="cho-nip-pop-mobile-wrap2" class="sm:hidden bg-white dark:bg-slate-900">
+            <div id="cho-nip-pop-mobile-list2" class="max-h-[62dvh] overflow-y-auto overscroll-contain">
+                <div id="cho-nip-pop-mobile-roster2" class="divide-y divide-slate-200/80 dark:divide-slate-800"></div>
+            </div>
+        </div>
 
         <!-- Table Footer Status -->
-        <div id="cho-nip-pop-footer2" class="px-4 py-3 border-t border-slate-200/90 bg-slate-50/70 rounded-b-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
-            <span id="cho-nip-pop-count-status2" class="font-medium">Showing 40 of 40 infant records</span>
-            <span id="cho-nip-pop-source-status2" class="text-[11px] text-slate-400">Source: Target Client List (40 Mock Samples)</span>
+        <div id="cho-nip-pop-footer2" class="px-4 pr-16 sm:pr-4 py-3 border-t border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 rounded-b-2xl sm:rounded-b-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span id="cho-nip-pop-count-status2" class="font-medium text-slate-700 dark:text-slate-200">Showing 40 of 40 infant records</span>
+            <span id="cho-nip-pop-source-status2" class="text-[11px] text-slate-400 dark:text-slate-500">Source: Target Client List (40 Mock Samples)</span>
         </div>
     </div>
 
@@ -808,7 +821,10 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             const genderDropdownEl = document.getElementById('cho-nip-pop-gender-dropdown2');
             const immDropdownBtnEl = document.getElementById('cho-nip-pop-imm-dropdown-btn2');
             const immDropdownEl = document.getElementById('cho-nip-pop-imm-dropdown2');
+            const filterBadgeEl = document.getElementById('cho-nip-pop-filter-badge2');
+            const orderBtnEl = document.getElementById('cho-nip-pop-order2');
             const orderLabelEl = document.getElementById('cho-nip-pop-order-label2');
+            const orderBadgeEl = document.getElementById('cho-nip-pop-order-badge2');
             const orderDropdownEl = document.getElementById('cho-nip-pop-order-dropdown2');
             const dateDropdownEl = document.getElementById('cho-nip-pop-date-dropdown2');
             const dateImmEl = document.getElementById('cho-nip-pop-date-imm2');
@@ -816,8 +832,37 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             const dateApplyEl = document.getElementById('cho-nip-pop-date-apply2');
             const dateClearEl = document.getElementById('cho-nip-pop-date-clear2');
             const tbodyEl = document.getElementById('cho-nip-pop-tbody2');
+            const mobileRosterEl = document.getElementById('cho-nip-pop-mobile-roster2');
+            const activeChipsEl = document.getElementById('cho-nip-pop-active-chips2');
+            const mobileFilterSheet = document.getElementById('cho-nip-pop-mobile-filter-sheet2');
+            const mobileBrgySearchEl = document.getElementById('cho-nip-pop-mobile-brgy-search2');
+            const mobileBrgySearchClearEl = document.getElementById('cho-nip-pop-mobile-brgy-search-clear2');
+            const mobileBrgyListEl = document.getElementById('cho-nip-pop-mobile-brgy-list2');
+            const mobileBrgyCountEl = document.getElementById('cho-nip-pop-mobile-brgy-count2');
+            const mobileFilterResetEl = document.getElementById('cho-nip-pop-mobile-filter-reset2');
+            const mobileFilterClearBtnEl = document.getElementById('cho-nip-pop-mobile-filter-clear2');
+            const mobileFilterDoneEl = document.getElementById('cho-nip-pop-mobile-filter-done2');
+            const mobileOrderSheet = document.getElementById('cho-nip-pop-mobile-order-sheet2');
+            const mobileDateImmEl = document.getElementById('cho-nip-pop-mobile-date-imm2');
+            const mobileDateInputEl = document.getElementById('cho-nip-pop-mobile-date-input2');
+            const mobileDateApplyEl = document.getElementById('cho-nip-pop-mobile-date-apply2');
+            const mobileDateClearEl = document.getElementById('cho-nip-pop-mobile-date-clear2');
             const countEl = document.getElementById('cho-nip-pop-count-status2');
             if (!tbodyEl) return;
+
+            const escHtml = (str) => String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+            const getInitials = (name) => {
+                const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+                if (parts.length === 0) return '??';
+                if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+                return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+            };
 
             let activeFilter = 'all';
             let activeBarangay = '';
@@ -908,6 +953,283 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                         renderBarangayList(brgySearchEl?.value || '');
                     });
                 });
+
+                renderMobileBarangayList(mobileBrgySearchEl?.value || '');
+            };
+
+            const renderMobileBarangayList = (query = '') => {
+                if (!mobileBrgyListEl) return;
+                const rows = Array.from(tbodyEl.querySelectorAll('tr'));
+                const counts = new Map();
+                rows.forEach((tr) => {
+                    const b = getRowBarangay(tr).trim();
+                    if (b) counts.set(b, (counts.get(b) || 0) + 1);
+                });
+
+                const q = String(query || '').trim().toLowerCase();
+                const allSorted = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+                const items = allSorted.filter(([name]) => !q || name.toLowerCase().includes(q));
+                if (mobileBrgyCountEl) {
+                    mobileBrgyCountEl.textContent = q ? `${items.length} of ${allSorted.length}` : `${allSorted.length} total`;
+                }
+
+                const checkSvg = '<svg class="w-4 h-4 text-cho-blue-800 dark:text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>';
+                const isAll = activeFilter !== 'barangay' || !activeBarangay;
+
+                const allItem = !q ? `
+                    <li>
+                        <button type="button" data-mobile-tcl-brgy="" role="option" aria-selected="${isAll}"
+                                class="w-full min-h-[44px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-sm transition-colors cursor-pointer cho-pressable ${isAll ? 'bg-cho-blue-50 dark:bg-sky-950/60 text-cho-blue-900 dark:text-sky-200 font-bold' : 'text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800'}">
+                            <span>All Barangays</span>
+                            <span class="inline-flex items-center gap-1.5 shrink-0">
+                                <span class="text-xs font-money text-slate-400">${rows.length}</span>
+                                ${isAll ? checkSvg : ''}
+                            </span>
+                        </button>
+                    </li>
+                ` : '';
+
+                const brgyItems = items.length
+                    ? items.map(([name, cnt]) => {
+                        const selected = activeFilter === 'barangay' && activeBarangay.toLowerCase() === name.toLowerCase();
+                        return `
+                            <li>
+                                <button type="button" data-mobile-tcl-brgy="${escHtml(name)}" role="option" aria-selected="${selected}"
+                                        class="w-full min-h-[44px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-sm transition-colors cursor-pointer cho-pressable ${selected ? 'bg-cho-blue-50 dark:bg-sky-950/60 text-cho-blue-900 dark:text-sky-200 font-bold' : 'text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'}">
+                                    <span class="truncate">${escHtml(name)}</span>
+                                    <span class="inline-flex items-center gap-1.5 shrink-0">
+                                        <span class="text-[11px] font-money px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">${cnt}</span>
+                                        ${selected ? checkSvg : ''}
+                                    </span>
+                                </button>
+                            </li>
+                        `;
+                    }).join('')
+                    : `<li class="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No barangay matches &ldquo;${escHtml(query)}&rdquo;</li>`;
+
+                mobileBrgyListEl.innerHTML = allItem + brgyItems;
+            };
+
+            // START - syncMobileDateImmPills: Syncs hidden immunization input and mobile pill states
+            const syncMobileDateImmPills = (val = 'any') => {
+                const nextVal = val || 'any';
+                if (mobileDateImmEl) mobileDateImmEl.value = nextVal;
+                mobileOrderSheet?.querySelectorAll('[data-mobile-tcl-date-imm]').forEach((pill) => {
+                    const isActive = (pill.dataset.mobileTclDateImm || 'any') === nextVal;
+                    pill.setAttribute('aria-pressed', String(isActive));
+                    pill.className = isActive
+                        ? 'min-h-[34px] px-2.5 py-1 rounded-full text-xs font-bold border border-[#0c2854] dark:border-sky-400 bg-[#0c2854] dark:bg-sky-500 text-white shadow-xs transition-colors cursor-pointer cho-pressable'
+                        : 'min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable';
+                });
+            };
+            // END - syncMobileDateImmPills
+
+            const syncMobileControlsUI = (visibleCount = null) => {
+                const filterLabels = {
+                    all: 'All Infants',
+                    injected: 'BCG Injected',
+                    not_yet: 'BCG Not Yet',
+                    male: 'Male',
+                    female: 'Female'
+                };
+                const filterActive = activeFilter !== 'all' || activeBarangay !== '';
+                const orderActive = activeOrder === 'newest' || activeDateIso !== '';
+
+                if (filterLabelEl) {
+                    if (window.innerWidth < 640) {
+                        filterLabelEl.textContent = 'Filter';
+                    } else if (activeFilter === 'barangay' && activeBarangay) {
+                        filterLabelEl.textContent = `Brgy: ${activeBarangay}`;
+                    } else if (activeFilter === 'male' || activeFilter === 'female') {
+                        filterLabelEl.textContent = `Genders: ${filterLabels[activeFilter]}`;
+                    } else if (activeFilter === 'injected' || activeFilter === 'not_yet') {
+                        filterLabelEl.textContent = `Immunizations: ${activeFilter === 'injected' ? 'INJECTED' : 'NOT YET'}`;
+                    } else {
+                        filterLabelEl.textContent = 'All Infants';
+                    }
+                }
+                if (filterBadgeEl) {
+                    const showBadge = filterActive && window.innerWidth < 640;
+                    filterBadgeEl.textContent = showBadge ? '1' : '';
+                    filterBadgeEl.classList.toggle('hidden', !showBadge);
+                    filterBadgeEl.classList.toggle('inline-flex', showBadge);
+                }
+
+                if (orderLabelEl) {
+                    if (window.innerWidth < 640) {
+                        orderLabelEl.textContent = 'Order';
+                    } else if (activeDateIso) {
+                        const immText = dateImmEl?.options[dateImmEl.selectedIndex]?.text || 'Date';
+                        orderLabelEl.textContent = `${immText}: ${activeDateIso}`;
+                    } else {
+                        orderLabelEl.textContent = activeOrder === 'newest' ? 'Newly Added First' : 'By # (1 → N)';
+                    }
+                }
+                if (orderBadgeEl) {
+                    const orderCount = (activeOrder === 'newest' ? 1 : 0) + (activeDateIso ? 1 : 0);
+                    const showOrderBadge = orderCount > 0 && window.innerWidth < 640;
+                    orderBadgeEl.textContent = showOrderBadge ? String(orderCount) : '';
+                    orderBadgeEl.classList.toggle('hidden', !showOrderBadge);
+                    orderBadgeEl.classList.toggle('inline-flex', showOrderBadge);
+                }
+
+                if (mobileFilterSheet) {
+                    mobileFilterSheet.querySelectorAll('[data-mobile-tcl-filter]').forEach((pill) => {
+                        const val = pill.dataset.mobileTclFilter || 'all';
+                        const isActive = activeFilter === val && (val !== 'all' || !activeBarangay);
+                        pill.setAttribute('aria-pressed', String(isActive));
+                        pill.className = isActive
+                            ? 'min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border border-[#0c2854] dark:border-sky-400 bg-[#0c2854] dark:bg-sky-500 text-white shadow-xs transition-colors cursor-pointer cho-pressable'
+                            : 'min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable';
+                    });
+                }
+
+                if (mobileOrderSheet) {
+                    mobileOrderSheet.querySelectorAll('[data-mobile-tcl-order]').forEach((pill) => {
+                        const isActive = activeOrder === (pill.dataset.mobileTclOrder || 'asc');
+                        pill.setAttribute('aria-pressed', String(isActive));
+                        pill.className = isActive
+                            ? 'min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold border border-[#0c2854] dark:border-sky-400 bg-[#0c2854] dark:bg-sky-500 text-white shadow-xs transition-colors cursor-pointer cho-pressable'
+                            : 'min-h-[38px] px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable';
+                    });
+                    syncMobileDateImmPills(activeDateImm || 'any');
+                    if (mobileDateInputEl) mobileDateInputEl.value = activeDateIso || '';
+                }
+
+                if (activeChipsEl) {
+                    const chips = [];
+                    if (activeFilter === 'barangay' && activeBarangay) {
+                        chips.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cho-blue-50 dark:bg-sky-950/70 border border-cho-blue-200 dark:border-sky-800 text-xs font-bold text-cho-blue-900 dark:text-sky-200 max-w-full"><span class="truncate">Brgy: ${escHtml(activeBarangay)}</span><button type="button" data-tcl-chip-clear="filter" aria-label="Remove barangay filter" class="w-4 h-4 rounded-full inline-flex items-center justify-center hover:bg-cho-blue-200/70 dark:hover:bg-sky-800 cursor-pointer shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button></span>`);
+                    } else if (activeFilter !== 'all') {
+                        chips.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cho-blue-50 dark:bg-sky-950/70 border border-cho-blue-200 dark:border-sky-800 text-xs font-bold text-cho-blue-900 dark:text-sky-200"><span class="truncate">${escHtml(filterLabels[activeFilter] || activeFilter)}</span><button type="button" data-tcl-chip-clear="filter" aria-label="Remove status filter" class="w-4 h-4 rounded-full inline-flex items-center justify-center hover:bg-cho-blue-200/70 dark:hover:bg-sky-800 cursor-pointer shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button></span>`);
+                    }
+                    if (activeOrder === 'newest') {
+                        chips.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200"><span>Newest First</span><button type="button" data-tcl-chip-clear="order" aria-label="Reset sort order" class="w-4 h-4 rounded-full inline-flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button></span>`);
+                    }
+                    if (activeDateIso) {
+                        const immLbl = dateImmEl?.options[dateImmEl.selectedIndex]?.text || 'Date';
+                        chips.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-900 dark:text-amber-200 max-w-full"><span class="truncate">${escHtml(immLbl)}: ${escHtml(activeDateIso)}</span><button type="button" data-tcl-chip-clear="date" aria-label="Remove date filter" class="w-4 h-4 rounded-full inline-flex items-center justify-center hover:bg-amber-200/70 dark:hover:bg-amber-800 cursor-pointer shrink-0"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button></span>`);
+                    }
+                    if (chips.length === 0) {
+                        activeChipsEl.innerHTML = '';
+                        activeChipsEl.classList.add('hidden');
+                    } else {
+                        chips.push(`<button type="button" data-tcl-chip-clear="all" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-cho-blue-900 dark:hover:text-sky-300 underline underline-offset-2 px-1 cursor-pointer">Clear</button>`);
+                        activeChipsEl.innerHTML = chips.join('');
+                        activeChipsEl.classList.remove('hidden');
+                    }
+                }
+
+                if (mobileFilterDoneEl && typeof visibleCount === 'number') {
+                    mobileFilterDoneEl.textContent = visibleCount === 1 ? 'Show 1 Infant' : `Show ${visibleCount} Infants`;
+                }
+            };
+
+            const renderMobileRoster = (visibleRows) => {
+                if (!mobileRosterEl) return;
+                if (!visibleRows.length) {
+                    const hasAnyFilter = activeFilter !== 'all' || activeBarangay !== '' || activeDateIso !== '' || (searchEl?.value || '').trim() !== '';
+                    mobileRosterEl.innerHTML = `
+                        <div class="px-4 py-10 text-center space-y-3">
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">No matching infant records found.</p>
+                            ${hasAnyFilter ? `<button type="button" data-tcl-roster-reset="1" class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer cho-pressable">Reset Filters</button>` : ''}
+                        </div>
+                    `;
+                    return;
+                }
+
+                mobileRosterEl.innerHTML = visibleRows.map((tr) => {
+                    let rec = {};
+                    try {
+                        rec = JSON.parse(tr.dataset.tclRecord || '{}');
+                    } catch {
+                        rec = {};
+                    }
+                    const id = rec.id ?? tr.dataset.rowId ?? '';
+                    const child = rec.child || 'Unnamed Infant';
+                    const brgy = rec.barangay || tr.dataset.barangay || '—';
+                    const age = rec.age || '—';
+                    const sexUpper = String(rec.sex || tr.dataset.sex || 'MALE').toUpperCase();
+                    const isMale = sexUpper === 'MALE';
+                    const regFmt = rec.reg_date_fmt || '—';
+                    const bcgStatus = rec.imm1?.bcg?.status || tr.dataset.bcg || 'NOT YET';
+                    const bcgDate = rec.imm1?.bcg?.date || '';
+                    const isFic = isRecordFullyCompleted(tr);
+
+                    const allDoses = [
+                        rec.imm1?.bcg,
+                        rec.imm1?.hepa,
+                        ...(rec.imm2?.dpt || []),
+                        ...(rec.imm2?.opv || []),
+                        ...(rec.imm2?.pcv || []),
+                        ...(rec.imm2?.ipv || []),
+                        ...(rec.imm2?.mcv1 || []),
+                        ...(rec.imm2?.mcv2 || [])
+                    ].filter(Boolean);
+                    const completed = allDoses.filter((d) => d.status === 'INJECTED').length;
+                    const total = allDoses.length || 15;
+                    const pct = Math.round((completed / total) * 100);
+
+                    const avatarCls = isMale
+                        ? 'bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-200'
+                        : 'bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-200';
+                    const statusBadge = isFic
+                        ? '<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-600 text-white">FIC Complete</span>'
+                        : (bcgStatus === 'INJECTED'
+                            ? '<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">BCG Done</span>'
+                            : '<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300">BCG Pending</span>');
+                    const barColor = isFic || pct >= 80
+                        ? 'bg-emerald-500'
+                        : (pct >= 40 ? 'bg-amber-500' : 'bg-sky-500');
+
+                    return `
+                        <div class="px-3.5 py-3 flex items-start gap-3 active:bg-blue-50/50 dark:active:bg-slate-800/70 transition-colors cursor-pointer"
+                             data-tcl-mobile-row-id="${escHtml(id)}"
+                             role="button"
+                             tabindex="0">
+                            <div class="shrink-0 flex flex-col items-center gap-1 pt-0.5">
+                                <span class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-extrabold ${avatarCls}" aria-hidden="true">${escHtml(getInitials(child))}</span>
+                                <span class="font-money text-[10px] font-bold text-slate-400">#${escHtml(id)}</span>
+                            </div>
+                            <div class="min-w-0 flex-1 space-y-1.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h3 class="text-[14.5px] font-extrabold text-[#0b2a5b] dark:text-white leading-snug truncate">${escHtml(child)}</h3>
+                                    ${statusBadge}
+                                </div>
+                                <p class="text-[11.5px] font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                                    ${escHtml(age)} &middot; ${isMale ? 'Male' : 'Female'} &middot; <span class="font-semibold text-slate-700 dark:text-slate-200">${escHtml(brgy)}</span> &middot; Reg ${escHtml(regFmt)}
+                                </p>
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between gap-2 text-[11px] font-money">
+                                        <span class="font-bold text-slate-700 dark:text-slate-200">${completed}/${total} doses (${pct}%)</span>
+                                        <span class="text-slate-500 dark:text-slate-400 truncate">BCG: ${bcgDate ? escHtml(bcgDate) : 'Not yet'}</span>
+                                    </div>
+                                    <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                        <div class="h-full rounded-full ${barColor}" style="width: ${Math.min(100, pct)}%"></div>
+                                    </div>
+                                </div>
+                                <div class="pt-1 flex items-center justify-between gap-2">
+                                    <span class="text-[10.5px] font-medium text-slate-400 dark:text-slate-500 inline-flex items-center gap-0.5 whitespace-nowrap">
+                                        <span>Vaccine chart</span>
+                                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
+                                    </span>
+                                    <div class="inline-flex items-center gap-1.5 shrink-0">
+                                        <button type="button" data-tcl-mobile-edit="${escHtml(id)}" aria-label="Edit ${escHtml(child)}"
+                                                class="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 text-xs font-bold text-cho-blue-900 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-800 hover:bg-cho-blue-900 hover:text-white rounded-xl cursor-pointer transition-colors cho-pressable">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                            <span>Edit</span>
+                                        </button>
+                                        <button type="button" data-tcl-mobile-delete="${escHtml(id)}" aria-label="Archive ${escHtml(child)}"
+                                                class="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800 hover:bg-amber-600 hover:text-white rounded-xl cursor-pointer transition-colors cho-pressable">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                                            <span>Archive</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
             };
 
             const applyOrder = () => {
@@ -960,7 +1282,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                 const q = (searchEl?.value || '').trim().toLowerCase();
                 if (clearEl) clearEl.classList.toggle('hidden', q.length === 0);
 
-                let visible = 0;
+                let visibleRows = [];
                 rows.forEach((tr) => {
                     const text = tr.textContent.toLowerCase();
                     const bcg = tr.dataset.bcg || '';
@@ -978,10 +1300,13 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
                     const show = matchQuery && matchFilter && matchDate;
                     tr.classList.toggle('hidden', !show);
-                    if (show) visible++;
+                    if (show) visibleRows.push(tr);
                 });
 
+                const visible = visibleRows.length;
                 if (countEl) countEl.textContent = `Showing ${visible} of ${rows.length} infant records`;
+                renderMobileRoster(visibleRows);
+                syncMobileControlsUI(visible);
             };
 
             const hydrateStats = () => {
@@ -1111,7 +1436,184 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             };
 
             renderBarangayList('');
+            applyFilter();
             setTimeout(hydrateStats, 220);
+
+            // Capture-phase mobile intercepts so Flowbite Popper dropdowns never launch on < 640px
+            const resetAllTclFilters = () => {
+                activeFilter = 'all';
+                activeBarangay = '';
+                activeOrder = 'asc';
+                activeDateImm = 'any';
+                activeDateIso = '';
+                if (searchEl) searchEl.value = '';
+                if (brgySearchEl) brgySearchEl.value = '';
+                if (mobileBrgySearchEl) mobileBrgySearchEl.value = '';
+                mobileBrgySearchClearEl?.classList.add('hidden');
+                if (dateImmEl) dateImmEl.value = 'any';
+                if (dateInputEl) dateInputEl.value = '';
+                syncMobileDateImmPills('any');
+                if (mobileDateInputEl) mobileDateInputEl.value = '';
+                applyOrder();
+                applyFilter();
+                hydrateStats();
+                renderBarangayList('');
+            };
+
+            const closeAllDesktopMenus = () => {
+                closeFilterMenus();
+                dateDropdownEl?.classList.add('hidden');
+                orderDropdownEl?.classList.add('hidden');
+            };
+
+            if (filterBtnEl && mobileFilterSheet) {
+                filterBtnEl.addEventListener('click', (e) => {
+                    if (window.innerWidth >= 640) return;
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    closeAllDesktopMenus();
+                    renderMobileBarangayList(mobileBrgySearchEl?.value || '');
+                    syncMobileControlsUI(tbodyEl.querySelectorAll('tr:not(.hidden)').length);
+                    window.CHO?.Sidebar?.mobileShell?.openSheet('cho-nip-pop-mobile-filter-sheet2', filterBtnEl);
+                }, true);
+            }
+
+            if (orderBtnEl && mobileOrderSheet) {
+                orderBtnEl.addEventListener('click', (e) => {
+                    if (window.innerWidth >= 640) return;
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    closeAllDesktopMenus();
+                    syncMobileControlsUI(tbodyEl.querySelectorAll('tr:not(.hidden)').length);
+                    window.CHO?.Sidebar?.mobileShell?.openSheet('cho-nip-pop-mobile-order-sheet2', orderBtnEl);
+                }, true);
+            }
+
+            mobileFilterSheet?.querySelectorAll('[data-mobile-tcl-filter]').forEach((pill) => {
+                pill.addEventListener('click', () => {
+                    activeFilter = pill.dataset.mobileTclFilter || 'all';
+                    activeBarangay = '';
+                    applyFilter();
+                    hydrateStats();
+                    renderBarangayList(brgySearchEl?.value || '');
+                });
+            });
+
+            mobileBrgySearchEl?.addEventListener('input', () => {
+                const val = mobileBrgySearchEl.value || '';
+                mobileBrgySearchClearEl?.classList.toggle('hidden', val.trim() === '');
+                renderMobileBarangayList(val);
+            });
+
+            mobileBrgySearchClearEl?.addEventListener('click', () => {
+                if (mobileBrgySearchEl) mobileBrgySearchEl.value = '';
+                mobileBrgySearchClearEl.classList.add('hidden');
+                renderMobileBarangayList('');
+                mobileBrgySearchEl?.focus();
+            });
+
+            mobileBrgyListEl?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-mobile-tcl-brgy]');
+                if (!btn) return;
+                const val = btn.dataset.mobileTclBrgy || '';
+                if (val) {
+                    activeFilter = 'barangay';
+                    activeBarangay = val;
+                } else {
+                    activeFilter = 'all';
+                    activeBarangay = '';
+                }
+                applyFilter();
+                hydrateStats();
+                renderBarangayList(brgySearchEl?.value || '');
+                window.CHO?.Sidebar?.mobileShell?.closeSheet(false);
+            });
+
+            const resetMobileFilterOnly = () => {
+                activeFilter = 'all';
+                activeBarangay = '';
+                if (brgySearchEl) brgySearchEl.value = '';
+                if (mobileBrgySearchEl) mobileBrgySearchEl.value = '';
+                mobileBrgySearchClearEl?.classList.add('hidden');
+                applyFilter();
+                hydrateStats();
+                renderBarangayList('');
+            };
+
+            mobileFilterResetEl?.addEventListener('click', resetMobileFilterOnly);
+            mobileFilterClearBtnEl?.addEventListener('click', resetMobileFilterOnly);
+
+            mobileOrderSheet?.querySelectorAll('[data-mobile-tcl-order]').forEach((pill) => {
+                pill.addEventListener('click', () => {
+                    activeOrder = pill.dataset.mobileTclOrder || 'asc';
+                    applyOrder();
+                    applyFilter();
+                });
+            });
+
+            mobileOrderSheet?.querySelectorAll('[data-mobile-tcl-date-imm]').forEach((pill) => {
+                pill.addEventListener('click', () => {
+                    syncMobileDateImmPills(pill.dataset.mobileTclDateImm || 'any');
+                });
+            });
+
+            mobileDateApplyEl?.addEventListener('click', () => {
+                activeDateImm = mobileDateImmEl?.value || 'any';
+                activeDateIso = mobileDateInputEl?.value || '';
+                if (dateImmEl) dateImmEl.value = activeDateImm;
+                if (dateInputEl) dateInputEl.value = activeDateIso;
+                applyFilter();
+                window.CHO?.Sidebar?.mobileShell?.closeSheet(false);
+            });
+
+            mobileDateClearEl?.addEventListener('click', () => {
+                activeDateImm = 'any';
+                activeDateIso = '';
+                if (dateImmEl) dateImmEl.value = 'any';
+                if (dateInputEl) dateInputEl.value = '';
+                syncMobileDateImmPills('any');
+                if (mobileDateInputEl) mobileDateInputEl.value = '';
+                applyFilter();
+            });
+
+            activeChipsEl?.addEventListener('click', (e) => {
+                const chipBtn = e.target.closest('[data-tcl-chip-clear]');
+                if (!chipBtn) return;
+                const kind = chipBtn.dataset.tclChipClear;
+                if (kind === 'filter') {
+                    resetMobileFilterOnly();
+                } else if (kind === 'order') {
+                    activeOrder = 'asc';
+                    applyOrder();
+                    applyFilter();
+                } else if (kind === 'date') {
+                    activeDateImm = 'any';
+                    activeDateIso = '';
+                    if (dateImmEl) dateImmEl.value = 'any';
+                    if (dateInputEl) dateInputEl.value = '';
+                    applyFilter();
+                } else {
+                    resetAllTclFilters();
+                }
+            });
+
+            mobileRosterEl?.addEventListener('click', (e) => {
+                if (e.target.closest('[data-tcl-roster-reset]')) {
+                    resetAllTclFilters();
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth < 640) {
+                    closeAllDesktopMenus();
+                } else {
+                    const activeSheet = window.CHO?.Sidebar?.mobileShell?.activeSheet;
+                    if (activeSheet === mobileFilterSheet || activeSheet === mobileOrderSheet) {
+                        window.CHO.Sidebar.mobileShell.closeSheet(false);
+                    }
+                }
+                syncMobileControlsUI();
+            });
 
             searchEl?.addEventListener('input', applyFilter);
             clearEl?.addEventListener('click', () => {
@@ -1128,7 +1630,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
      ============================================================================= -->
 <div id="drawer-nip-pop-add2"
      data-cho-nip-drawer
-     class="fixed top-0 right-0 z-50 h-screen p-5 sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[520px] md:w-[560px] max-w-full shadow-2xl flex flex-col justify-between"
+     class="fixed top-0 right-0 z-50 h-dvh p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[520px] md:w-[560px] max-w-full shadow-2xl flex flex-col justify-between"
      tabindex="-1"
      aria-labelledby="drawer-nip-pop-add-label2"
      aria-hidden="true">
@@ -1570,7 +2072,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
             <button type="submit"
                     id="nip-btn-submit-pop-add2"
-                    class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
+                    class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 rounded-xl shadow-xs transition-colors duration-150 cho-pressable cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
                 <div id="nip-btn-submit-pop-add-spinner2" role="status" class="hidden text-center">
                     <svg aria-hidden="true" class="inline w-5 h-5 text-cho-blue-200/40 animate-spin fill-white" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
@@ -1593,7 +2095,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
      ============================================================================= -->
 <div id="drawer-nip-pop-edit2"
      data-cho-nip-drawer
-     class="fixed top-0 right-0 z-50 h-screen p-5 sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[520px] md:w-[560px] max-w-full shadow-2xl flex flex-col justify-between"
+     class="fixed top-0 right-0 z-50 h-dvh p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[520px] md:w-[560px] max-w-full shadow-2xl flex flex-col justify-between"
      tabindex="-1"
      aria-labelledby="drawer-nip-pop-edit-label2"
      aria-hidden="true">
@@ -2007,7 +2509,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
             <button type="submit"
                     id="nip-btn-submit-pop-edit2"
-                    class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
+                    class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 focus:ring-4 focus:ring-cho-blue-300/40 rounded-xl shadow-xs transition-colors duration-150 cho-pressable cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
                 <div id="nip-btn-submit-pop-edit-spinner2" role="status" class="hidden text-center">
                     <svg aria-hidden="true" class="inline w-5 h-5 text-cho-blue-200/40 animate-spin fill-white" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
@@ -2031,7 +2533,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 <div id="modal-nip-pop-delete2"
      tabindex="-1"
      aria-hidden="true"
-     class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
+     class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 sm:backdrop-blur-xs">
     <div class="relative w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
         <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
             <div class="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -2075,7 +2577,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
             </button>
             <button type="button"
                     id="nip-btn-submit-pop-delete2"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 focus:ring-4 focus:ring-rose-300/40 rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 focus:ring-4 focus:ring-rose-300/40 rounded-xl shadow-xs transition-colors duration-150 cho-pressable cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
                 <div id="nip-btn-submit-pop-delete-spinner2" role="status" class="hidden text-center">
                     <svg aria-hidden="true" class="inline w-4 h-4 text-rose-200/40 animate-spin fill-white" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
@@ -2093,7 +2595,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
      ============================================================================= -->
 <div id="drawer-tcl-infant2"
      data-cho-nip-drawer
-     class="fixed top-0 right-0 z-50 h-screen p-5 sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[500px] md:w-[540px] max-w-full shadow-2xl flex flex-col justify-between"
+     class="fixed top-0 right-0 z-50 h-dvh p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[500px] md:w-[540px] max-w-full shadow-2xl flex flex-col justify-between"
      tabindex="-1"
      aria-labelledby="tcl-drawer-child-name2"
      aria-hidden="true">
@@ -2132,7 +2634,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     data-tcl-tab="overview"
                     aria-selected="true"
                     aria-controls="tcl-tab-panel-overview2"
-                    class="px-3 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-xs transition-all cursor-pointer">
+                    class="px-3 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-xs transition-colors duration-150 cho-pressable cursor-pointer">
                 Overview
             </button>
             <button type="button"
@@ -2141,7 +2643,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     data-tcl-tab="imm1"
                     aria-selected="false"
                     aria-controls="tcl-tab-panel-imm1-2"
-                    class="px-3 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition-all cursor-pointer">
+                    class="px-3 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition-colors duration-150 cho-pressable cursor-pointer">
                 Immunization I
             </button>
             <button type="button"
@@ -2150,7 +2652,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     data-tcl-tab="imm2"
                     aria-selected="false"
                     aria-controls="tcl-tab-panel-imm2-2"
-                    class="px-3 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition-all cursor-pointer">
+                    class="px-3 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition-colors duration-150 cho-pressable cursor-pointer">
                 Immunization II
             </button>
         </div>
@@ -2233,7 +2735,7 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
                     <span id="tcl-overview-progress-count2" class="font-mono font-bold text-emerald-600">0 / 10 Doses</span>
                 </div>
                 <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div id="tcl-overview-progress-bar2" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    <div id="tcl-overview-progress-bar2" class="h-full w-full bg-emerald-600 rounded-full cho-progress-fill" style="transform: scaleX(0)"></div>
                 </div>
                 <p id="tcl-overview-progress-note2" class="text-[11px] text-slate-500">
                     Switch to Immunization I or II above to inspect individual vaccine doses and vaccination dates.
@@ -2494,6 +2996,156 @@ require BASE_PATH . '/frontend/layouts/sidebar.php';
 
     <div id="tcl-drawer-footer2" class="border-t border-slate-200 pt-3 mt-5 text-[11px] text-slate-400 text-center">
         City Health Office Marawi &bull; Target Client List (0&ndash;12 Months)
+    </div>
+</div>
+
+<!-- Mobile-Only Filter Bottom Sheet (< 640px) -->
+<div id="cho-nip-pop-mobile-filter-sheet2"
+     data-cho-mobile-sheet
+     data-sheet-open="false"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="cho-nip-pop-mobile-filter-title2"
+     aria-hidden="true"
+     class="sm:hidden fixed inset-x-0 bottom-0 z-[45] flex flex-col overflow-hidden rounded-t-[26px] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-t border-slate-200/80 dark:border-slate-700/80 shadow-2xl hidden cho-mobile-sheet cho-mobile-sheet-flex print:hidden">
+    <div class="shrink-0 px-4 pt-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2.5" aria-hidden="true"></div>
+        <div class="flex items-center justify-between gap-2">
+            <h2 id="cho-nip-pop-mobile-filter-title2" class="text-base font-extrabold text-[#0b2a5b] dark:text-sky-300">Filter Infants</h2>
+            <div class="flex items-center gap-1.5">
+                <button type="button" id="cho-nip-pop-mobile-filter-reset2" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-cho-blue-800 dark:text-sky-300 hover:bg-cho-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer cho-pressable">Reset</button>
+                <button type="button" data-mobile-sheet-close aria-label="Close filter sheet" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer cho-pressable">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="shrink-0 px-4 pt-3 pb-2.5 space-y-2.5 border-b border-slate-100 dark:border-slate-800">
+        <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Immunization Status</p>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-mobile-tcl-filter="all" class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer cho-pressable">All Infants</button>
+                <button type="button" data-mobile-tcl-filter="injected" class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer cho-pressable">BCG Injected</button>
+                <button type="button" data-mobile-tcl-filter="not_yet" class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer cho-pressable">BCG Not Yet</button>
+            </div>
+        </div>
+        <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Sex</p>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-mobile-tcl-filter="male" class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer cho-pressable">Male</button>
+                <button type="button" data-mobile-tcl-filter="female" class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer cho-pressable">Female</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="shrink-0 px-4 pt-3 pb-2 bg-white dark:bg-slate-900">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="cho-nip-pop-mobile-brgy-search2" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Barangay</label>
+            <span id="cho-nip-pop-mobile-brgy-count2" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 font-money">0 total</span>
+        </div>
+        <div class="relative">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"/></svg>
+            </div>
+            <input type="search"
+                   id="cho-nip-pop-mobile-brgy-search2"
+                   inputmode="search"
+                   autocomplete="off"
+                   placeholder="Search barangay name..."
+                   class="block w-full ps-9 pe-10 py-2.5 text-base text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-cho-blue-600 focus:border-cho-blue-600 placeholder-slate-400" />
+            <button type="button"
+                    id="cho-nip-pop-mobile-brgy-search-clear2"
+                    aria-label="Clear barangay search"
+                    class="hidden absolute inset-y-0 end-0 flex items-center pe-3 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-3">
+        <ul id="cho-nip-pop-mobile-brgy-list2" class="divide-y divide-slate-100 dark:divide-slate-800" role="listbox" aria-label="Barangay filter options"></ul>
+    </div>
+
+    <div class="shrink-0 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-2.5">
+        <button type="button"
+                id="cho-nip-pop-mobile-filter-clear2"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">
+            Reset
+        </button>
+        <button type="button"
+                id="cho-nip-pop-mobile-filter-done2"
+                data-mobile-sheet-close
+                class="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#0c2854] hover:bg-[#091e40] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer cho-pressable">
+            Show Infants
+        </button>
+    </div>
+</div>
+
+<!-- Mobile-Only Order & Date Bottom Sheet (< 640px) -->
+<div id="cho-nip-pop-mobile-order-sheet2"
+     data-cho-mobile-sheet
+     data-sheet-open="false"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="cho-nip-pop-mobile-order-title2"
+     aria-hidden="true"
+     class="sm:hidden fixed inset-x-0 bottom-0 z-[45] overflow-y-auto rounded-t-[26px] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-t border-slate-200/80 dark:border-slate-700/80 shadow-2xl px-4 pt-2.5 hidden cho-mobile-sheet print:hidden">
+    <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-2.5" aria-hidden="true"></div>
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 id="cho-nip-pop-mobile-order-title2" class="text-base font-extrabold text-[#0b2a5b] dark:text-sky-300">Order &amp; Date</h2>
+        <button type="button" data-mobile-sheet-close aria-label="Close order sheet" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer cho-pressable">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+
+    <div class="py-3.5 space-y-4">
+        <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Sort Order</p>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" data-mobile-tcl-order="asc" class="min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer cho-pressable">By # (1 &rarr; N)</button>
+                <button type="button" data-mobile-tcl-order="newest" class="min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer cho-pressable">Newly Added First</button>
+            </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Filter by Date &amp; Immunization</p>
+            <div>
+                <p class="block mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">Immunization</p>
+                <input type="hidden" id="cho-nip-pop-mobile-date-imm2" value="any" />
+                <div id="cho-nip-pop-mobile-date-imm-pills2" class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by immunization">
+                    <button type="button" data-mobile-tcl-date-imm="any" aria-pressed="true" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-bold border border-[#0c2854] dark:border-sky-400 bg-[#0c2854] dark:bg-sky-500 text-white shadow-xs transition-colors cursor-pointer cho-pressable">Any Date</button>
+                    <button type="button" data-mobile-tcl-date-imm="reg_date" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">Reg. Date</button>
+                    <button type="button" data-mobile-tcl-date-imm="bcg" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">BCG</button>
+                    <button type="button" data-mobile-tcl-date-imm="hepa" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">Hepa-B</button>
+                    <button type="button" data-mobile-tcl-date-imm="dpt" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">DPT-HiB-HepB</button>
+                    <button type="button" data-mobile-tcl-date-imm="opv" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">OPV</button>
+                    <button type="button" data-mobile-tcl-date-imm="pcv" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">PCV</button>
+                    <button type="button" data-mobile-tcl-date-imm="ipv" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">IPV</button>
+                    <button type="button" data-mobile-tcl-date-imm="mcv1" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">MCV1</button>
+                    <button type="button" data-mobile-tcl-date-imm="mcv2" aria-pressed="false" class="min-h-[34px] px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">MCV2</button>
+                </div>
+            </div>
+            <div>
+                <label for="cho-nip-pop-mobile-date-input2" class="block mb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Select Date</label>
+                <input type="date"
+                       id="cho-nip-pop-mobile-date-input2"
+                       class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-base rounded-xl focus:ring-cho-blue-600 focus:border-cho-blue-600 block w-full px-3 py-2.5" />
+            </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+            <button type="button"
+                    id="cho-nip-pop-mobile-date-clear2"
+                    class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer cho-pressable">
+                Clear Date
+            </button>
+            <button type="button"
+                    id="cho-nip-pop-mobile-date-apply2"
+                    class="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#0c2854] hover:bg-[#091e40] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer cho-pressable">
+                Apply
+            </button>
+        </div>
     </div>
 </div>
 

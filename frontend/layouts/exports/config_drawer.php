@@ -8,7 +8,7 @@
 ?>
 <div id="drawer-exports-config"
      data-cho-nip-drawer
-     class="fixed top-0 right-0 z-50 h-screen p-5 sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[500px] max-w-full shadow-2xl flex flex-col justify-between"
+     class="fixed top-0 right-0 z-50 h-dvh p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto transition-transform translate-x-full bg-white border-l border-slate-200 rounded-l-2xl w-full sm:w-[500px] max-w-full shadow-2xl flex flex-col justify-between"
      tabindex="-1"
      aria-labelledby="drawer-exports-config-label"
      aria-hidden="true">
@@ -308,12 +308,12 @@
             <div id="exports-config-btn-row" class="flex flex-col sm:flex-row gap-2 pt-2">
                 <button type="submit"
                         id="exports-config-apply-btn"
-                        class="flex-1 inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 rounded-xl shadow-xs transition-all cursor-pointer">
+                        class="flex-1 inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-white bg-cho-blue-900 hover:bg-cho-blue-950 rounded-xl shadow-xs transition-colors duration-150 cho-pressable cursor-pointer">
                     Apply &amp; Refresh Previews
                 </button>
                 <button type="button"
                         id="exports-config-reset-btn"
-                        class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all cursor-pointer">
+                        class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors duration-150 cho-pressable cursor-pointer">
                     Reset Default
                 </button>
             </div>

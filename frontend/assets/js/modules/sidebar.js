@@ -175,6 +175,7 @@ class DrawerManager {
     this.mobileCloseBtnId = 'cho-sidebar-mobile-close-btn';
     this.backdropId = 'cho-sidebar-mobile-backdrop';
     this.backdropEl = null;
+    this._closeTimer = null;
   }
 
   // START - createBackdrop: Builds dedicated backdrop for mobile offcanvas sidebar
@@ -183,7 +184,7 @@ class DrawerManager {
     if (!backdrop) {
       backdrop = document.createElement('div');
       backdrop.id = this.backdropId;
-      backdrop.className = 'fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs transition-opacity opacity-0 pointer-events-none hidden sm:hidden';
+      backdrop.className = 'fixed inset-0 z-[44] bg-slate-950/50 transition-opacity duration-[180ms] ease-[var(--cho-ease-out)] opacity-0 pointer-events-none hidden sm:hidden';
       backdrop.addEventListener('click', () => this.closeSidebar());
       document.body.appendChild(backdrop);
     }
@@ -197,13 +198,21 @@ class DrawerManager {
     const openBtn = document.getElementById(this.mobileOpenBtnId);
     if (!sidebar) return;
 
+    if (this._closeTimer) {
+      window.clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
+
     sidebar.classList.remove('translate-x-full');
     sidebar.classList.add('translate-x-0');
     openBtn?.setAttribute('aria-expanded', 'true');
     if (!this.backdropEl) this.createBackdrop();
     if (this.backdropEl) {
-      this.backdropEl.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
-      this.backdropEl.classList.add('opacity-100');
+      this.backdropEl.classList.remove('hidden', 'pointer-events-none');
+      requestAnimationFrame(() => {
+        this.backdropEl?.classList.remove('opacity-0');
+        this.backdropEl?.classList.add('opacity-100');
+      });
     }
     document.body.classList.add('overflow-hidden');
   }
@@ -219,14 +228,20 @@ class DrawerManager {
     }
     openBtn?.setAttribute('aria-expanded', 'false');
 
+    if (this._closeTimer) {
+      window.clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
+
     if (this.backdropEl) {
       this.backdropEl.classList.remove('opacity-100');
       this.backdropEl.classList.add('opacity-0', 'pointer-events-none');
-      setTimeout(() => {
+      this._closeTimer = window.setTimeout(() => {
         if (this.backdropEl) {
           this.backdropEl.classList.add('hidden');
         }
-      }, 200);
+        this._closeTimer = null;
+      }, 190);
     }
     document.body.classList.remove('overflow-hidden');
 
@@ -393,6 +408,7 @@ class BackgroundSlideshow {
     this.slide1 = document.getElementById('cho-sidebar-bg-slide-1');
     this.slide2 = document.getElementById('cho-sidebar-bg-slide-2');
     if (!this.slide1 || !this.slide2) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
 
     this.slide2.addEventListener('error', () => {
       this.slide2Failed = true;
@@ -405,14 +421,30 @@ class BackgroundSlideshow {
       }
     });
 
-    this.timerId = window.setInterval(() => this.swapSlide(), this.intervalMs);
+    const syncTimer = () => {
+      if (this.isPaused || document.hidden) {
+        if (this.timerId !== null) {
+          window.clearInterval(this.timerId);
+          this.timerId = null;
+        }
+        return;
+      }
+      if (this.timerId === null) {
+        this.timerId = window.setInterval(() => this.swapSlide(), this.intervalMs);
+      }
+    };
+
+    document.addEventListener('visibilitychange', syncTimer);
+    syncTimer();
   }
 
   /**
    * Crossfades between CHO-Building.webp and CHO-Building2.webp; falls back to CHO-Building.webp on missing image
    */
   swapSlide() {
-    if (this.isPaused || !this.slide1 || !this.slide2) return;
+    if (this.isPaused || document.hidden || !this.slide1 || !this.slide2) return;
+    const sidebar = document.getElementById('logo-sidebar');
+    if (window.innerWidth < 640 && sidebar?.classList.contains('translate-x-full')) return;
 
     if (!this.showingSecond) {
       const isSlide2Ready = !this.slide2Failed && this.slide2.complete && this.slide2.naturalWidth > 0;
@@ -623,11 +655,207 @@ class UserProfileMenu {
 }
 // END - UserProfileMenu
 
-// START - Sidebar: Main export unifying navigation highlights, drawer control, dropdowns, search, user menu, and background slideshow
+// START - MobileShellManager: Manages mobile curved bottom nav active states and slide-up bottom sheets
+class MobileShellManager {
+  constructor(drawerManager) {
+    this.drawerManager = drawerManager;
+    this.backdropId = 'cho-mobile-sheet-backdrop';
+    this.activeSheet = null;
+    this.activeTrigger = null;
+    this.closeTimer = null;
+  }
+
+  init() {
+    this.backdropEl = document.getElementById(this.backdropId);
+    this.navEl = document.getElementById('cho-mobile-bottom-nav');
+    if (!this.navEl && !this.backdropEl) return;
+
+    this.highlightActiveTab();
+    this.bindEvents();
+    this.syncOfflineStatus();
+  }
+
+  highlightActiveTab() {
+    const path = window.location.pathname.toLowerCase().replace(/\/index\.php$/, '').replace(/\/$/, '');
+    let activeTab = 'dashboard';
+    if (path.includes('/settings')) {
+      activeTab = 'settings';
+    } else if (
+      path.includes('/nip/') ||
+      path.includes('/logger') ||
+      path.includes('/exports')
+    ) {
+      activeTab = 'nip';
+    }
+
+    document.querySelectorAll('[data-mobile-tab]').forEach((tab) => {
+      const isMatch = tab.dataset.mobileTab === activeTab;
+      tab.classList.toggle('text-white', isMatch);
+      tab.classList.toggle('text-white/60', !isMatch);
+      const indicator = tab.querySelector('[data-tab-indicator]');
+      if (indicator) {
+        indicator.classList.toggle('opacity-100', isMatch);
+        indicator.classList.toggle('opacity-0', !isMatch);
+      }
+      if (isMatch && tab.tagName === 'A') {
+        tab.setAttribute('aria-current', 'page');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
+    });
+
+    document.querySelectorAll('[data-mobile-route]').forEach((link) => {
+      const route = (link.dataset.mobileRoute || '').toLowerCase();
+      const matched = route !== '' && (route === '/dashboard'
+        ? (path.includes('/dashboard') && !path.includes('/nip'))
+        : path.includes(route));
+      link.classList.toggle('ring-2', matched);
+      link.classList.toggle('ring-[#1d63e6]/70', matched);
+      link.classList.toggle('bg-blue-50/90', matched);
+      link.classList.toggle('dark:bg-sky-950/60', matched);
+    });
+  }
+
+  syncOfflineStatus() {
+    const update = () => {
+      const titleEl = document.getElementById('cho-mobile-notif-sync-title');
+      const descEl = document.getElementById('cho-mobile-notif-sync-desc');
+      if (!titleEl || !descEl) return;
+      if (navigator.onLine) {
+        titleEl.textContent = 'Portal Sync Ready';
+        descEl.textContent = 'Changes sync with MySQL and cache safely in IndexedDB when offline.';
+      } else {
+        titleEl.textContent = 'Offline Mode Active';
+        descEl.textContent = 'Updates are saved locally to IndexedDB until connection resumes.';
+      }
+    };
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+  }
+
+  openSheet(sheetId, triggerEl = null) {
+    const sheet = document.getElementById(sheetId);
+    if (!sheet) return;
+
+    if (this.closeTimer) {
+      window.clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
+
+    if (this.activeSheet && this.activeSheet !== sheet) {
+      this.activeSheet.dataset.sheetOpen = 'false';
+      this.activeSheet.classList.add('hidden');
+      this.activeSheet.setAttribute('aria-hidden', 'true');
+      this.activeTrigger?.setAttribute('aria-expanded', 'false');
+    }
+
+    this.activeSheet = sheet;
+    this.activeTrigger = triggerEl;
+
+    if (this.backdropEl) {
+      this.backdropEl.classList.remove('hidden', 'pointer-events-none');
+      requestAnimationFrame(() => {
+        this.backdropEl?.classList.remove('opacity-0');
+        this.backdropEl?.classList.add('opacity-100');
+      });
+    }
+
+    sheet.classList.remove('hidden');
+    sheet.setAttribute('aria-hidden', 'false');
+    // Force layout flush so the first open animates smoothly from translateY(100%)
+    void sheet.offsetHeight;
+    requestAnimationFrame(() => {
+      sheet.dataset.sheetOpen = 'true';
+    });
+    triggerEl?.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('overflow-hidden');
+  }
+
+  closeSheet(restoreFocus = false) {
+    if (!this.activeSheet) return;
+    const sheet = this.activeSheet;
+    const trigger = this.activeTrigger;
+
+    sheet.dataset.sheetOpen = 'false';
+    sheet.setAttribute('aria-hidden', 'true');
+    trigger?.setAttribute('aria-expanded', 'false');
+
+    if (this.backdropEl) {
+      this.backdropEl.classList.remove('opacity-100');
+      this.backdropEl.classList.add('opacity-0', 'pointer-events-none');
+    }
+
+    this.activeSheet = null;
+    this.activeTrigger = null;
+    document.body.classList.remove('overflow-hidden');
+
+    this.closeTimer = window.setTimeout(() => {
+      sheet.classList.add('hidden');
+      if (!this.activeSheet && this.backdropEl) {
+        this.backdropEl.classList.add('hidden');
+      }
+      if (restoreFocus) trigger?.focus();
+    }, 190);
+  }
+
+  bindEvents() {
+    document.getElementById('cho-mobile-notif-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.openSheet('cho-mobile-notif-sheet', e.currentTarget);
+    });
+
+    document.getElementById('cho-mobile-avatar-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.openSheet('cho-mobile-account-sheet', e.currentTarget);
+    });
+
+    document.querySelectorAll('[data-mobile-sheet-trigger]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetId = btn.dataset.mobileSheetTrigger;
+        if (targetId) {
+          this.openSheet(targetId, btn);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-mobile-sheet-close]').forEach((btn) => {
+      btn.addEventListener('click', () => this.closeSheet(true));
+    });
+
+    this.backdropEl?.addEventListener('click', () => this.closeSheet(false));
+
+    document.querySelectorAll('[data-open-full-sidebar]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.closeSheet(false);
+        this.drawerManager?.openSidebar();
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.activeSheet) {
+        this.closeSheet(true);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 640 && this.activeSheet) {
+        this.closeSheet(false);
+      }
+    });
+  }
+}
+// END - MobileShellManager
+
+// START - Sidebar: Main export unifying navigation highlights, drawer control, dropdowns, search, user menu, background slideshow, and mobile shell
+const drawerInstance = new DrawerManager();
 export const Sidebar = {
   highlighter: new NavigationHighlighter(),
   routeDetector: ActiveRouteDetector,
-  drawer: new DrawerManager(),
+  drawer: drawerInstance,
+  mobileShell: new MobileShellManager(drawerInstance),
   dropdown: new DropdownManager(),
   search: new SidebarSearch(),
   userMenu: new UserProfileMenu(),
@@ -635,6 +863,7 @@ export const Sidebar = {
 
   init() {
     this.drawer.initEvents();
+    this.mobileShell.init();
     this.highlighter.highlightActive();
     ActiveRouteDetector.applyDynamicActiveState();
     this.dropdown.initDropdownPersistence();
